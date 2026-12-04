@@ -94,7 +94,8 @@ export interface ApiError {
     | "store_failed"
     | "account_failed"
     | "rate_limited"
-    | "email_failed";
+    | "email_failed"
+    | "forbidden";
 }
 
 export type EmailKind = "purchase_confirmation" | "magic_link" | "refund";

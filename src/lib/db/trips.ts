@@ -1,7 +1,7 @@
 import type { Trip, TripStat } from "@/types";
 import { hasSupabase } from "@/lib/env";
 import { createPublicClient } from "@/lib/supabase/server";
-import { seedTrips } from "./seed-data";
+import { demoStore, type StoredTrip } from "./demo-store";
 
 /** Red iz tabele `trips` (snake_case). */
 export interface TripRow {
@@ -58,10 +58,18 @@ export function rowToTrip(r: TripRow): Trip {
 
 const bySortOrder = (a: Trip, b: Trip) => a.sortOrder - b.sortOrder;
 
+/** Javni oblik (bez `published`) iz demo skladišta. */
+function fromDemo(stored: StoredTrip): Trip {
+  const trip: Partial<StoredTrip> = { ...stored };
+  delete trip.published;
+  return trip as Trip;
+}
+const demoPublished = () => demoStore().trips.filter((t) => t.published);
+
 /** Objavljena putovanja, sortirana po `sortOrder`. Bez Supabase-a vraća seed podatke. */
 export async function getPublishedTrips(): Promise<Trip[]> {
   const supabase = createPublicClient();
-  if (!hasSupabase || !supabase) return [...seedTrips].sort(bySortOrder);
+  if (!hasSupabase || !supabase) return demoPublished().map(fromDemo).sort(bySortOrder);
 
   const { data, error } = await supabase
     .from("trips")
@@ -75,7 +83,10 @@ export async function getPublishedTrips(): Promise<Trip[]> {
 /** Jedno objavljeno putovanje po slug-u, ili `null`. */
 export async function getTripBySlug(slug: string): Promise<Trip | null> {
   const supabase = createPublicClient();
-  if (!hasSupabase || !supabase) return seedTrips.find((t) => t.slug === slug) ?? null;
+  if (!hasSupabase || !supabase) {
+    const t = demoPublished().find((x) => x.slug === slug);
+    return t ? fromDemo(t) : null;
+  }
 
   const { data, error } = await supabase
     .from("trips")
@@ -90,7 +101,10 @@ export async function getTripBySlug(slug: string): Promise<Trip | null> {
 /** Putovanje po id-u (server, npr. za webhook i /api/me). */
 export async function getTripById(id: string): Promise<Trip | null> {
   const supabase = createPublicClient();
-  if (!hasSupabase || !supabase) return seedTrips.find((t) => t.id === id) ?? null;
+  if (!hasSupabase || !supabase) {
+    const t = demoStore().trips.find((x) => x.id === id);
+    return t ? fromDemo(t) : null;
+  }
 
   const { data, error } = await supabase.from("trips").select(TRIP_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`getTripById: ${error.message}`);

@@ -59,6 +59,11 @@ Puni tipovi su u `src/types/index.ts`: `TripMaterials`, `TripMaterialsPreview`, 
 - `savingsFactor(trip): number` (iz `@/lib/pricing`): koliko puta je DIY jeftinije od agencije, npr. `5`
 - `getCurrentUser(): Promise<{ id, email } | null>` (iz `@/lib/auth`, samo server): Supabase sesija ili demo kolačić
 
+## Funkcije za materijale (`@/lib/db/materials`, samo server)
+- `getMaterialsPreview(slug): Promise<TripMaterialsPreview | null>`: javno, za `/trip/[slug]` (ISR). `null` = nema putovanja.
+- `getMaterialsForUser(slug, userId): Promise<{ status: "ok"; materials: TripMaterials } | { status: "not_found" } | { status: "forbidden" }>`: za zaštićenu stranicu `/moja-putovanja/[slug]` (posle `getCurrentUser()`; bez korisnika → redirect na `/login?next=...`).
+- `getTripMaterials(slug): Promise<TripMaterials | null>`: bez provere pristupa (admin / interno). Ne koristi ga na javnim stranicama.
+
 Statičke stranice treba da koriste `export const revalidate = 300` (ISR).
 Slike seed putovanja: `/images/trips/<slug>/cover.jpg` (1200×1600) i `gallery-1..3.jpg` (1600×1000), placeholder-i iz `scripts/generate-placeholders.mjs`.
 
@@ -71,6 +76,8 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 | GET | `/api/trips/[slug]` | ne | `Trip` ili 404 |
 | GET | `/api/me` | opciono | `MeResponse`: `{ user: { id, email } \| null, purchases: Purchase[], demo: boolean }`. `demo: true` → prikaži malu „Demo" oznaku. |
 | POST | `/api/checkout` | opciono | body `{ slug, email? }` → `{ checkoutUrl, guest }` (apsolutni URL, uradi `window.location.href = checkoutUrl`). **Prijavljen** korisnik: `email` se ignoriše, `guest: false`. **Neprijavljen**: `email` je obavezan; nalog se pravi tiho (Supabase admin / demo), `guest: true`, a pristup stiže mejlom. Greške: 401 `unauthorized` (nije prijavljen i nema `email`; stari tok → login), 400 `invalid_body` / `invalid_email`, 404 `not_found`, 409 `already_owned` (za gosta se na taj email šalje novi link za pristup), 502 `checkout_failed` / `account_failed`. |
+| GET | `/api/materials/[slug]` | **da** | `TripMaterials` (cela platforma materijala). 401 `unauthorized` (nije prijavljen → `/login?next=/moja-putovanja/<slug>`), 403 `forbidden` (nema kupljen pristup → ponudi kupovinu), 404 `not_found`. `Cache-Control: private, no-store`. Kupljeno putovanje bez unetih materijala vraća 200 sa praznim nizovima (prikaži „Materijali stižu uskoro"). |
+| GET | `/api/materials/[slug]/preview` | ne | `TripMaterialsPreview`: besplatni dan (`day`, `dayPlaces`), brojevi (`counts`) i okvir mape (`bounds`). Keširano (ISR 300 s). 404 `not_found`. |
 | POST | `/api/webhooks/payment` | potpis | Lemon Squeezy `order_created` / `order_refunded` (`X-Signature` HMAC). 401 za loš potpis. Idempotentno. |
 | GET | `/api/mock-checkout/complete?session=...` | demo/Supabase sesija | samo kad je `PAYMENT_PROVIDER=mock` (u produkciji samo u demo režimu): označi kupovinu plaćenom i preusmeri (303) na `/account?success=1&trip=<slug>` (gost: `&check_email=1`). Gost u demo režimu se ujedno prijavljuje u tom browseru (potpisan kolačić). Greška → `/account?error=invalid_session\|unauthorized\|not_found`. |
 | GET | `/auth/confirm?token_hash=...&type=magiclink&next=/putanja` | – | Link iz mejla (Supabase): `verifyOtp` → sesija → redirect na `next` (samo relativna putanja, podrazumevano `/account`). U demo režimu `?demo=<potpisan token>&next=...` postavlja demo kolačić (i kupovinu iz tokena). Istekao/neispravan link → `/login?error=link_expired&next=...`. |

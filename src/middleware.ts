@@ -9,6 +9,8 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return NextResponse.next();
+  // Javni pregled materijala je keširan i ne treba mu sesija.
+  if (request.nextUrl.pathname.endsWith("/preview")) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, anonKey, {
@@ -26,5 +28,15 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account/:path*", "/checkout/:path*", "/login", "/api/me", "/api/checkout"],
+  matcher: [
+    "/account/:path*",
+    "/checkout/:path*",
+    "/login",
+    "/moja-putovanja/:path*",
+    "/admin/:path*",
+    "/api/me",
+    "/api/checkout",
+    "/api/materials/:path*",
+    "/api/admin/:path*",
+  ],
 };
