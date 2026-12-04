@@ -1,0 +1,120 @@
+// Snimci ekrana za art direktora.
+// Upotreba: BASE_URL=http://localhost:3000 node scripts/screenshots.mjs
+// Dev server mora da radi. Rezultat: screenshots/*.png
+import { mkdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+// require() (ne import) da bi radio i globalno instaliran Playwright (NODE_PATH).
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "screenshots");
+
+const viewports = [
+  { name: "mobile", width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: "desktop", width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+];
+
+async function settle(page) {
+  await page.waitForLoadState("networkidle").catch(() => {});
+  // Sačekaj da se učitaju slike i završe animacije.
+  await page
+    .evaluate(() =>
+      Promise.all(
+        Array.from(document.images)
+          .filter((img) => !img.complete)
+          .map((img) => new Promise((r) => img.addEventListener("load", r, { once: true }) || setTimeout(r, 4000))),
+      ),
+    )
+    .catch(() => {});
+  await page.waitForTimeout(900);
+}
+
+/** Otvori stranicu; ako dev server vrati prolaznu grešku (HMR), pokušaj ponovo. */
+async function gotoReady(page, url, selector) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const ok = await page
+      .waitForSelector(selector, { timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+    if (ok) break;
+  }
+  await settle(page);
+}
+
+async function firstTripHref(page) {
+  return page.evaluate(() => document.querySelector('a[href^="/trip/"]')?.getAttribute("href") ?? null);
+}
+
+async function main() {
+  await mkdir(OUT, { recursive: true });
+  const browser = await chromium.launch();
+  const files = [];
+
+  try {
+    for (const vp of viewports) {
+      const { name, ...options } = vp;
+      const context = await browser.newContext({
+        viewport: { width: options.width, height: options.height },
+        deviceScaleFactor: options.deviceScaleFactor,
+        isMobile: options.isMobile,
+        hasTouch: options.hasTouch,
+        colorScheme: "dark",
+        locale: "sr-RS",
+      });
+      const page = await context.newPage();
+
+      // Početna
+      await gotoReady(page, `${BASE_URL}/`, '[aria-roledescription="carousel"]');
+      const home = path.join(OUT, `home-${name}.png`);
+      await page.screenshot({ path: home });
+      files.push(home);
+
+      const tripHref = await firstTripHref(page);
+
+      // Početna posle jednog poteza (strelica desno; na mobilnom prevlačenje).
+      if (options.hasTouch) {
+        const region = page.locator('[aria-roledescription="carousel"]');
+        const box = await region.boundingBox();
+        if (box) {
+          const y = box.y + box.height / 2;
+          await page.mouse.move(box.x + box.width * 0.8, y);
+          await page.mouse.down();
+          for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + box.width * (0.8 - i * 0.05), y);
+          await page.mouse.up();
+        }
+      } else {
+        await page.keyboard.press("ArrowRight");
+      }
+      await page.waitForTimeout(1200);
+      const swiped = path.join(OUT, `home-swiped-${name}.png`);
+      await page.screenshot({ path: swiped });
+      files.push(swiped);
+
+      // Prva stranica putovanja
+      if (tripHref) {
+        await gotoReady(page, `${BASE_URL}${tripHref}`, "main h1");
+        const trip = path.join(OUT, `trip-${name}.png`);
+        await page.screenshot({ path: trip });
+        files.push(trip);
+        const tripFull = path.join(OUT, `trip-full-${name}.png`);
+        await page.screenshot({ path: tripFull, fullPage: true });
+        files.push(tripFull);
+      }
+
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+
+  for (const f of files) console.log(path.relative(process.cwd(), f));
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
