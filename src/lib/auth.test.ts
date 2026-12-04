@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { demoUserId, sanitizeNextPath } from "./auth";
+import { sanitizeNextPath } from "./auth";
+import { demoUserId } from "./demo";
 
 describe("sanitizeNextPath", () => {
   it("keeps relative paths", () => {

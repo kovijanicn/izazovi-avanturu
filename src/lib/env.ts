@@ -17,6 +17,10 @@ const schema = z.object({
   LEMONSQUEEZY_VARIANT_ID: optionalString,
   /** Javni URL sajta (za redirect posle plaćanja). Bez njega koristi se origin zahteva. */
   NEXT_PUBLIC_SITE_URL: optionalUrl,
+  /** "1" = demo režim, "0" = isključen. Bez Supabase-a je demo podrazumevano uključen. */
+  DEMO_MODE: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
+  /** Ključ za potpisivanje demo kolačića. */
+  DEMO_SECRET: optionalString,
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 
@@ -33,6 +37,8 @@ export const env: Env = schema.parse({
   LEMONSQUEEZY_WEBHOOK_SECRET: process.env.LEMONSQUEEZY_WEBHOOK_SECRET,
   LEMONSQUEEZY_VARIANT_ID: process.env.LEMONSQUEEZY_VARIANT_ID,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  DEMO_MODE: process.env.DEMO_MODE,
+  DEMO_SECRET: process.env.DEMO_SECRET,
   NODE_ENV: process.env.NODE_ENV,
 });
 
@@ -42,8 +48,19 @@ export const hasSupabase = Boolean(env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBL
 /** Server može da piše u bazu (service role). */
 export const hasSupabaseAdmin = hasSupabase && Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
 
-/** Demo prijava preko kolačića: samo bez Supabase-a i van produkcije. */
-export const demoAuthEnabled = !hasSupabase && env.NODE_ENV !== "production";
+/**
+ * Demo režim (i u produkciji, npr. Vercel preview bez ključeva): demo prijava i kupovine
+ * u potpisanim kolačićima. Uključen kad Supabase nije podešen, osim ako je DEMO_MODE=0.
+ * Sa Supabase-om je uvek isključen.
+ */
+export const isDemo = !hasSupabase && env.DEMO_MODE !== "0";
+
+// SAMO ZA DEMO: rezervni ključ kad DEMO_SECRET nije postavljen. Javno je poznat, pa štiti
+// samo od slučajno izmenjenih kolačića u demo-u. Nikad ga ne koristi za prave podatke.
+const DEMO_FALLBACK_SECRET = "izazovi-avanturu-demo-only-not-a-real-secret";
+
+/** Ključ za potpisivanje demo kolačića i mock checkout sesija. */
+export const demoSecret = (): string => env.DEMO_SECRET ?? DEMO_FALLBACK_SECRET;
 
 /** Bazni URL sajta: NEXT_PUBLIC_SITE_URL ili origin trenutnog zahteva. Bez završne kose crte. */
 export function siteUrl(requestOrigin?: string): string {

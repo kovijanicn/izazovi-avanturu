@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { recordPaid, recordRefunded } from "@/lib/db/purchases";
+import { isDemo } from "@/lib/env";
 import { getPaymentProvider, WebhookSignatureError, type PaymentEvent } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (event.type === "ignored") return NextResponse.json({ ok: true, ignored: event.reason });
+  // U demo režimu kupovine žive u kolačiću kupca, a webhook nema njegov zahtev.
+  if (isDemo) return NextResponse.json({ ok: true, ignored: "demo mode" });
 
   const order = {
     provider: event.provider,
@@ -35,7 +38,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const result = event.type === "order_paid" ? await recordPaid(order) : await recordRefunded(order);
-    return NextResponse.json({ ok: true, duplicate: result ? !result.changed : false });
+    return NextResponse.json({ ok: true, duplicate: !result.changed });
   } catch (err) {
     // 500 => provajder ponavlja isporuku; upis je idempotentan.
     console.error("webhook store failed:", (err as Error).message);

@@ -1,12 +1,15 @@
-import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
 import type { Purchase, PurchaseStatus } from "@/types";
-import { hasSupabaseAdmin } from "@/lib/env";
+import { decodeDemoPurchases, DEMO_PURCHASES_COOKIE, demoCookieOptions, encodeDemoPurchases, stableId } from "@/lib/demo";
+import { hasSupabaseAdmin, isDemo } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { PaymentProviderName } from "@/lib/payments/provider";
 
 /**
- * Skladište kupovina i pristupa. Sa Supabase-om (service role) piše u `purchases` i
- * `access_grants`; bez njega koristi in-memory skladište (samo za lokalni razvoj).
+ * Skladište kupovina i pristupa.
+ * - Supabase (service role): tabele `purchases` i `access_grants`.
+ * - Demo režim: potpisan httpOnly kolačić `ia_demo_purchases` trenutnog korisnika. Radi samo
+ *   u kontekstu zahteva tog korisnika (mock checkout), ne iz webhook-a provajdera.
  */
 
 export interface OrderInput {
@@ -31,29 +34,48 @@ export interface RecordResult {
   changed: boolean;
 }
 
-interface AccessGrant {
-  userId: string;
-  tripId: string;
-  purchaseId: string | null;
-  revokedAt: string | null;
+export class NoPurchaseStoreError extends Error {
+  constructor() {
+    super("Nema skladišta kupovina: podesi Supabase (service role) ili uključi demo režim.");
+    this.name = "NoPurchaseStoreError";
+  }
 }
 
-// ───────────────────────── in-memory ─────────────────────────
-interface MemoryStore {
-  purchases: Map<string, StoredPurchase>; // ključ: providerOrderId
-  grants: Map<string, AccessGrant>; // ključ: `${userId}:${tripId}`
+// ───────────────────────── demo (kolačić) ─────────────────────────
+const demoPurchaseId = (providerOrderId: string) => stableId("ia-demo-purchase", providerOrderId);
+
+async function readDemo(userId: string): Promise<Purchase[]> {
+  return decodeDemoPurchases((await cookies()).get(DEMO_PURCHASES_COOKIE)?.value, userId);
 }
 
-// globalThis da bi sve rute (i HMR) delile isto skladište u dev režimu.
-const g = globalThis as typeof globalThis & { __iaPurchaseStore?: MemoryStore };
-function mem(): MemoryStore {
-  g.__iaPurchaseStore ??= { purchases: new Map(), grants: new Map() };
-  return g.__iaPurchaseStore;
+async function writeDemo(userId: string, purchases: Purchase[]) {
+  (await cookies()).set(DEMO_PURCHASES_COOKIE, encodeDemoPurchases(userId, purchases), demoCookieOptions());
 }
 
-/** Samo za testove. */
-export function __resetMemoryStore() {
-  g.__iaPurchaseStore = { purchases: new Map(), grants: new Map() };
+/** Idempotentna promena statusa u demo kolačiću. */
+async function setDemoStatus(input: OrderInput, status: "paid" | "refunded"): Promise<RecordResult> {
+  const list = await readDemo(input.userId);
+  const id = demoPurchaseId(input.providerOrderId);
+  const existing = list.find((p) => p.id === id);
+  const toStored = (p: Purchase): StoredPurchase => ({
+    ...p,
+    userId: input.userId,
+    provider: input.provider,
+    providerOrderId: input.providerOrderId,
+    amountCents: input.amountCents,
+  });
+
+  const unchanged = status === "paid" ? existing && existing.status !== "pending" : existing?.status === "refunded";
+  if (existing && unchanged) return { purchase: toStored(existing), changed: false };
+
+  const purchase: Purchase = {
+    id,
+    tripId: input.tripId,
+    status,
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
+  };
+  await writeDemo(input.userId, [...list.filter((p) => p.id !== id), purchase]);
+  return { purchase: toStored(purchase), changed: true };
 }
 
 const toPublic = ({ id, tripId, status, createdAt }: StoredPurchase): Purchase => ({ id, tripId, status, createdAt });
@@ -83,13 +105,12 @@ const rowToPurchase = (r: PurchaseRow): StoredPurchase => ({
 });
 
 function admin() {
-  const client = hasSupabaseAdmin ? createAdminClient() : null;
-  return client;
+  return hasSupabaseAdmin ? createAdminClient() : null;
 }
 
 async function findByOrderId(providerOrderId: string): Promise<StoredPurchase | null> {
   const db = admin();
-  if (!db) return mem().purchases.get(providerOrderId) ?? null;
+  if (!db) throw new NoPurchaseStoreError();
   const { data, error } = await db
     .from("purchases")
     .select(PURCHASE_COLUMNS)
@@ -106,33 +127,15 @@ async function findByOrderId(providerOrderId: string): Promise<StoredPurchase | 
  * ponovljen webhook ne pravi duplikat, a već refundirana kupovina se ne vraća u „paid".
  */
 export async function recordPaid(input: OrderInput): Promise<RecordResult> {
+  const db = admin();
+  if (!db) {
+    if (isDemo) return setDemoStatus(input, "paid");
+    throw new NoPurchaseStoreError();
+  }
+
   const existing = await findByOrderId(input.providerOrderId);
   if (existing && existing.status !== "pending") return { purchase: existing, changed: false };
-
   const now = new Date().toISOString();
-  const db = admin();
-
-  if (!db) {
-    const store = mem();
-    const purchase: StoredPurchase = {
-      id: existing?.id ?? randomUUID(),
-      createdAt: existing?.createdAt ?? now,
-      userId: input.userId,
-      tripId: input.tripId,
-      status: "paid",
-      provider: input.provider,
-      providerOrderId: input.providerOrderId,
-      amountCents: input.amountCents,
-    };
-    store.purchases.set(input.providerOrderId, purchase);
-    store.grants.set(`${input.userId}:${input.tripId}`, {
-      userId: input.userId,
-      tripId: input.tripId,
-      purchaseId: purchase.id,
-      revokedAt: null,
-    });
-    return { purchase, changed: true };
-  }
 
   const { data, error } = await db
     .from("purchases")
@@ -164,31 +167,16 @@ export async function recordPaid(input: OrderInput): Promise<RecordResult> {
 }
 
 /** Označava kupovinu kao refundiranu i opoziva pristup. Idempotentno. */
-export async function recordRefunded(input: OrderInput): Promise<RecordResult | null> {
+export async function recordRefunded(input: OrderInput): Promise<RecordResult> {
+  const db = admin();
+  if (!db) {
+    if (isDemo) return setDemoStatus(input, "refunded");
+    throw new NoPurchaseStoreError();
+  }
+
   const existing = await findByOrderId(input.providerOrderId);
   if (existing?.status === "refunded") return { purchase: existing, changed: false };
-
   const now = new Date().toISOString();
-  const db = admin();
-
-  if (!db) {
-    const store = mem();
-    const purchase: StoredPurchase = {
-      id: existing?.id ?? randomUUID(),
-      createdAt: existing?.createdAt ?? now,
-      userId: input.userId,
-      tripId: input.tripId,
-      status: "refunded",
-      provider: input.provider,
-      providerOrderId: input.providerOrderId,
-      amountCents: existing?.amountCents ?? input.amountCents,
-    };
-    store.purchases.set(input.providerOrderId, purchase);
-    const key = `${input.userId}:${input.tripId}`;
-    const grant = store.grants.get(key);
-    if (grant && grant.purchaseId === purchase.id) grant.revokedAt = now;
-    return { purchase, changed: true };
-  }
 
   const { data, error } = await db
     .from("purchases")
@@ -221,14 +209,12 @@ export async function recordRefunded(input: OrderInput): Promise<RecordResult | 
   return { purchase, changed: true };
 }
 
-/** Kupovine korisnika, najnovije prve. */
+/** Kupovine korisnika, najnovije prve. Bez skladišta vraća praznu listu. */
 export async function getPurchasesForUser(userId: string): Promise<Purchase[]> {
   const db = admin();
   if (!db) {
-    return [...mem().purchases.values()]
-      .filter((p) => p.userId === userId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map(toPublic);
+    if (!isDemo) return [];
+    return (await readDemo(userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   const { data, error } = await db
     .from("purchases")
@@ -243,8 +229,8 @@ export async function getPurchasesForUser(userId: string): Promise<Purchase[]> {
 export async function hasAccess(userId: string, tripId: string): Promise<boolean> {
   const db = admin();
   if (!db) {
-    const grant = mem().grants.get(`${userId}:${tripId}`);
-    return Boolean(grant && !grant.revokedAt);
+    if (!isDemo) return false;
+    return (await readDemo(userId)).some((p) => p.tripId === tripId && p.status === "paid");
   }
   const { data, error } = await db
     .from("access_grants")

@@ -38,6 +38,8 @@ interface Trip {
 interface EffectivePrice { cents: number; originalCents: number | null; onSale: boolean; currency: Currency }
 
 interface Purchase { id: string; tripId: string; status: "pending" | "paid" | "refunded"; createdAt: string }
+
+interface MeResponse { user: { id: string; email: string } | null; purchases: Purchase[]; demo: boolean }
 ```
 
 ## Funkcije za server komponente (`@/lib/db/trips`)
@@ -58,12 +60,12 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 |---|---|---|---|
 | GET | `/api/trips` | ne | `Trip[]` |
 | GET | `/api/trips/[slug]` | ne | `Trip` ili 404 |
-| GET | `/api/me` | opciono | `{ user: { id, email } \| null, purchases: Purchase[] }` |
+| GET | `/api/me` | opciono | `MeResponse`: `{ user: { id, email } \| null, purchases: Purchase[], demo: boolean }`. `demo: true` → prikaži malu „Demo" oznaku. |
 | POST | `/api/checkout` | **da** | body `{ slug }` → `{ checkoutUrl }` (apsolutni URL, uradi `window.location.href = checkoutUrl`). 401 `unauthorized` ako nije prijavljen, 400 `invalid_body`, 404 `not_found`, 409 `already_owned` ako već ima pristup, 502 `checkout_failed`. |
 | POST | `/api/webhooks/payment` | potpis | Lemon Squeezy `order_created` / `order_refunded` (`X-Signature` HMAC). 401 za loš potpis. Idempotentno. |
-| GET | `/api/mock-checkout/complete?session=...` | demo/Supabase sesija | samo kad je `PAYMENT_PROVIDER=mock`: označi kupovinu plaćenom i preusmeri (303) na `/account?success=1&trip=<slug>`. Greška → `/account?error=invalid_session\|unauthorized\|not_found`. |
-| POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. 404 kad je Supabase podešen ili u produkciji. |
-| POST | `/api/dev-logout` | – | briše demo kolačić → `{ ok: true }`. |
+| GET | `/api/mock-checkout/complete?session=...` | demo/Supabase sesija | samo kad je `PAYMENT_PROVIDER=mock` (u produkciji samo u demo režimu): označi kupovinu plaćenom i preusmeri (303) na `/account?success=1&trip=<slug>`. Greška → `/account?error=invalid_session\|unauthorized\|not_found`. |
+| POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. Radi samo u demo režimu (i u produkciji); inače 404. |
+| POST | `/api/dev-logout` | – | briše demo kolačić korisnika → `{ ok: true }`. Samo u demo režimu. |
 | GET | `/auth/callback?code=...&next=/putanja` | – | Supabase razmena koda za sesiju; `next` mora biti relativna putanja (inače `/`). Greška → `/login?error=auth&next=...` |
 
 Greške imaju oblik `{ error: string }` (tip `ApiError`).
@@ -72,7 +74,13 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 ## Auth
 - Supabase Auth: email magic link + Google. Klijent: `createBrowserClient` iz `@/lib/supabase/client`.
 - Callback ruta: `/auth/callback?next=/checkout/[slug]`.
-- **Bez Supabase ključeva** (lokalni demo): `/api/dev-login` (POST `{ email }`) postavlja demo kolačić, da bi ceo tok mogao da se klikne lokalno. Dostupno samo kad `NODE_ENV !== "production"`.
+- **Demo režim** (bez Supabase ključeva, i lokalno i na Vercel preview-u u produkciji): `/api/dev-login` (POST `{ email }`) postavlja HMAC-potpisan httpOnly kolačić `ia_demo_user`, da bi ceo tok mogao da se klikne bez naloga. Kupovine se čuvaju u potpisanom httpOnly kolačiću `ia_demo_purchases` (rade preko više serverless instanci; vezane su za browser). Plaćanje je `mock`.
+- Demo režim je uključen kad Supabase nije podešen, osim ako je `DEMO_MODE=0`. Sa Supabase-om je uvek isključen.
+
+## Env promenljive
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`, podrazumevano `mock`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`,
+`DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ).
 
 ## Tok kupovine (frontend)
 1. Klik „Kupi" → `POST /api/checkout { slug }`.

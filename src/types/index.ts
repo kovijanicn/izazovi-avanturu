@@ -59,6 +59,8 @@ export interface Purchase {
 export interface MeResponse {
   user: { id: string; email: string } | null;
   purchases: Purchase[];
+  /** Demo režim (bez Supabase-a): prijava i kupovine su lažne, prikaži „Demo" oznaku. */
+  demo: boolean;
 }
 
 export interface CheckoutRequest {

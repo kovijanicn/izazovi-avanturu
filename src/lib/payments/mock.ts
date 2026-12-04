@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { env } from "@/lib/env";
+import { demoSecret, env } from "@/lib/env";
+import { signPayload, verifyPayload } from "@/lib/signing";
 import { getEffectivePrice } from "@/lib/pricing";
 import {
   hmacHex,
@@ -16,8 +17,7 @@ import {
  * Mock provajder za lokalni razvoj. Sesija je potpisan token (bez stanja na serveru), pa
  * `/api/mock-checkout/complete` radi i posle restarta dev servera.
  */
-const DEV_SECRET = "mock-dev-secret";
-const secret = () => env.LEMONSQUEEZY_WEBHOOK_SECRET ?? DEV_SECRET;
+const secret = () => env.LEMONSQUEEZY_WEBHOOK_SECRET ?? demoSecret();
 
 const sessionSchema = z.object({
   o: z.string(), // order id
@@ -29,20 +29,12 @@ const sessionSchema = z.object({
 export type MockSession = z.infer<typeof sessionSchema>;
 
 export function encodeMockSession(s: MockSession): string {
-  const payload = Buffer.from(JSON.stringify(s), "utf8").toString("base64url");
-  return `${payload}.${hmacHex(secret(), payload)}`;
+  return signPayload(s, secret());
 }
 
 /** Vraća podatke sesije ili `null` ako je token neispravan ili izmenjen. */
 export function decodeMockSession(token: string): MockSession | null {
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig || !verifyHmacSignature(secret(), payload, sig)) return null;
-  try {
-    const parsed = sessionSchema.safeParse(JSON.parse(Buffer.from(payload, "base64url").toString("utf8")));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
+  return verifyPayload(token, secret(), sessionSchema);
 }
 
 const webhookSchema = z.object({

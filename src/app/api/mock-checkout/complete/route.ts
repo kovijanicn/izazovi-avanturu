@@ -2,14 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { recordPaid } from "@/lib/db/purchases";
 import { getTripById } from "@/lib/db/trips";
-import { env } from "@/lib/env";
+import { env, isDemo } from "@/lib/env";
 import { decodeMockSession } from "@/lib/payments/mock";
 
 export const dynamic = "force-dynamic";
 
-/** Samo za PAYMENT_PROVIDER=mock: simulira uspešnu uplatu i vraća korisnika na /account. */
+/**
+ * Samo za PAYMENT_PROVIDER=mock: simulira uspešnu uplatu i vraća korisnika na /account.
+ * U produkciji radi samo u demo režimu, da mock nikad ne bi davao besplatan pristup u pravoj bazi.
+ */
 export async function GET(req: NextRequest) {
-  if (env.PAYMENT_PROVIDER !== "mock") return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const allowed = env.PAYMENT_PROVIDER === "mock" && (isDemo || env.NODE_ENV !== "production");
+  if (!allowed) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const fail = (reason: string) => NextResponse.redirect(new URL(`/account?error=${reason}`, req.url));
 
