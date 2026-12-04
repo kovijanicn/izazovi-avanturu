@@ -130,3 +130,140 @@ export interface DevLoginResponse {
 export interface MagicLinkResponse {
   ok: true;
 }
+
+// ───────────────────────── Materijali (posle kupovine) ─────────────────────────
+
+export type TransportMode =
+  | "plane"
+  | "train"
+  | "bus"
+  | "car"
+  | "taxi"
+  | "walk"
+  | "ski"
+  | "cable_car"
+  | "boat"
+  | "bike";
+
+/** Jedan dan putovanja (kartica u stories stilu). */
+export interface TripDay {
+  id: string;
+  dayNumber: number; // 1, 2, 3...
+  title: string;
+  routeFrom: string;
+  routeTo: string;
+  transport: TransportMode[];
+  descriptionMd: string;
+  /** Procena troška tog dana po osobi (EUR centi). */
+  costCents: number;
+  costNote: string | null;
+  distanceKm: number | null;
+}
+
+export type PlaceKind = "sleep" | "food" | "sight" | "nature" | "activity" | "transport" | "viewpoint" | "shop";
+
+/** Tačka na mapi. */
+export interface TripPlace {
+  id: string;
+  name: string;
+  kind: PlaceKind;
+  lat: number;
+  lng: number;
+  googleMapsUrl: string;
+  /** Dan kom pripada; `null` = važi za celo putovanje. */
+  dayNumber: number | null;
+  note: string | null;
+}
+
+export interface VideoChapter {
+  startSec: number;
+  title: string;
+}
+
+export interface TripVideo {
+  id: string;
+  title: string;
+  provider: "youtube" | "vimeo";
+  /** YouTube/Vimeo id (ne ceo URL). */
+  videoId: string;
+  durationSec: number;
+  chapters: VideoChapter[];
+  dayNumber: number | null;
+}
+
+export type BudgetCategory = "transport" | "accommodation" | "food" | "activities" | "tickets" | "gear" | "other";
+
+export interface TripBudgetItem {
+  id: string;
+  category: BudgetCategory;
+  label: string;
+  /** Po osobi, EUR centi. */
+  amountCents: number;
+  dayNumber: number | null;
+  note: string | null;
+}
+
+export type PackingCategory = "documents" | "clothes" | "gear" | "tech" | "health" | "other";
+
+export interface TripPackingItem {
+  id: string;
+  category: PackingCategory;
+  label: string;
+  /** Obavezno (bez ovoga ne kreći). */
+  essential: boolean;
+  note: string | null;
+}
+
+export interface MaterialsCounts {
+  days: number;
+  places: number;
+  videos: number;
+  videoMinutes: number;
+  budgetItems: number;
+  packingItems: number;
+}
+
+export interface MapBounds {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+}
+
+/** Puni materijali (`GET /api/materials/[slug]`, samo uz pristup). */
+export interface TripMaterials {
+  tripId: string;
+  slug: string;
+  title: string;
+  /** `true` = izmišljen primer sadržaja (prikaži oznaku „Primer sadržaja"). */
+  isExample: boolean;
+  /** Redni broj dana koji je besplatan uzorak (`null` = nema uzorka). */
+  previewDay: number | null;
+  /** Cela ruta u Google Maps (lista ili ruta), za dugme „Otvori u Google Maps". */
+  mapsUrl: string | null;
+  /** Privremeni (potpisani) URL PDF-a za offline, ili `null` dok PDF ne postoji. */
+  pdfUrl: string | null;
+  days: TripDay[]; // sortirano po dayNumber
+  places: TripPlace[];
+  videos: TripVideo[];
+  budget: TripBudgetItem[];
+  /** Zbir `budget` po osobi (EUR centi). */
+  budgetTotalCents: number;
+  packing: TripPackingItem[];
+  counts: MaterialsCounts;
+  bounds: MapBounds | null;
+}
+
+/** Javni pregled (`GET /api/materials/[slug]/preview`): samo besplatni dan + brojevi. */
+export interface TripMaterialsPreview {
+  slug: string;
+  isExample: boolean;
+  previewDay: number | null;
+  /** Besplatni dan (otključana kartica) ili `null`. */
+  day: TripDay | null;
+  /** Tačke besplatnog dana. */
+  dayPlaces: TripPlace[];
+  counts: MaterialsCounts;
+  /** Okvir svih tačaka (za zamućen pregled mape), bez samih tačaka. */
+  bounds: MapBounds | null;
+}

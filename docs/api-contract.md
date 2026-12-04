@@ -42,6 +42,15 @@ interface Purchase { id: string; tripId: string; status: "pending" | "paid" | "r
 interface MeResponse { user: { id: string; email: string } | null; purchases: Purchase[]; demo: boolean }
 ```
 
+### Materijali (B3, posle kupovine)
+Puni tipovi su u `src/types/index.ts`: `TripMaterials`, `TripMaterialsPreview`, `TripDay`, `TripPlace`, `TripVideo` (+ `VideoChapter`), `TripBudgetItem`, `TripPackingItem`, `MaterialsCounts`, `MapBounds`, i enumi `TransportMode`, `PlaceKind`, `BudgetCategory`, `PackingCategory`.
+- Svi iznosi su EUR centi **po osobi**; prikaz preko `formatPrice`.
+- `TripMaterials.isExample === true` → prikaži malu oznaku „Primer sadržaja" (seed za `rosa-khutor` i `stara-planina` je izmišljen).
+- `TripVideo.videoId` je YouTube/Vimeo id; seed id-jevi (`primer000xx`) ne postoje na YouTube-u, pa prikaži placeholder kad je `isExample`.
+- `TripPlace.googleMapsUrl` otvara tačku u Google Maps; `TripMaterials.mapsUrl` celu rutu.
+- `TripDay.descriptionMd` je markdown (isti renderer kao `Trip.descriptionMd`).
+- Tabele: `trip_days`, `trip_places`, `trip_videos`, `trip_budget_items`, `trip_packing_items`, kolone `trips.preview_day`, `maps_url`, `pdf_path`, `materials_example` (migracija `0003_materials.sql`). RLS: čitanje samo uz aktivan `access_grants`, osim besplatnog dana i njegovih tačaka.
+
 ## Funkcije za server komponente (`@/lib/db/trips`)
 - `getPublishedTrips(): Promise<Trip[]>`, sortirano po `sortOrder`
 - `getTripBySlug(slug): Promise<Trip | null>`

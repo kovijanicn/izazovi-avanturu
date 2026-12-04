@@ -1,0 +1,421 @@
+// PRIMER SADRŽAJA: izmišljeni, ali realni materijali za razvoj i demo (rosa-khutor, stara-planina).
+// Koordinate, cene i video id-jevi su približni / lažni. Zameniti pravim materijalima pre prodaje.
+// Izvor i za supabase/seed.sql (scripts: `node supabase/generate-seed.mjs`).
+import type {
+  BudgetCategory,
+  PackingCategory,
+  PlaceKind,
+  TransportMode,
+  TripBudgetItem,
+  TripDay,
+  TripPackingItem,
+  TripPlace,
+  TripVideo,
+} from "@/types";
+
+export const EXAMPLE_NOTE = "Primer sadržaja: izmišljeni podaci za demo, zameniti pravim materijalima.";
+
+export interface SeedMaterials {
+  tripId: string;
+  slug: string;
+  isExample: boolean;
+  previewDay: number | null;
+  mapsUrl: string | null;
+  pdfPath: string | null;
+  days: TripDay[];
+  places: TripPlace[];
+  videos: TripVideo[];
+  budget: TripBudgetItem[];
+  packing: TripPackingItem[];
+}
+
+/** Stabilan UUID za seed redove: tip (4 hex), redni broj putovanja i stavke. */
+const sid = (kind: string, trip: number, n: number) =>
+  `7b1e9f3a-${kind}-4${String(trip).padStart(3, "0")}-8${String(n).padStart(3, "0")}-000000000000`;
+
+export const googleMapsPoint = (lat: number, lng: number) =>
+  `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(5)}%2C${lng.toFixed(5)}`;
+
+type DayIn = [title: string, from: string, to: string, transport: TransportMode[], costEur: number, km: number | null, md: string, costNote?: string];
+type PlaceIn = [name: string, kind: PlaceKind, lat: number, lng: number, day: number | null, note?: string];
+type BudgetIn = [category: BudgetCategory, label: string, eur: number, day: number | null, note?: string];
+type PackIn = [category: PackingCategory, label: string, essential: boolean, note?: string];
+
+function build(
+  trip: number,
+  base: Omit<SeedMaterials, "days" | "places" | "videos" | "budget" | "packing">,
+  days: DayIn[],
+  places: PlaceIn[],
+  videos: Omit<TripVideo, "id">[],
+  budget: BudgetIn[],
+  packing: PackIn[],
+): SeedMaterials {
+  return {
+    ...base,
+    days: days.map(([title, routeFrom, routeTo, transport, eur, distanceKm, descriptionMd, costNote], i) => ({
+      id: sid("da70", trip, i + 1),
+      dayNumber: i + 1,
+      title,
+      routeFrom,
+      routeTo,
+      transport,
+      descriptionMd,
+      costCents: Math.round(eur * 100),
+      costNote: costNote ?? null,
+      distanceKm,
+    })),
+    places: places.map(([name, kind, lat, lng, dayNumber, note], i) => ({
+      id: sid("91ac", trip, i + 1),
+      name,
+      kind,
+      lat,
+      lng,
+      googleMapsUrl: googleMapsPoint(lat, lng),
+      dayNumber,
+      note: note ?? null,
+    })),
+    videos: videos.map((v, i) => ({ id: sid("71de", trip, i + 1), ...v })),
+    budget: budget.map(([category, label, eur, dayNumber, note], i) => ({
+      id: sid("b0d6", trip, i + 1),
+      category,
+      label,
+      amountCents: Math.round(eur * 100),
+      dayNumber,
+      note: note ?? null,
+    })),
+    packing: packing.map(([category, label, essential, note], i) => ({
+      id: sid("9ac4", trip, i + 1),
+      category,
+      label,
+      essential,
+      note: note ?? null,
+    })),
+  };
+}
+
+// ───────────────────────── Rosa Khutor (8 dana) ─────────────────────────
+const rosa = build(
+  1,
+  {
+    tripId: "7b1e9f3a-1c2d-4e5f-8a9b-000000000001",
+    slug: "rosa-khutor",
+    isExample: true,
+    previewDay: 1,
+    mapsUrl: "https://www.google.com/maps/dir/Sochi+International+Airport/Esto-Sadok/Rosa+Khutor/",
+    pdfPath: null,
+  },
+  [
+    [
+      "Dolazak u Soči i voz do planine",
+      "Aerodrom Soči (AER)",
+      "Estosadok",
+      ["plane", "train", "walk"],
+      12,
+      48,
+      `**Primer sadržaja.** Sletanje u Adler oko podneva. Ne uzimaj taksi: sa aerodroma ide voz **„Lastočka"** direktno do stanice Roza Hutor (oko 50 minuta).
+
+- Kartu kupi na automatu u holu stanice, plaća se karticom.
+- Sedi na **desnu stranu** voza: put ide uz reku Mzimtu i kroz kanjon.
+- Od stanice do smeštaja u Estosadoku ima 10 minuta pešice preko pešačkog mosta.
+
+Uveče: prošetaj kejom do sela Rosa Khutor i kupi ski pas za sutra online (jeftinije nego na šalteru).`,
+      "Voz + večera",
+    ],
+    [
+      "Rosa Khutor: zagrevanje na plavim stazama",
+      "Estosadok",
+      "Rosa Plato (1.170 m)",
+      ["walk", "cable_car", "ski"],
+      58,
+      null,
+      `Prvi dan je za navikavanje. Gondola **Olimpija** vodi do Rosa Plato, gde su široke plave staze.
+
+- Opremu iznajmi uveče pre, u radnji kod donje stanice: ujutru je red.
+- Ručak na platou: stolovaja „Pjat'" ima supu i drugo jelo za oko 8 €.
+- Poslednja vožnja nadole je u 16:30; ne čekaj zadnji minut.`,
+    ],
+    [
+      "Rosa Peak i crvene staze",
+      "Rosa Plato",
+      "Rosa Peak (2.320 m)",
+      ["cable_car", "ski"],
+      55,
+      null,
+      `Penjanje do vrha **Rosa Peak**. Kad je vedro, vidi se Crno more.
+
+- Krećemo prvom gondolom (8:30), pre gužve.
+- Staza **„Nevidimka"** je najlepša crvena: duga, široka, uređena svako jutro.
+- Snimak ovog dana je u video lekciji 2, od 06:10.`,
+    ],
+    [
+      "Gazprom Laura: šuma i noćno skijanje",
+      "Estosadok",
+      "Gazprom Laura",
+      ["bus", "cable_car", "ski"],
+      62,
+      9,
+      `Besplatan šatl autobus vozi iz Estosadoka do Laure na svakih 20 minuta.
+
+- Laura ima staze kroz šumu: zaštićene od vetra, dobre kad je magla gore.
+- Uveče je otvoreno noćno skijanje na jednoj stazi (do 22:00).
+- Posle: bazen sa pogledom na Kavkaz u kompleksu Laura (ulaz oko 15 €).`,
+    ],
+    [
+      "Dan odmora: Krasnaja Poljana i Olimpijski park",
+      "Estosadok",
+      "Olimpijski park, Adler",
+      ["train", "walk"],
+      20,
+      45,
+      `Noge traže pauzu. Vozom do mora i nazad za jedan dan.
+
+- Olimpijski park: šetnja oko stadiona Fišt i ledenih dvorana, besplatno.
+- Ručak na obali u Adleru: pržena barabulja i hačapuri.
+- Nazad poslednjim vozom oko 21:00.`,
+    ],
+    [
+      "Krasnaja Poljana (Gornaja karusel')",
+      "Estosadok",
+      "Gornaja karusel' (2.200 m)",
+      ["bus", "cable_car", "ski"],
+      55,
+      6,
+      `Treći ski centar: manje ljudi, strmije staze.
+
+- Kombinovani pas važi i ovde (proveri na kasi da li je uključen).
+- Najbolji sneg je na severnim stazama posle 11h.
+- Ako se okrene vreme, gondole se zatvaraju: prati kanal centra na Telegramu.`,
+    ],
+    [
+      "Freeride dan uz vodiča (opciono)",
+      "Rosa Khutor",
+      "Kanjon Psekhako",
+      ["cable_car", "ski"],
+      85,
+      null,
+      `Za iskusne: pola dana van staza sa licenciranim vodičem i lavinskom opremom.
+
+- Vodiča zakaži dan ranije u ski školi na Rosa Platou.
+- Bez vodiča **ne idi** van obeleženih staza: lavinska opasnost je realna.
+- Ako ne voziš van staza, ponovi omiljene staze sa dana 3.`,
+      "Vodič podeljen na 4 osobe",
+    ],
+    [
+      "Povratak kući",
+      "Estosadok",
+      "Aerodrom Soči (AER)",
+      ["train", "plane"],
+      4,
+      48,
+      `Opremu vrati veče ranije. Jutarnja „Lastočka" stiže na aerodrom za 50 minuta.
+
+- Kreni najmanje 3 sata pre leta: kontrola na ulazu u aerodrom ume da traje.
+- Suveniri: čaj iz Krasnodarskog kraja i med sa planine, bolje cene u selu nego na aerodromu.`,
+    ],
+  ],
+  [
+    ["Aerodrom Soči (AER)", "transport", 43.44989, 39.95663, 1, "Voz Lastočka kreće iz terminala, oznaka Аэроэкспресс."],
+    ["Železnička stanica Roza Hutor", "transport", 43.66542, 40.28713, 1],
+    ["Apartmani u Estosadoku (primer)", "sleep", 43.68693, 40.25221, 1, "Oko 16 € po osobi po noći u četvorokrevetnom apartmanu."],
+    ["Kej u selu Rosa Khutor", "sight", 43.66981, 40.29748, 1],
+    ["Gondola Olimpija (donja stanica)", "transport", 43.66762, 40.29531, 2],
+    ["Rosa Plato", "activity", 43.65113, 40.31602, 2],
+    ["Stolovaja na Rosa Platou", "food", 43.65021, 40.31455, 2, "Supa + drugo jelo oko 8 €."],
+    ["Rosa Peak", "viewpoint", 43.61839, 40.28833, 3, "Najviša tačka: 2.320 m."],
+    ["Staza Nevidimka", "activity", 43.63402, 40.30120, 3],
+    ["Gazprom Laura", "activity", 43.69012, 40.25803, 4],
+    ["Bazen sa pogledom (Laura)", "activity", 43.69201, 40.26412, 4],
+    ["Olimpijski park", "sight", 43.40553, 39.95512, 5],
+    ["Stadion Fišt", "sight", 43.40235, 39.95607, 5],
+    ["Gornaja karusel'", "activity", 43.68471, 40.21152, 6],
+    ["Kanjon Psekhako", "nature", 43.63950, 40.33800, 7, "Samo uz vodiča."],
+    ["Radnja za iznajmljivanje opreme (primer)", "shop", 43.66810, 40.29490, null],
+  ],
+  [
+    {
+      title: "Kako stići od aerodroma do staza za 4 €",
+      provider: "youtube",
+      videoId: "primer00001",
+      durationSec: 412,
+      chapters: [
+        { startSec: 0, title: "Uvod" },
+        { startSec: 48, title: "Automat za karte" },
+        { startSec: 190, title: "Voz Lastočka" },
+        { startSec: 330, title: "Do smeštaja pešice" },
+      ],
+      dayNumber: 1,
+    },
+    {
+      title: "Rosa Peak: najlepše staze i gde ručati",
+      provider: "youtube",
+      videoId: "primer00002",
+      durationSec: 845,
+      chapters: [
+        { startSec: 0, title: "Prva gondola" },
+        { startSec: 370, title: "Staza Nevidimka" },
+        { startSec: 640, title: "Ručak na vrhu" },
+      ],
+      dayNumber: 3,
+    },
+    {
+      title: "Ski pas online: korak po korak",
+      provider: "youtube",
+      videoId: "primer00003",
+      durationSec: 296,
+      chapters: [
+        { startSec: 0, title: "Sajt i nalog" },
+        { startSec: 120, title: "Koji pas uzeti" },
+        { startSec: 230, title: "Preuzimanje karte" },
+      ],
+      dayNumber: null,
+    },
+  ],
+  [
+    ["transport", "Let Beograd–Soči, povratna (rezervisano 2 meseca ranije)", 170, null, "Cena varira; prati akcije na sajtu prevoznika."],
+    ["transport", "Voz Lastočka, aerodrom ↔ planina i do mora", 8, null],
+    ["accommodation", "Apartman u Estosadoku, 7 noći (4 osobe)", 112, null, "16 € po osobi po noći."],
+    ["tickets", "Ski pas, 5 dana (kupljen online)", 140, null],
+    ["gear", "Iznajmljivanje skija i pancerica, 5 dana", 40, null],
+    ["food", "Hrana: stolovaje i supermarket, 8 dana", 50, null],
+  ],
+  [
+    ["documents", "Pasoš (važi još 6 meseci)", true],
+    ["documents", "Putno zdravstveno osiguranje sa pokrićem za skijanje", true],
+    ["documents", "Gotovina u rubljama za prve troškove", true, "Strane kartice često ne rade; proveri pre puta."],
+    ["clothes", "Ski jakna i pantalone", true],
+    ["clothes", "Termo veš, 2 kompleta", true],
+    ["clothes", "Ski čarape, 3 para", false],
+    ["gear", "Ski naočare i kaciga", true, "Kaciga se može iznajmiti."],
+    ["gear", "Rukavice + rezervne", false],
+    ["tech", "Punjač i adapter (tip C/F, kao kod nas)", false],
+    ["tech", "Power bank", false, "Na −12 °C telefon brzo prazni bateriju."],
+    ["health", "Krema sa SPF 50 i balzam za usne", true],
+    ["health", "Lekovi koje redovno piješ", true],
+  ],
+);
+
+// ───────────────────────── Stara planina (4 dana) ─────────────────────────
+const staraPlanina = build(
+  2,
+  {
+    tripId: "7b1e9f3a-1c2d-4e5f-8a9b-000000000002",
+    slug: "stara-planina",
+    isExample: true,
+    previewDay: 1,
+    mapsUrl: "https://www.google.com/maps/dir/Beograd/Pirot/Dojkinci/Babin+Zub/",
+    pdfPath: null,
+  },
+  [
+    [
+      "Beograd → Pirot → Dojkinci",
+      "Beograd",
+      "Dojkinci",
+      ["car"],
+      28,
+      330,
+      `**Primer sadržaja.** Krećemo rano, autoputem do Pirota (oko 3 sata), pa uskim asfaltom uz Visočicu do Dojkinaca.
+
+- U Pirotu stani na pijacu: **pirotski kačkavalj** i peglana kobasica za put.
+- Od Pirota do Dojkinaca ima 35 km, ali vožnja traje sat vremena: krivine i stoka na putu.
+- Smeštaj u etno kući; domaćini spremaju večeru ako javiš dan ranije.
+
+Uveče: šetnja kroz selo, kamene kuće sa crvenim krovovima i potpuno tiho nebo.`,
+      "Gorivo podeljeno na 2 + večera",
+    ],
+    [
+      "Vodopad Tupavica i Arbinje",
+      "Dojkinci",
+      "Vodopad Tupavica",
+      ["walk"],
+      15,
+      14,
+      `Najlakši od tri pešačka dana: makadamom i stazom kroz bukovu šumu do **Tupavice**.
+
+- Kamen ispod vodopada je klizav (mahovina): obavezno patike sa dobrim đonom.
+- Kupanje je moguće u julu i avgustu, voda je hladna.
+- Na povratku skreni do vidikovca iznad Dojkinačke reke.`,
+    ],
+    [
+      "Uspon na Midžor (2.169 m)",
+      "Babin zub",
+      "Midžor",
+      ["car", "walk"],
+      22,
+      18,
+      `Najviši vrh Srbije. Kolima do Babinog zuba, pa grebenom do Midžora i nazad.
+
+- Krenuti najkasnije u 8h: popodne se često navuku oblaci i grmljavina.
+- Staza je markirana, ali je na grebenu vetar jak: vetrovka obavezno.
+- Vrh je na granici sa Bugarskom; ne prelazi na drugu stranu, ima graničnih patrola.
+- Vode nema usput: ponesi bar 2 litra po osobi.`,
+    ],
+    [
+      "Vodopad Kopren i povratak",
+      "Dojkinci",
+      "Beograd",
+      ["walk", "car"],
+      25,
+      345,
+      `Kratka jutarnja tura do **Koprena** (jedan od najviših vodopada u Srbiji), pa ručak i polazak kući.
+
+- Do Koprena ide lakša staza od Ponora (oko 2 h u jednom pravcu).
+- Ručak: jagnjetina ispod sača u Senokosu, poručiti dan ranije.
+- Na povratku izbegni petak popodne na autoputu kod Niša.`,
+    ],
+  ],
+  [
+    ["Pirotska pijaca", "food", 43.15318, 22.58602, 1, "Kačkavalj i peglana kobasica."],
+    ["Etno kuća u Dojkincima (primer)", "sleep", 43.24961, 22.77412, 1, "Oko 15 € po osobi sa doručkom."],
+    ["Selo Dojkinci", "sight", 43.24815, 22.77155, 1],
+    ["Vodopad Tupavica", "nature", 43.27341, 22.75403, 2],
+    ["Vidikovac iznad Dojkinačke reke", "viewpoint", 43.26112, 22.76690, 2],
+    ["Babin zub", "transport", 43.37301, 22.61598, 3, "Parking kod hotela, odavde počinje staza."],
+    ["Midžor", "viewpoint", 43.39628, 22.67768, 3, "2.169 m, najviši vrh Srbije."],
+    ["Vodopad Kopren", "nature", 43.33150, 22.79020, 4],
+    ["Senokos", "food", 43.20642, 22.74203, 4, "Jagnjetina ispod sača, poručiti dan ranije."],
+  ],
+  [
+    {
+      title: "Midžor: ceo uspon za 9 minuta",
+      provider: "youtube",
+      videoId: "primer00004",
+      durationSec: 548,
+      chapters: [
+        { startSec: 0, title: "Babin zub, parking" },
+        { startSec: 150, title: "Greben" },
+        { startSec: 420, title: "Vrh i pogled" },
+      ],
+      dayNumber: 3,
+    },
+    {
+      title: "Tupavica i Kopren: kako do vodopada",
+      provider: "youtube",
+      videoId: "primer00005",
+      durationSec: 377,
+      chapters: [
+        { startSec: 0, title: "Tupavica" },
+        { startSec: 205, title: "Kopren" },
+      ],
+      dayNumber: null,
+    },
+  ],
+  [
+    ["transport", "Gorivo Beograd–Dojkinci–Beograd (podeljeno na 2)", 20, null],
+    ["accommodation", "Etno kuća, 3 noći sa doručkom", 45, null, "15 € po osobi po noći."],
+    ["food", "Večere, ručak u Senokosu i namirnice", 25, null],
+  ],
+  [
+    ["documents", "Lična karta", true, "Vrh je uz granicu; nosi dokument."],
+    ["clothes", "Planinarske cipele (razgažene)", true],
+    ["clothes", "Vetrovka i topli sloj, i leti", true],
+    ["clothes", "Kapa i rukavice za greben", false],
+    ["gear", "Ranac 20–30 l", true],
+    ["gear", "Boca/kesa za vodu, 2 l po osobi", true],
+    ["gear", "Štapovi za hodanje", false],
+    ["tech", "Offline mapa (preuzeta pre puta)", true, "Signal je slab posle Pirota."],
+    ["health", "Krema za sunce i komarce", false],
+    ["health", "Mala apoteka (flasteri za žuljeve)", true],
+  ],
+);
+
+export const seedMaterials: SeedMaterials[] = [rosa, staraPlanina];
