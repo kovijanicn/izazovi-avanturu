@@ -37,3 +37,17 @@ export function savingsFactor(trip: Pick<Trip, "agencyPriceCents" | "diyBudgetCe
   if (trip.diyBudgetCents <= 0) return 1;
   return Math.max(1, Math.round(trip.agencyPriceCents / trip.diyBudgetCents));
 }
+
+/** Umanjenje cene kodom: procenat (zaokruženo na cent) ili fiksni iznos; cena nikad ispod 0. */
+export function applyDiscount(
+  cents: number,
+  discount: { percentOff: number | null; amountOffCents: number | null } | null,
+): { totalCents: number; savedCents: number } {
+  if (!discount) return { totalCents: cents, savedCents: 0 };
+  const off =
+    discount.percentOff !== null
+      ? Math.round((cents * Math.min(100, Math.max(0, discount.percentOff))) / 100)
+      : Math.max(0, discount.amountOffCents ?? 0);
+  const saved = Math.min(cents, off);
+  return { totalCents: cents - saved, savedCents: saved };
+}

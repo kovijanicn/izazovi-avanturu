@@ -75,7 +75,8 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 | GET | `/api/trips` | ne | `Trip[]` |
 | GET | `/api/trips/[slug]` | ne | `Trip` ili 404 |
 | GET | `/api/me` | opciono | `MeResponse`: `{ user: { id, email } \| null, purchases: Purchase[], demo: boolean }`. `demo: true` → prikaži malu „Demo" oznaku. |
-| POST | `/api/checkout` | opciono | body `{ slug, email? }` → `{ checkoutUrl, guest }` (apsolutni URL, uradi `window.location.href = checkoutUrl`). **Prijavljen** korisnik: `email` se ignoriše, `guest: false`. **Neprijavljen**: `email` je obavezan; nalog se pravi tiho (Supabase admin / demo), `guest: true`, a pristup stiže mejlom. Greške: 401 `unauthorized` (nije prijavljen i nema `email`; stari tok → login), 400 `invalid_body` / `invalid_email`, 404 `not_found`, 409 `already_owned` (za gosta se na taj email šalje novi link za pristup), 502 `checkout_failed` / `account_failed`. |
+| POST | `/api/checkout` | opciono | body `CheckoutRequest { slug, email?, code? }` → `{ checkoutUrl, guest }` (apsolutni URL, uradi `window.location.href = checkoutUrl`). **Prijavljen** korisnik: `email` se ignoriše, `guest: false`. **Neprijavljen**: `email` je obavezan; nalog se pravi tiho (Supabase admin / demo), `guest: true`, a pristup stiže mejlom. `code`: kod za popust (vidi `/api/checkout/quote`); neispravan → 400 `{ error: "invalid_code", codeStatus }`. Greške: 401 `unauthorized` (nije prijavljen i nema `email`; stari tok → login), 400 `invalid_body` / `invalid_email`, 404 `not_found`, 409 `already_owned` (za gosta se na taj email šalje novi link za pristup), 502 `checkout_failed` / `account_failed`, 429 `rate_limited`. |
+| POST | `/api/checkout/quote` | ne | body `CheckoutQuoteRequest { slug, code? }` → `CheckoutQuote { slug, price, discount, totalCents, codeStatus }`. Za prikaz cene sa kodom pre plaćanja (uvek 200 za postojeće putovanje, i kad kod ne važi: tada `codeStatus` kaže zašto, a `totalCents` je cena bez koda). 404 `not_found`, 400 `invalid_body`, 429 `rate_limited`. |
 | GET | `/api/materials/[slug]` | **da** | `TripMaterials` (cela platforma materijala). 401 `unauthorized` (nije prijavljen → `/login?next=/moja-putovanja/<slug>`), 403 `forbidden` (nema kupljen pristup → ponudi kupovinu), 404 `not_found`. `Cache-Control: private, no-store`. Kupljeno putovanje bez unetih materijala vraća 200 sa praznim nizovima (prikaži „Materijali stižu uskoro"). |
 | GET | `/api/materials/[slug]/preview` | ne | `TripMaterialsPreview`: besplatni dan (`day`, `dayPlaces`), brojevi (`counts`) i okvir mape (`bounds`). Keširano (ISR 300 s). 404 `not_found`. |
 | POST | `/api/webhooks/payment` | potpis | Lemon Squeezy `order_created` / `order_refunded` (`X-Signature` HMAC). 401 za loš potpis. Idempotentno. |
@@ -97,6 +98,14 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 - Callback ruta: `/auth/callback?next=/checkout/[slug]`.
 - **Demo režim** (bez Supabase ključeva, i lokalno i na Vercel preview-u u produkciji): `/api/dev-login` (POST `{ email }`) postavlja HMAC-potpisan httpOnly kolačić `ia_demo_user`, da bi ceo tok mogao da se klikne bez naloga. Kupovine se čuvaju u potpisanom httpOnly kolačiću `ia_demo_purchases` (rade preko više serverless instanci; vezane su za browser). Plaćanje je `mock`.
 - Demo režim je uključen kad Supabase nije podešen, osim ako je `DEMO_MODE=0`. Sa Supabase-om je uvek isključen.
+
+## Popusti (B6)
+- Kodovi žive u tabeli `discount_codes` (Supabase) ili u `src/lib/db/seed-discounts.ts` (demo): procenat (`percent_off`) ili iznos (`amount_off_cents`), opciono samo za jedno putovanje, period važenja i maksimalan broj korišćenja. Mala/velika slova nebitna.
+- Primer kodovi u demo-u: `PRVIH100` (−20 %, svi), `STARA10` (−10 %, samo `stara-planina`), `JESEN2026` (istekao, za testiranje).
+- Cena se računa na serveru: `getEffectivePrice` (akcija) pa kod. Lemon Squeezy dobija već umanjenu cenu (`custom_price`).
+- Kod koji nije u našoj tabeli, a provajder je Lemon Squeezy: `codeStatus: "provider"`, prosleđuje se Lemon Squeezy-ju (`discount_code`), pa popust (ako važi) vidi tek na stranici za plaćanje. Sa mock provajderom takav kod je `invalid`.
+- `codeStatus` poruke (predlog): `applied` „Kod je primenjen", `invalid` „Kod ne postoji", `expired` „Kod je istekao", `not_applicable` „Kod ne važi za ovo putovanje", `exhausted` „Kod je iskorišćen", `provider` „Popust se primenjuje na stranici za plaćanje".
+- Frontend: pročitaj `?code=` sa stranice putovanja i prosledi ga u quote i checkout.
 
 ## Admin (B5)
 Admin je korisnik čiji je email u `ADMIN_EMAILS` (zarezom odvojeni, mala/velika slova nebitna). U demo režimu bez `ADMIN_EMAILS` admin je **svaki prijavljen demo korisnik**, a izmene žive samo u memoriji servera (nestaju posle restarta; na Vercel-u nisu deljene između instanci). Sa Supabase-om bez `SUPABASE_SERVICE_ROLE_KEY` admin je samo za čitanje.

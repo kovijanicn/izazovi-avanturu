@@ -70,6 +70,35 @@ export interface CheckoutRequest {
    * a pristup stiže mejlom (magic link). Kad je korisnik prijavljen, ignoriše se.
    */
   email?: string;
+  /** Kod za popust (npr. iz `?code=` u URL-u). Neispravan kod → 400 `invalid_code`. */
+  code?: string;
+}
+
+/** Status koda za popust. `provider` = kod nije naš, proverava ga Lemon Squeezy na stranici za plaćanje. */
+export type DiscountCodeStatus = "none" | "applied" | "invalid" | "expired" | "not_applicable" | "exhausted" | "provider";
+
+export interface AppliedDiscount {
+  code: string;
+  percentOff: number | null;
+  amountOffCents: number | null;
+  /** Koliko kupac štedi u odnosu na `price.cents`. */
+  savedCents: number;
+}
+
+/** `POST /api/checkout/quote`: cena za prikaz u sheet-u pre plaćanja (uvek računata na serveru). */
+export interface CheckoutQuoteRequest {
+  slug: string;
+  code?: string;
+}
+
+export interface CheckoutQuote {
+  slug: string;
+  /** Cena pre koda (akcija već uračunata). */
+  price: EffectivePrice;
+  discount: AppliedDiscount | null;
+  /** Konačna cena koju kupac plaća (EUR centi). */
+  totalCents: number;
+  codeStatus: DiscountCodeStatus;
 }
 
 export interface CheckoutResponse {
@@ -98,7 +127,8 @@ export interface ApiError {
     | "forbidden"
     | "read_only"
     | "slug_taken"
-    | "has_purchases";
+    | "has_purchases"
+    | "invalid_code";
 }
 
 export type EmailKind = "purchase_confirmation" | "magic_link" | "refund";

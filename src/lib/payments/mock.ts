@@ -27,6 +27,7 @@ const sessionSchema = z.object({
   c: z.literal("EUR"),
   e: z.string().optional(), // email kupca
   g: z.literal(1).optional(), // kupovina bez prijave (gost)
+  d: z.string().optional(), // kod za popust
 });
 export type MockSession = z.infer<typeof sessionSchema>;
 
@@ -46,6 +47,7 @@ const webhookSchema = z.object({
   tripId: z.string().min(1),
   amountCents: z.number().int().nonnegative(),
   email: z.email().optional(),
+  discountCode: z.string().max(40).optional(),
 });
 
 /** Potpisuje telo mock webhook-a (za testove i ručno testiranje). */
@@ -56,16 +58,17 @@ export function signMockWebhook(rawBody: string): string {
 export const mockProvider: PaymentProvider = {
   name: "mock",
 
-  async createCheckout({ trip, user, now, guest }: CreateCheckoutInput): Promise<CheckoutSession> {
+  async createCheckout({ trip, user, now, guest, amountCents, discountCode }: CreateCheckoutInput): Promise<CheckoutSession> {
     const price = getEffectivePrice(trip, now);
     const sessionId = encodeMockSession({
       o: `mock_${randomUUID()}`,
       u: user.id,
       t: trip.id,
-      a: price.cents,
+      a: amountCents ?? price.cents,
       c: price.currency,
       e: user.email,
       ...(guest ? { g: 1 as const } : {}),
+      ...(discountCode ? { d: discountCode } : {}),
     });
     // Relativan URL; ruta /api/checkout ga pretvara u apsolutni.
     return { checkoutUrl: `/api/mock-checkout/complete?session=${encodeURIComponent(sessionId)}`, sessionId };

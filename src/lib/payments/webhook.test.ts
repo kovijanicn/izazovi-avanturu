@@ -93,3 +93,14 @@ describe("mockProvider", () => {
     expect(decodeMockSession("garbage")).toBeNull();
   });
 });
+
+describe("lemonSqueezy event extras", () => {
+  it("passes through buyer email and our discount code", async () => {
+    const body = JSON.stringify({
+      meta: { event_name: "order_created", custom_data: { user_id: "u", trip_id: "t", discount_code: "PRVIH100" } },
+      data: { id: 9, type: "orders", attributes: { status: "paid", total: 2320, currency: "EUR", user_email: "Kupac@X.rs" } },
+    });
+    const event = await lemonSqueezyProvider.verifyWebhook(body, headers(hmacHex(SECRET, body)));
+    expect(event).toMatchObject({ type: "order_paid", email: "kupac@x.rs", discountCode: "PRVIH100", amountCents: 2320 });
+  });
+});

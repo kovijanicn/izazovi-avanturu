@@ -4,6 +4,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { seedTrips } from "../src/lib/db/seed-data.ts";
 import { seedMaterials } from "../src/lib/db/seed-materials.ts";
+import { seedDiscounts } from "../src/lib/db/seed-discounts.ts";
 
 const q = (v) => {
   if (v === null || v === undefined) return "null";
@@ -96,6 +97,19 @@ for (const m of seedMaterials) {
   );
 }
 
+// ───────────── kodovi za popust ─────────────
+if (seedDiscounts.length) {
+  out.push(`insert into public.discount_codes (code, percent_off, amount_off_cents, trip_id, starts_at, ends_at, max_redemptions, active, note) values
+${seedDiscounts
+  .map((d) => `  (${[q(d.code), q(d.percentOff), q(d.amountOffCents), q(d.tripId), ts(d.startsAt), ts(d.endsAt), q(d.maxRedemptions), q(d.active), q(d.note)].join(", ")})`)
+  .join(",\n")}
+on conflict (code) do update set
+  percent_off = excluded.percent_off, amount_off_cents = excluded.amount_off_cents, trip_id = excluded.trip_id,
+  starts_at = excluded.starts_at, ends_at = excluded.ends_at, max_redemptions = excluded.max_redemptions,
+  active = excluded.active, note = excluded.note;
+`);
+}
+
 const target = fileURLToPath(new URL("./seed.sql", import.meta.url));
 writeFileSync(target, out.join("\n"));
-console.log(`seed.sql: ${seedTrips.length} putovanja, ${seedMaterials.length} sa materijalima`);
+console.log(`seed.sql: ${seedTrips.length} putovanja, ${seedMaterials.length} sa materijalima, ${seedDiscounts.length} kodova`);

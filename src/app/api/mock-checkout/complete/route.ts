@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
       tripId: session.t,
       amountCents: session.a,
       currency: session.c,
+      discountCode: session.d ?? null,
     },
     { email: session.e, origin: req.nextUrl.origin, trip },
   );

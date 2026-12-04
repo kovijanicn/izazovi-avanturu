@@ -17,6 +17,12 @@ export interface CreateCheckoutInput {
   now?: Date;
   /** Kupovina bez prijave (samo email): nalog je napravljen tiho, pristup stiže mejlom. */
   guest?: boolean;
+  /** Konačna cena (akcija + naš kod), izračunata na serveru. Bez nje: `getEffectivePrice(trip)`. */
+  amountCents?: number;
+  /** Naš kod za popust (već uračunat u `amountCents`), za evidenciju. */
+  discountCode?: string | null;
+  /** Kod koji proverava sam provajder (Lemon Squeezy `discount_code`). */
+  providerDiscountCode?: string | null;
 }
 
 export interface CheckoutSession {
@@ -36,6 +42,8 @@ export type PaymentEvent =
       currency: Currency;
       /** Email kupca, ako ga provajder šalje (za mejl potvrde). */
       email?: string;
+      /** Naš kod za popust iskorišćen u ovoj porudžbini. */
+      discountCode?: string;
     }
   | { type: "ignored"; provider: PaymentProviderName; reason: string };
 

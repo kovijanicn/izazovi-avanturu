@@ -20,7 +20,9 @@ const checkoutResponseSchema = z.object({
 const webhookSchema = z.object({
   meta: z.object({
     event_name: z.string(),
-    custom_data: z.object({ user_id: z.string().optional(), trip_id: z.string().optional() }).nullish(),
+    custom_data: z
+      .object({ user_id: z.string().optional(), trip_id: z.string().optional(), discount_code: z.string().optional() })
+      .nullish(),
   }),
   data: z.object({
     id: z.union([z.string(), z.number()]).transform(String),
@@ -69,6 +71,7 @@ export function parseLemonSqueezyEvent(rawBody: string): PaymentEvent {
     tripId,
     amountCents: data.attributes.total ?? 0,
     currency: "EUR",
+    ...(meta.custom_data?.discount_code ? { discountCode: meta.custom_data.discount_code } : {}),
     ...(data.attributes.user_email ? { email: data.attributes.user_email.trim().toLowerCase() } : {}),
   };
 }
@@ -76,7 +79,8 @@ export function parseLemonSqueezyEvent(rawBody: string): PaymentEvent {
 export const lemonSqueezyProvider: PaymentProvider = {
   name: "lemonsqueezy",
 
-  async createCheckout({ trip, user, successUrl, now }: CreateCheckoutInput): Promise<CheckoutSession> {
+  async createCheckout(input: CreateCheckoutInput): Promise<CheckoutSession> {
+    const { trip, user, successUrl, now, amountCents, discountCode, providerDiscountCode } = input;
     const { apiKey, storeId, variantId } = requireConfig();
     const price = getEffectivePrice(trip, now);
 
@@ -84,7 +88,7 @@ export const lemonSqueezyProvider: PaymentProvider = {
       data: {
         type: "checkouts",
         attributes: {
-          custom_price: price.cents,
+          custom_price: amountCents ?? price.cents,
           product_options: {
             name: `Blueprint: ${trip.title}`,
             description: trip.summary,
@@ -94,7 +98,8 @@ export const lemonSqueezyProvider: PaymentProvider = {
           checkout_options: { embed: false, media: false },
           checkout_data: {
             email: user.email,
-            custom: { user_id: user.id, trip_id: trip.id },
+            ...(providerDiscountCode ? { discount_code: providerDiscountCode } : {}),
+            custom: { user_id: user.id, trip_id: trip.id, ...(discountCode ? { discount_code: discountCode } : {}) },
           },
           expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
         },

@@ -4,6 +4,7 @@ import type { CheckoutResponse } from "@/types";
 import { ensureUserForEmail } from "@/lib/accounts";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { emailSchema } from "@/lib/demo";
+import { quoteTrip } from "@/lib/db/discounts";
 import { getTripBySlug } from "@/lib/db/trips";
 import { hasAccess } from "@/lib/db/purchases";
 import { siteUrl } from "@/lib/env";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({
   slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/),
   email: z.string().max(254).optional(),
+  code: z.string().max(60).optional(),
 });
 
 const json = (body: unknown, status = 200) =>
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   const sessionUser = await getCurrentUser();
   if (!parsed.success) return json({ error: "invalid_body" }, 400);
-  const { slug, email: rawEmail } = parsed.data;
+  const { slug, email: rawEmail, code } = parsed.data;
 
   let guest = false;
   let user: CurrentUser;
@@ -51,6 +53,11 @@ export async function POST(req: NextRequest) {
   const trip = await getTripBySlug(slug);
   if (!trip) return json({ error: "not_found" }, 404);
 
+  const quote = await quoteTrip(trip, code);
+  if (!["none", "applied", "provider"].includes(quote.codeStatus)) {
+    return json({ error: "invalid_code", codeStatus: quote.codeStatus }, 400);
+  }
+
   if (await hasAccess(user.id, trip.id)) {
     // Gost već ima putovanje: pošalji mu link za pristup na taj email (ne otkrivamo ništa više).
     if (guest) {
@@ -62,7 +69,15 @@ export async function POST(req: NextRequest) {
   const base = siteUrl(req.nextUrl.origin);
   const success = `${base}/account?success=1&trip=${encodeURIComponent(trip.slug)}${guest ? "&check_email=1" : ""}`;
   try {
-    const session = await getPaymentProvider().createCheckout({ trip, user, guest, successUrl: success });
+    const session = await getPaymentProvider().createCheckout({
+      trip,
+      user,
+      guest,
+      successUrl: success,
+      amountCents: quote.totalCents,
+      discountCode: quote.discount?.code ?? null,
+      providerDiscountCode: quote.codeStatus === "provider" ? quote.evaluation.code : null,
+    });
     const body: CheckoutResponse = { checkoutUrl: new URL(session.checkoutUrl, base).toString(), guest };
     return json(body);
   } catch (err) {

@@ -1,6 +1,7 @@
 import type { Trip } from "@/types";
 import { createAccessLink } from "@/lib/access-links";
 import { getUserEmail } from "@/lib/accounts";
+import { redeemDiscount } from "@/lib/db/discounts";
 import { recordPaid, recordRefunded, type OrderInput, type RecordResult } from "@/lib/db/purchases";
 import { getTripById } from "@/lib/db/trips";
 import { sendEmailSafe } from "@/lib/email";
@@ -31,6 +32,7 @@ async function resolve(order: OrderInput, opts: FulfillOptions) {
 export async function fulfillPaidOrder(order: OrderInput, opts: FulfillOptions = {}): Promise<RecordResult> {
   const result = await recordPaid(order);
   if (!result.changed) return result;
+  if (order.discountCode) await redeemDiscount(order.discountCode);
 
   const { email, trip } = await resolve(order, opts);
   if (!email || !trip) {

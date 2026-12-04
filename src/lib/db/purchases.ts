@@ -19,6 +19,8 @@ export interface OrderInput {
   tripId: string;
   amountCents: number;
   currency: "EUR";
+  /** Naš kod za popust (ako je iskorišćen). */
+  discountCode?: string | null;
 }
 
 export interface StoredPurchase extends Purchase {
@@ -148,6 +150,7 @@ export async function recordPaid(input: OrderInput): Promise<RecordResult> {
         provider_order_id: input.providerOrderId,
         amount_cents: input.amountCents,
         currency: input.currency,
+        discount_code: input.discountCode ?? null,
         paid_at: now,
       },
       { onConflict: "provider_order_id" },

@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
     tripId: event.tripId,
     amountCents: event.amountCents,
     currency: event.currency,
+    discountCode: event.discountCode ?? null,
   };
 
   try {

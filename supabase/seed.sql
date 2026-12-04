@@ -341,3 +341,12 @@ insert into public.trip_packing_items (id, trip_id, category, label, essential, 
   ('7b1e9f3a-9ac4-4002-8008-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'tech', 'Offline mapa (preuzeta pre puta)', true, 'Signal je slab posle Pirota.', 7),
   ('7b1e9f3a-9ac4-4002-8009-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'health', 'Krema za sunce i komarce', false, null, 8),
   ('7b1e9f3a-9ac4-4002-8010-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'health', 'Mala apoteka (flasteri za žuljeve)', true, null, 9);
+
+insert into public.discount_codes (code, percent_off, amount_off_cents, trip_id, starts_at, ends_at, max_redemptions, active, note) values
+  ('PRVIH100', 20, null, null, null, '2027-03-01T00:00:00.000Z'::timestamptz, 100, true, 'Primer: prvih 100 kupaca, −20 % na sve.'),
+  ('STARA10', 10, null, '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', null, null, null, true, 'Primer: −10 % samo za Staru planinu.'),
+  ('JESEN2026', null, 500, null, '2026-09-01T00:00:00.000Z'::timestamptz, '2026-11-30T23:59:59.000Z'::timestamptz, null, true, 'Primer: istekao kod (−5 €), za testiranje poruke.')
+on conflict (code) do update set
+  percent_off = excluded.percent_off, amount_off_cents = excluded.amount_off_cents, trip_id = excluded.trip_id,
+  starts_at = excluded.starts_at, ends_at = excluded.ends_at, max_redemptions = excluded.max_redemptions,
+  active = excluded.active, note = excluded.note;
