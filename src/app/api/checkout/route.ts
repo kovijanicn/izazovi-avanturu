@@ -7,6 +7,7 @@ import { emailSchema } from "@/lib/demo";
 import { getTripBySlug } from "@/lib/db/trips";
 import { hasAccess } from "@/lib/db/purchases";
 import { siteUrl } from "@/lib/env";
+import { materialsPath, sendLoginLink } from "@/lib/fulfillment";
 import { getPaymentProvider, PaymentConfigError } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,10 @@ export async function POST(req: NextRequest) {
   if (!trip) return json({ error: "not_found" }, 404);
 
   if (await hasAccess(user.id, trip.id)) {
+    // Gost već ima putovanje: pošalji mu link za pristup na taj email (ne otkrivamo ništa više).
+    if (guest) {
+      await sendLoginLink({ email: user.email, next: materialsPath(trip.slug), origin: req.nextUrl.origin, ownedTrip: trip });
+    }
     return json({ error: "already_owned" }, 409);
   }
 

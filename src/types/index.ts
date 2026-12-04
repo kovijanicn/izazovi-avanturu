@@ -93,7 +93,27 @@ export interface ApiError {
     | "webhook_error"
     | "store_failed"
     | "account_failed"
-    | "rate_limited";
+    | "rate_limited"
+    | "email_failed";
+}
+
+export type EmailKind = "purchase_confirmation" | "magic_link" | "refund";
+
+/** Mejl iz mock sandučeta (`GET /api/dev/outbox`, samo demo / lokalno). */
+export interface OutboxEmail {
+  id: string;
+  to: string;
+  subject: string;
+  kind: EmailKind;
+  html: string;
+  text: string;
+  /** Svi linkovi iz mejla (npr. magic link), da se tok klikne bez pravog mejla. */
+  links: string[];
+  createdAt: string;
+}
+
+export interface OutboxResponse {
+  emails: OutboxEmail[];
 }
 
 /** `POST /api/auth/magic-link`: šalje link za prijavu na email (uvek `{ ok: true }`, bez otkrivanja da li nalog postoji). */
@@ -105,4 +125,8 @@ export interface MagicLinkRequest {
 
 export interface DevLoginResponse {
   user: { id: string; email: string };
+}
+
+export interface MagicLinkResponse {
+  ok: true;
 }

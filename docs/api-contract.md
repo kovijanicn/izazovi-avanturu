@@ -65,6 +65,10 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 | POST | `/api/webhooks/payment` | potpis | Lemon Squeezy `order_created` / `order_refunded` (`X-Signature` HMAC). 401 za loš potpis. Idempotentno. |
 | GET | `/api/mock-checkout/complete?session=...` | demo/Supabase sesija | samo kad je `PAYMENT_PROVIDER=mock` (u produkciji samo u demo režimu): označi kupovinu plaćenom i preusmeri (303) na `/account?success=1&trip=<slug>` (gost: `&check_email=1`). Gost u demo režimu se ujedno prijavljuje u tom browseru (potpisan kolačić). Greška → `/account?error=invalid_session\|unauthorized\|not_found`. |
 | GET | `/auth/confirm?token_hash=...&type=magiclink&next=/putanja` | – | Link iz mejla (Supabase): `verifyOtp` → sesija → redirect na `next` (samo relativna putanja, podrazumevano `/account`). U demo režimu `?demo=<potpisan token>&next=...` postavlja demo kolačić (i kupovinu iz tokena). Istekao/neispravan link → `/login?error=link_expired&next=...`. |
+| POST | `/api/auth/magic-link` | – | body `MagicLinkRequest { email, next? }` → `{ ok: true }` (uvek isto, ne otkriva da li nalog postoji). Šalje naš mejl „Prijava jednim klikom" sa linkom na `/auth/confirm?...&next=<next>` (podrazumevano `/account`). 400 `invalid_email` / `invalid_body`, 502 `email_failed` (npr. nema service role ključa → frontend može da padne nazad na `supabase.auth.signInWithOtp`), 429 `rate_limited`. |
+| GET | `/api/dev/outbox` | – | **Samo demo / lokalno, bez `RESEND_API_KEY`** (inače 404). `OutboxResponse { emails: OutboxEmail[] }`, najnoviji prvi; `links` sadrži magic link da se tok klikne bez pravog mejla. `DELETE` prazni sanduče. Na Vercel-u svaka serverless instanca ima svoje sanduče. |
+| GET | `/api/dev/outbox/[id]` | – | HTML jednog mejla (`latest` = poslednji). Isti uslovi kao gore. |
+| GET | `/api/dev/email-preview?kind=` | – | Pregled šablona sa primer podacima: `purchase_confirmation`, `magic_link`, `already_owned`, `refund`. Samo demo / lokalno. |
 | POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. Radi samo u demo režimu (i u produkciji); inače 404. |
 | POST | `/api/dev-logout` | – | briše demo kolačić korisnika → `{ ok: true }`. Samo u demo režimu. |
 | GET | `/auth/callback?code=...&next=/putanja` | – | Supabase razmena koda za sesiju; `next` mora biti relativna putanja (inače `/`). Greška → `/login?error=auth&next=...` |
@@ -78,10 +82,15 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 - **Demo režim** (bez Supabase ključeva, i lokalno i na Vercel preview-u u produkciji): `/api/dev-login` (POST `{ email }`) postavlja HMAC-potpisan httpOnly kolačić `ia_demo_user`, da bi ceo tok mogao da se klikne bez naloga. Kupovine se čuvaju u potpisanom httpOnly kolačiću `ia_demo_purchases` (rade preko više serverless instanci; vezane su za browser). Plaćanje je `mock`.
 - Demo režim je uključen kad Supabase nije podešen, osim ako je `DEMO_MODE=0`. Sa Supabase-om je uvek isključen.
 
+## Mejlovi (B2)
+`EmailProvider` (`@/lib/email`): `resend` kad je `RESEND_API_KEY` postavljen, inače `mock` (sanduče u memoriji, `/api/dev/outbox`). Šabloni (`@/lib/email/templates`, stil B na svetloj podlozi): potvrda kupovine sa linkom za pristup (šalje se jednom po porudžbini, i iz webhook-a i iz mock checkout-a), prijava jednim klikom, „već imaš ovo putovanje", povraćaj novca.
+Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i jednokratan je; posle toga korisnik traži novi na `/login`.
+
 ## Env promenljive
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`, podrazumevano `mock`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`,
-`DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ).
+`DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ),
+`RESEND_API_KEY`, `EMAIL_FROM` (npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>`), `EMAIL_REPLY_TO` (opciono).
 
 ## Tok kupovine (frontend)
 **Novi tok (B1, preporučen): kupovina samo sa emailom, bez prijave pre plaćanja.**
@@ -93,6 +102,11 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 6. `409 already_owned`: „Već imaš ovo putovanje. Poslali smo ti link za pristup na mejl." (gost) ili link ka materijalima (prijavljen).
 
 **Stari tok (i dalje radi):** `POST /api/checkout { slug }` bez prijave → `401` → `/login?next=/checkout/<slug>` → posle prijave ponovi.
+
+## Za frontend (B1/B2)
+- `/login`: umesto `supabase.auth.signInWithOtp` preporučeno `POST /api/auth/magic-link { email, next }` (naš šablon mejla, radi i u demo režimu; u demo režimu link se vidi na `/api/dev/outbox`). Google prijava ostaje preko Supabase klijenta i `/auth/callback`.
+- `/login?error=link_expired`: „Link je istekao ili je već iskorišćen. Pošalji novi."
+- `/account?check_email=1` bez prijavljenog korisnika: poruka „Proveri mejl".
 
 ## Zahtevi frontend-a
 _(frontend ovde dopisuje šta mu treba)_

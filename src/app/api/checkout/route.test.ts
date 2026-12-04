@@ -65,3 +65,63 @@ describe("POST /api/checkout", () => {
     expect(done.headers.get("location")).toContain("error=unauthorized");
   });
 });
+
+describe("guest emails (B2)", async () => {
+  const { getOutbox, clearOutbox } = await import("@/lib/email/mock");
+  const { GET: confirm } = await import("@/app/auth/confirm/route");
+  const { POST: magicLink } = await import("@/app/api/auth/magic-link/route");
+
+  beforeEach(() => {
+    jar.clear();
+    clearOutbox();
+  });
+
+  it("sends a purchase email whose link logs in on a fresh browser with access", async () => {
+    const { checkoutUrl } = await (
+      await POST(req("/api/checkout", { method: "POST", body: { slug: "stara-planina", email: "novi@example.com" } }))
+    ).json();
+    const u = new URL(checkoutUrl);
+    await completeMock(req(u.pathname + u.search));
+    await completeMock(req(u.pathname + u.search)); // ponovljeno: bez drugog mejla
+
+    const box = getOutbox();
+    expect(box).toHaveLength(1);
+    expect(box[0]).toMatchObject({ to: "novi@example.com", kind: "purchase_confirmation" });
+    const link = box[0].links.find((l) => l.includes("/auth/confirm"))!;
+    expect(link).toContain("next=%2Fmoja-putovanja%2Fstara-planina");
+
+    jar.clear(); // drugi browser
+    const l = new URL(link);
+    const res = await confirm(req(l.pathname + l.search));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/moja-putovanja/stara-planina");
+    absorbCookies(res);
+    expect(decodeDemoUser(jar.get(DEMO_USER_COOKIE))).toBe("novi@example.com");
+    expect(await hasAccess(demoUserId("novi@example.com"), "7b1e9f3a-1c2d-4e5f-8a9b-000000000002")).toBe(true);
+  });
+
+  it("rejects tampered confirm links", async () => {
+    const res = await confirm(req("/auth/confirm?demo=abc.def&next=/account"));
+    expect(res.headers.get("location")).toContain("/login?error=link_expired");
+  });
+
+  it("guest that already owns the trip gets 409 and an access email", async () => {
+    const body = { slug: "stara-planina", email: "dupli@example.com" };
+    const { checkoutUrl } = await (await POST(req("/api/checkout", { method: "POST", body }))).json();
+    const u = new URL(checkoutUrl);
+    absorbCookies(await completeMock(req(u.pathname + u.search)));
+    jar.delete(DEMO_USER_COOKIE); // odjavljen, ali kupovina je u kolačiću
+    clearOutbox();
+    const res = await POST(req("/api/checkout", { method: "POST", body }));
+    expect(res.status).toBe(409);
+    expect(getOutbox()[0]).toMatchObject({ to: "dupli@example.com", kind: "magic_link" });
+    expect(getOutbox()[0].subject).toContain("Već imaš");
+  });
+
+  it("magic-link route sends a login email and validates input", async () => {
+    const ok = await magicLink(req("/api/auth/magic-link", { method: "POST", body: { email: "a@b.rs", next: "//evil.com" } }));
+    expect(await ok.json()).toEqual({ ok: true });
+    expect(getOutbox()[0].links[0]).toContain("next=%2Faccount");
+    expect((await magicLink(req("/api/auth/magic-link", { method: "POST", body: { email: "x" } }))).status).toBe(400);
+  });
+});
