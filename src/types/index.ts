@@ -1,0 +1,62 @@
+// Deljeni tipovi između frontend-a i backend-a. Vlasnik: backend (vidi docs/api-contract.md).
+
+export type Currency = "EUR";
+
+export type TripStatIcon =
+  | "distance"
+  | "altitude"
+  | "temperature"
+  | "budget"
+  | "days"
+  | "countries"
+  | "snow";
+
+export interface TripStat {
+  icon: TripStatIcon;
+  value: string;
+  label: string;
+}
+
+export interface Trip {
+  id: string;
+  slug: string;
+  title: string;
+  region: string;
+  country: string;
+  dateLabel: string;
+  coverImage: string;
+  gallery: string[];
+  summary: string;
+  descriptionMd: string;
+  includes: string[];
+  agencyPriceCents: number;
+  diyBudgetCents: number;
+  priceCents: number;
+  salePriceCents: number | null;
+  saleEndsAt: string | null;
+  currency: Currency;
+  stats: TripStat[];
+  youtubeUrl: string | null;
+  sortOrder: number;
+}
+
+export interface EffectivePrice {
+  cents: number;
+  originalCents: number | null;
+  onSale: boolean;
+  currency: Currency;
+}
+
+export type PurchaseStatus = "pending" | "paid" | "refunded";
+
+export interface Purchase {
+  id: string;
+  tripId: string;
+  status: PurchaseStatus;
+  createdAt: string;
+}
+
+export interface MeResponse {
+  user: { id: string; email: string } | null;
+  purchases: Purchase[];
+}
