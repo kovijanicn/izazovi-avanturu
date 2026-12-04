@@ -98,6 +98,23 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 - **Demo režim** (bez Supabase ključeva, i lokalno i na Vercel preview-u u produkciji): `/api/dev-login` (POST `{ email }`) postavlja HMAC-potpisan httpOnly kolačić `ia_demo_user`, da bi ceo tok mogao da se klikne bez naloga. Kupovine se čuvaju u potpisanom httpOnly kolačiću `ia_demo_purchases` (rade preko više serverless instanci; vezane su za browser). Plaćanje je `mock`.
 - Demo režim je uključen kad Supabase nije podešen, osim ako je `DEMO_MODE=0`. Sa Supabase-om je uvek isključen.
 
+## Admin (B5)
+Admin je korisnik čiji je email u `ADMIN_EMAILS` (zarezom odvojeni, mala/velika slova nebitna). U demo režimu bez `ADMIN_EMAILS` admin je **svaki prijavljen demo korisnik**, a izmene žive samo u memoriji servera (nestaju posle restarta; na Vercel-u nisu deljene između instanci). Sa Supabase-om bez `SUPABASE_SERVICE_ROLE_KEY` admin je samo za čitanje.
+Posle svake izmene server zove `revalidatePath` za `/`, `/trip/<slug>` (i stari slug) i `/api/materials/<slug>/preview`.
+
+| Metod | Ruta | Opis |
+|---|---|---|
+| GET | `/api/admin/status` | `AdminStatus { isAdmin, mode, writable, message }`. Radi i za neprijavljene (`isAdmin: false`). |
+| GET | `/api/admin/trips` | `AdminTrip[]` (i neobjavljena), po `sortOrder`. |
+| POST | `/api/admin/trips` | body `AdminTripInput` → 201 `AdminTrip`. 409 `slug_taken`. |
+| GET | `/api/admin/trips/[id]` | `AdminTrip`. |
+| PATCH | `/api/admin/trips/[id]` | body: bilo koji podskup `AdminTripInput` → `AdminTrip`. 409 `slug_taken`. |
+| DELETE | `/api/admin/trips/[id]` | `{ ok: true }`. 409 `has_purchases` ako je neko kupio (umesto brisanja postavi `published: false`). |
+| GET | `/api/admin/trips/[id]/materials` | `AdminMaterials`. |
+| PUT | `/api/admin/trips/[id]/materials` | body `AdminMaterials` (zamenjuje sve odjednom, atomično) → `AdminMaterials` sa novim `id`-jevima. |
+
+Greške (sve admin rute): 401 `unauthorized`, 403 `forbidden` (nije admin), 400 `invalid_body` (+ `issues: { path, message }[]`), 404 `not_found`, 503 `read_only`.
+
 ## Mejlovi (B2)
 `EmailProvider` (`@/lib/email`): `resend` kad je `RESEND_API_KEY` postavljen, inače `mock` (sanduče u memoriji, `/api/dev/outbox`). Šabloni (`@/lib/email/templates`, stil B na svetloj podlozi): potvrda kupovine sa linkom za pristup (šalje se jednom po porudžbini, i iz webhook-a i iz mock checkout-a), prijava jednim klikom, „već imaš ovo putovanje", povraćaj novca.
 Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i jednokratan je; posle toga korisnik traži novi na `/login`.
@@ -106,6 +123,7 @@ Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`, podrazumevano `mock`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`,
 `DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ),
+`ADMIN_EMAILS` (npr. `ana@izazoviavanturu.rs,marko@izazoviavanturu.rs`),
 `RESEND_API_KEY`, `EMAIL_FROM` (npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>`), `EMAIL_REPLY_TO` (opciono).
 
 ## Tok kupovine (frontend)

@@ -1,0 +1,129 @@
+import { z } from "zod";
+
+/** Zod šeme za admin API. Ograničenja prate CHECK-ove u bazi. */
+const text = (max: number) => z.string().trim().max(max);
+const nullableText = (max: number) => z.string().trim().max(max).nullable();
+const cents = z.number().int().min(0).max(100_000_00);
+const day = z.number().int().min(1).max(60);
+const url = z.string().trim().max(2000).refine((v) => /^https?:\/\//.test(v) || v.startsWith("/"), "URL mora početi sa http(s):// ili /");
+
+export const tripStatSchema = z.object({
+  icon: z.enum(["distance", "altitude", "temperature", "budget", "days", "countries", "snow"]),
+  value: text(40).min(1),
+  label: text(80).min(1),
+});
+
+export const adminTripBaseSchema = z.object({
+  slug: z.string().trim().min(1).max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "samo mala slova, brojevi i crtice"),
+  title: text(120).min(1),
+  region: text(120),
+  country: text(80).min(1),
+  dateLabel: text(80),
+  coverImage: url,
+  gallery: z.array(url).max(20),
+  summary: text(400),
+  descriptionMd: text(20_000),
+  includes: z.array(text(200).min(1)).max(20),
+  agencyPriceCents: cents,
+  diyBudgetCents: cents,
+  priceCents: cents.refine((v) => v > 0, "cena mora biti veća od 0"),
+  salePriceCents: cents.nullable(),
+  saleEndsAt: z.iso.datetime({ offset: true }).nullable(),
+  currency: z.literal("EUR").optional(),
+  stats: z.array(tripStatSchema).max(6),
+  youtubeUrl: url.nullable(),
+  sortOrder: z.number().int().min(-10_000).max(10_000),
+  published: z.boolean(),
+});
+
+const saleBelowPrice = (t: { priceCents?: number; salePriceCents?: number | null }) =>
+  t.salePriceCents === null || t.salePriceCents === undefined || t.priceCents === undefined || t.salePriceCents < t.priceCents;
+const SALE_MSG = { message: "akcijska cena mora biti manja od regularne", path: ["salePriceCents"] };
+
+export const adminTripCreateSchema = adminTripBaseSchema.refine(saleBelowPrice, SALE_MSG);
+export const adminTripPatchSchema = adminTripBaseSchema.partial().refine(saleBelowPrice, SALE_MSG);
+
+const optId = z.string().max(64).optional();
+
+export const adminMaterialsSchema = z
+  .object({
+    previewDay: day.nullable(),
+    mapsUrl: url.nullable(),
+    pdfPath: z.string().trim().max(300).regex(/^[a-zA-Z0-9/_.-]+$/).nullable(),
+    isExample: z.boolean(),
+    days: z
+      .array(
+        z.object({
+          id: optId,
+          dayNumber: day,
+          title: text(200).min(1),
+          routeFrom: text(200),
+          routeTo: text(200),
+          transport: z.array(z.enum(["plane", "train", "bus", "car", "taxi", "walk", "ski", "cable_car", "boat", "bike"])).max(10),
+          descriptionMd: text(20_000),
+          costCents: cents,
+          costNote: nullableText(200),
+          distanceKm: z.number().min(0).max(100_000).nullable(),
+        }),
+      )
+      .max(60),
+    places: z
+      .array(
+        z.object({
+          id: optId,
+          name: text(200).min(1),
+          kind: z.enum(["sleep", "food", "sight", "nature", "activity", "transport", "viewpoint", "shop"]),
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+          googleMapsUrl: url,
+          dayNumber: day.nullable(),
+          note: nullableText(500),
+        }),
+      )
+      .max(500),
+    videos: z
+      .array(
+        z.object({
+          id: optId,
+          title: text(200).min(1),
+          provider: z.enum(["youtube", "vimeo"]),
+          videoId: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
+          durationSec: z.number().int().min(0).max(36_000),
+          chapters: z.array(z.object({ startSec: z.number().int().min(0), title: text(200).min(1) })).max(100),
+          dayNumber: day.nullable(),
+        }),
+      )
+      .max(100),
+    budget: z
+      .array(
+        z.object({
+          id: optId,
+          category: z.enum(["transport", "accommodation", "food", "activities", "tickets", "gear", "other"]),
+          label: text(200).min(1),
+          amountCents: cents,
+          dayNumber: day.nullable(),
+          note: nullableText(500),
+        }),
+      )
+      .max(200),
+    packing: z
+      .array(
+        z.object({
+          id: optId,
+          category: z.enum(["documents", "clothes", "gear", "tech", "health", "other"]),
+          label: text(200).min(1),
+          essential: z.boolean(),
+          note: nullableText(500),
+        }),
+      )
+      .max(300),
+  })
+  .refine((m) => new Set(m.days.map((d) => d.dayNumber)).size === m.days.length, {
+    message: "dani moraju imati različite redne brojeve",
+    path: ["days"],
+  });
+
+/** Zod greške u obliku za API: `{ path: "days.0.title", message }`. */
+export function zodIssues(error: z.ZodError): { path: string; message: string }[] {
+  return error.issues.slice(0, 20).map((i) => ({ path: i.path.join("."), message: i.message }));
+}

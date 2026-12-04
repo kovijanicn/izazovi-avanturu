@@ -21,6 +21,8 @@ const schema = z.object({
   DEMO_MODE: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
   /** Ključ za potpisivanje demo kolačića. */
   DEMO_SECRET: optionalString,
+  /** Zarezom odvojeni emailovi administratora (`/api/admin/**`). */
+  ADMIN_EMAILS: optionalString,
   /** Resend API ključ; bez njega mejlovi idu u mock sanduče (`/api/dev/outbox`). */
   RESEND_API_KEY: optionalString,
   /** Pošiljalac, npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>` (domen mora biti potvrđen u Resend-u). */
@@ -45,6 +47,7 @@ export const env: Env = schema.parse({
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   DEMO_MODE: process.env.DEMO_MODE,
   DEMO_SECRET: process.env.DEMO_SECRET,
+  ADMIN_EMAILS: process.env.ADMIN_EMAILS,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
   EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,

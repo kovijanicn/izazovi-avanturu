@@ -95,7 +95,10 @@ export interface ApiError {
     | "account_failed"
     | "rate_limited"
     | "email_failed"
-    | "forbidden";
+    | "forbidden"
+    | "read_only"
+    | "slug_taken"
+    | "has_purchases";
 }
 
 export type EmailKind = "purchase_confirmation" | "magic_link" | "refund";
@@ -267,4 +270,40 @@ export interface TripMaterialsPreview {
   counts: MaterialsCounts;
   /** Okvir svih tačaka (za zamućen pregled mape), bez samih tačaka. */
   bounds: MapBounds | null;
+}
+
+// ───────────────────────── Admin (`/api/admin/**`, samo ADMIN_EMAILS) ─────────────────────────
+
+/** Putovanje kako ga vidi admin (uključujući neobjavljena). */
+export interface AdminTrip extends Trip {
+  published: boolean;
+}
+
+/** Telo za `POST /api/admin/trips` (sve osim `id`); `PATCH` prima bilo koji podskup. */
+export type AdminTripInput = Omit<AdminTrip, "id" | "currency"> & { currency?: Currency };
+
+type WithoutId<T> = Omit<T, "id"> & { id?: string };
+
+/** Materijali kako ih admin čita i šalje (`PUT` menja sve odjednom). */
+export interface AdminMaterials {
+  previewDay: number | null;
+  mapsUrl: string | null;
+  /** Putanja PDF-a u privatnom Supabase Storage bucket-u `materials`, npr. `rosa-khutor/blueprint.pdf`. */
+  pdfPath: string | null;
+  isExample: boolean;
+  days: WithoutId<TripDay>[];
+  places: WithoutId<TripPlace>[];
+  videos: WithoutId<TripVideo>[];
+  budget: WithoutId<TripBudgetItem>[];
+  packing: WithoutId<TripPackingItem>[];
+}
+
+export interface AdminStatus {
+  /** Trenutni korisnik je admin (email u ADMIN_EMAILS; u demo-u bez ADMIN_EMAILS svaki prijavljen). */
+  isAdmin: boolean;
+  /** `supabase` = prava baza; `demo-memory` = izmene samo u memoriji servera; `read-only` = nema service role ključa. */
+  mode: "supabase" | "demo-memory" | "read-only";
+  writable: boolean;
+  /** Poruka za prikaz u admin UI (srpski). */
+  message: string;
 }
