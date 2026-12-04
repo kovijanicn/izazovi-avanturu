@@ -1,0 +1,44 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { recordPaid, recordRefunded } from "@/lib/db/purchases";
+import { getPaymentProvider, WebhookSignatureError, type PaymentEvent } from "@/lib/payments";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export async function POST(req: NextRequest) {
+  // Sirovo telo je neophodno za proveru HMAC potpisa.
+  const rawBody = await req.text();
+  const provider = getPaymentProvider();
+
+  let event: PaymentEvent;
+  try {
+    event = await provider.verifyWebhook(rawBody, req.headers);
+  } catch (err) {
+    if (err instanceof WebhookSignatureError) {
+      return NextResponse.json({ error: "invalid_signature" }, { status: 401 });
+    }
+    if (err instanceof SyntaxError) return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+    console.error("webhook verify failed:", (err as Error).name);
+    return NextResponse.json({ error: "webhook_error" }, { status: 500 });
+  }
+
+  if (event.type === "ignored") return NextResponse.json({ ok: true, ignored: event.reason });
+
+  const order = {
+    provider: event.provider,
+    providerOrderId: event.orderId,
+    userId: event.userId,
+    tripId: event.tripId,
+    amountCents: event.amountCents,
+    currency: event.currency,
+  };
+
+  try {
+    const result = event.type === "order_paid" ? await recordPaid(order) : await recordRefunded(order);
+    return NextResponse.json({ ok: true, duplicate: result ? !result.changed : false });
+  } catch (err) {
+    // 500 => provajder ponavlja isporuku; upis je idempotentan.
+    console.error("webhook store failed:", (err as Error).message);
+    return NextResponse.json({ error: "store_failed" }, { status: 500 });
+  }
+}

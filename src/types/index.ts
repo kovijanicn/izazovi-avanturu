@@ -60,3 +60,31 @@ export interface MeResponse {
   user: { id: string; email: string } | null;
   purchases: Purchase[];
 }
+
+export interface CheckoutRequest {
+  slug: string;
+}
+
+export interface CheckoutResponse {
+  /** Apsolutni URL: Lemon Squeezy checkout ili (mock) /api/mock-checkout/complete. */
+  checkoutUrl: string;
+}
+
+/** Telo greške svih API ruta. */
+export interface ApiError {
+  error:
+    | "unauthorized"
+    | "invalid_body"
+    | "invalid_email"
+    | "not_found"
+    | "already_owned"
+    | "checkout_failed"
+    | "invalid_signature"
+    | "invalid_json"
+    | "webhook_error"
+    | "store_failed";
+}
+
+export interface DevLoginResponse {
+  user: { id: string; email: string };
+}
