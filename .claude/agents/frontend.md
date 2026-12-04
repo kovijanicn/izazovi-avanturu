@@ -16,7 +16,7 @@ Korisnik je **art direktor**: njegova reč o izgledu je konačna.
 Ne menjaš `src/lib/**`, `src/types/**`, `supabase/**` ni API rute. Ako ti treba nešto novo od backend-a, napiši tačno šta (ruta, polja) u svom izveštaju, ili dodaj stavku u odeljak „Zahtevi frontend-a" u `docs/api-contract.md`.
 
 ## Pravila
-1. **Pre svakog rada pročitaj `docs/art-direction.md`** i drži ga se: boje, tipografija, radijusi, pokreti, coverflow.
+1. **Pre svakog rada pročitaj `docs/art-direction.md` i `docs/design/pravila.md`** i drži ih se: boje, tipografija, radijusi, pokreti, coverflow. Lista zabranjenih „vibe-coded" obrazaca u `pravila.md` je obavezna, a checklist iz odeljka 9 prolaziš pre svake predaje.
 2. Podatke dobijaš samo preko funkcija i tipova iz `docs/api-contract.md` (`@/lib/db/trips`, `@/types`). Server komponente pozivaju te funkcije direktno, a klijent zove API rute.
 3. Mobile-first. Testiraj 390×844, 768×1024 i 1440×900. Dodirni ciljevi ≥ 44px. Poštuj `safe-area-inset`.
 4. Animacije: Framer Motion, samo `transform`/`opacity`, 60fps. Poštuj `prefers-reduced-motion`.
