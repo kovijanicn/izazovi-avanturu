@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { recordPaid } from "@/lib/db/purchases";
+import { DEMO_USER_COOKIE, demoCookieOptions, encodeDemoUser } from "@/lib/demo";
 import { getTripById } from "@/lib/db/trips";
 import { env, isDemo } from "@/lib/env";
+import { fulfillPaidOrder } from "@/lib/fulfillment";
 import { decodeMockSession } from "@/lib/payments/mock";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 /**
  * Samo za PAYMENT_PROVIDER=mock: simulira uspešnu uplatu i vraća korisnika na /account.
  * U produkciji radi samo u demo režimu, da mock nikad ne bi davao besplatan pristup u pravoj bazi.
+ * Gost (kupovina samo sa emailom): sesija je potpisana, pa nije potreban prijavljen korisnik;
+ * u demo režimu se gost ujedno prijavljuje u ovom browseru.
  */
 export async function GET(req: NextRequest) {
   const allowed = env.PAYMENT_PROVIDER === "mock" && (isDemo || env.NODE_ENV !== "production");
@@ -20,23 +23,31 @@ export async function GET(req: NextRequest) {
   const session = decodeMockSession(req.nextUrl.searchParams.get("session") ?? "");
   if (!session) return fail("invalid_session");
 
-  const user = await getCurrentUser();
-  if (!user || user.id !== session.u) return fail("unauthorized");
+  const guest = session.g === 1;
+  if (!guest) {
+    const user = await getCurrentUser();
+    if (!user || user.id !== session.u) return fail("unauthorized");
+  }
 
   const trip = await getTripById(session.t);
   if (!trip) return fail("not_found");
 
-  await recordPaid({
-    provider: "mock",
-    providerOrderId: session.o,
-    userId: session.u,
-    tripId: session.t,
-    amountCents: session.a,
-    currency: session.c,
-  });
+  await fulfillPaidOrder(
+    {
+      provider: "mock",
+      providerOrderId: session.o,
+      userId: session.u,
+      tripId: session.t,
+      amountCents: session.a,
+      currency: session.c,
+    },
+    { email: session.e, origin: req.nextUrl.origin, trip },
+  );
 
-  return NextResponse.redirect(
-    new URL(`/account?success=1&trip=${encodeURIComponent(trip.slug)}`, req.url),
+  const res = NextResponse.redirect(
+    new URL(`/account?success=1&trip=${encodeURIComponent(trip.slug)}${guest ? "&check_email=1" : ""}`, req.url),
     { status: 303 },
   );
+  if (guest && isDemo && session.e) res.cookies.set(DEMO_USER_COOKIE, encodeDemoUser(session.e), demoCookieOptions());
+  return res;
 }

@@ -15,6 +15,8 @@ export interface CreateCheckoutInput {
   successUrl: string;
   /** Trenutak za obračun akcijske cene (podrazumevano: sada). */
   now?: Date;
+  /** Kupovina bez prijave (samo email): nalog je napravljen tiho, pristup stiže mejlom. */
+  guest?: boolean;
 }
 
 export interface CheckoutSession {
@@ -32,6 +34,8 @@ export type PaymentEvent =
       tripId: string;
       amountCents: number;
       currency: Currency;
+      /** Email kupca, ako ga provajder šalje (za mejl potvrde). */
+      email?: string;
     }
   | { type: "ignored"; provider: PaymentProviderName; reason: string };
 

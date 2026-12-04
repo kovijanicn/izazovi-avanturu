@@ -20,7 +20,10 @@ export const demoCookieOptions = () => ({
   maxAge: 60 * 60 * 24 * 30,
 });
 
-export const emailSchema = z.email().max(254).transform((e) => e.trim().toLowerCase());
+export const emailSchema = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
+  z.email().max(254),
+);
 
 /** Stabilan UUID-oblik id izveden iz stringa (demo korisnik, demo kupovina). */
 export function stableId(namespace: string, value: string): string {

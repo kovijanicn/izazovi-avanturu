@@ -29,6 +29,7 @@ const webhookSchema = z.object({
       status: z.string().optional(),
       total: z.number().int().nonnegative().optional(),
       currency: z.string().optional(),
+      user_email: z.string().optional(),
     }),
   }),
 });
@@ -68,6 +69,7 @@ export function parseLemonSqueezyEvent(rawBody: string): PaymentEvent {
     tripId,
     amountCents: data.attributes.total ?? 0,
     currency: "EUR",
+    ...(data.attributes.user_email ? { email: data.attributes.user_email.trim().toLowerCase() } : {}),
   };
 }
 

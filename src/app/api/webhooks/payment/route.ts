@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { recordPaid, recordRefunded } from "@/lib/db/purchases";
+import { fulfillPaidOrder, fulfillRefund } from "@/lib/fulfillment";
 import { isDemo } from "@/lib/env";
 import { getPaymentProvider, WebhookSignatureError, type PaymentEvent } from "@/lib/payments";
 
@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
   };
 
   try {
-    const result = event.type === "order_paid" ? await recordPaid(order) : await recordRefunded(order);
+    const opts = { email: event.email, origin: req.nextUrl.origin };
+    const result = event.type === "order_paid" ? await fulfillPaidOrder(order, opts) : await fulfillRefund(order, opts);
     return NextResponse.json({ ok: true, duplicate: !result.changed });
   } catch (err) {
     // 500 => provajder ponavlja isporuku; upis je idempotentan.

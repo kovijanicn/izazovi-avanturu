@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import type { CheckoutResponse } from "@/types";
-import { getCurrentUser } from "@/lib/auth";
+import { ensureUserForEmail } from "@/lib/accounts";
+import { getCurrentUser, type CurrentUser } from "@/lib/auth";
+import { emailSchema } from "@/lib/demo";
 import { getTripBySlug } from "@/lib/db/trips";
 import { hasAccess } from "@/lib/db/purchases";
 import { siteUrl } from "@/lib/env";
@@ -9,35 +11,58 @@ import { getPaymentProvider, PaymentConfigError } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({ slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/) });
+const bodySchema = z.object({
+  slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/),
+  email: z.string().max(254).optional(),
+});
 
+const json = (body: unknown, status = 200) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+/**
+ * Checkout. Prijavljen korisnik kupuje na svoj nalog; neprijavljen samo sa emailom
+ * (nalog se pravi tiho, pristup stiže mejlom). Cena se uvek računa na serveru.
+ */
 export async function POST(req: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  const sessionUser = await getCurrentUser();
+  if (!parsed.success) return json({ error: "invalid_body" }, 400);
+  const { slug, email: rawEmail } = parsed.data;
+
+  let guest = false;
+  let user: CurrentUser;
+  if (sessionUser) {
+    user = sessionUser;
+  } else {
+    if (rawEmail === undefined || rawEmail.trim() === "") return json({ error: "unauthorized" }, 401);
+    const email = emailSchema.safeParse(rawEmail);
+    if (!email.success) return json({ error: "invalid_email" }, 400);
+    guest = true;
+    try {
+      user = await ensureUserForEmail(email.data);
+    } catch (err) {
+      console.error("checkout account failed:", (err as Error).name);
+      return json({ error: "account_failed" }, 502);
+    }
+  }
 
   // Cena se uvek uzima sa servera (iz baze / seed-a), nikad iz zahteva.
-  const trip = await getTripBySlug(parsed.data.slug);
-  if (!trip) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const trip = await getTripBySlug(slug);
+  if (!trip) return json({ error: "not_found" }, 404);
 
   if (await hasAccess(user.id, trip.id)) {
-    return NextResponse.json({ error: "already_owned" }, { status: 409 });
+    return json({ error: "already_owned" }, 409);
   }
 
   const base = siteUrl(req.nextUrl.origin);
+  const success = `${base}/account?success=1&trip=${encodeURIComponent(trip.slug)}${guest ? "&check_email=1" : ""}`;
   try {
-    const session = await getPaymentProvider().createCheckout({
-      trip,
-      user,
-      successUrl: `${base}/account?success=1&trip=${encodeURIComponent(trip.slug)}`,
-    });
-    const body: CheckoutResponse = { checkoutUrl: new URL(session.checkoutUrl, base).toString() };
-    return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
+    const session = await getPaymentProvider().createCheckout({ trip, user, guest, successUrl: success });
+    const body: CheckoutResponse = { checkoutUrl: new URL(session.checkoutUrl, base).toString(), guest };
+    return json(body);
   } catch (err) {
     const configError = err instanceof PaymentConfigError;
     console.error("checkout failed:", configError ? err.message : (err as Error).name);
-    return NextResponse.json({ error: "checkout_failed" }, { status: 502 });
+    return json({ error: "checkout_failed" }, 502);
   }
 }

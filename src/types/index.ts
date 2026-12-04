@@ -65,11 +65,18 @@ export interface MeResponse {
 
 export interface CheckoutRequest {
   slug: string;
+  /**
+   * Obavezan kad korisnik NIJE prijavljen (kupovina samo sa emailom): nalog se pravi tiho,
+   * a pristup stiže mejlom (magic link). Kad je korisnik prijavljen, ignoriše se.
+   */
+  email?: string;
 }
 
 export interface CheckoutResponse {
   /** Apsolutni URL: Lemon Squeezy checkout ili (mock) /api/mock-checkout/complete. */
   checkoutUrl: string;
+  /** `true` kad je kupovina bez prijave (samo email): posle uplate prikaži „Proveri mejl". */
+  guest: boolean;
 }
 
 /** Telo greške svih API ruta. */
@@ -84,7 +91,16 @@ export interface ApiError {
     | "invalid_signature"
     | "invalid_json"
     | "webhook_error"
-    | "store_failed";
+    | "store_failed"
+    | "account_failed"
+    | "rate_limited";
+}
+
+/** `POST /api/auth/magic-link`: šalje link za prijavu na email (uvek `{ ok: true }`, bez otkrivanja da li nalog postoji). */
+export interface MagicLinkRequest {
+  email: string;
+  /** Relativna putanja posle prijave (podrazumevano `/account`). */
+  next?: string;
 }
 
 export interface DevLoginResponse {

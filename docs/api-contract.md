@@ -61,9 +61,10 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 | GET | `/api/trips` | ne | `Trip[]` |
 | GET | `/api/trips/[slug]` | ne | `Trip` ili 404 |
 | GET | `/api/me` | opciono | `MeResponse`: `{ user: { id, email } \| null, purchases: Purchase[], demo: boolean }`. `demo: true` → prikaži malu „Demo" oznaku. |
-| POST | `/api/checkout` | **da** | body `{ slug }` → `{ checkoutUrl }` (apsolutni URL, uradi `window.location.href = checkoutUrl`). 401 `unauthorized` ako nije prijavljen, 400 `invalid_body`, 404 `not_found`, 409 `already_owned` ako već ima pristup, 502 `checkout_failed`. |
+| POST | `/api/checkout` | opciono | body `{ slug, email? }` → `{ checkoutUrl, guest }` (apsolutni URL, uradi `window.location.href = checkoutUrl`). **Prijavljen** korisnik: `email` se ignoriše, `guest: false`. **Neprijavljen**: `email` je obavezan; nalog se pravi tiho (Supabase admin / demo), `guest: true`, a pristup stiže mejlom. Greške: 401 `unauthorized` (nije prijavljen i nema `email`; stari tok → login), 400 `invalid_body` / `invalid_email`, 404 `not_found`, 409 `already_owned` (za gosta se na taj email šalje novi link za pristup), 502 `checkout_failed` / `account_failed`. |
 | POST | `/api/webhooks/payment` | potpis | Lemon Squeezy `order_created` / `order_refunded` (`X-Signature` HMAC). 401 za loš potpis. Idempotentno. |
-| GET | `/api/mock-checkout/complete?session=...` | demo/Supabase sesija | samo kad je `PAYMENT_PROVIDER=mock` (u produkciji samo u demo režimu): označi kupovinu plaćenom i preusmeri (303) na `/account?success=1&trip=<slug>`. Greška → `/account?error=invalid_session\|unauthorized\|not_found`. |
+| GET | `/api/mock-checkout/complete?session=...` | demo/Supabase sesija | samo kad je `PAYMENT_PROVIDER=mock` (u produkciji samo u demo režimu): označi kupovinu plaćenom i preusmeri (303) na `/account?success=1&trip=<slug>` (gost: `&check_email=1`). Gost u demo režimu se ujedno prijavljuje u tom browseru (potpisan kolačić). Greška → `/account?error=invalid_session\|unauthorized\|not_found`. |
+| GET | `/auth/confirm?token_hash=...&type=magiclink&next=/putanja` | – | Link iz mejla (Supabase): `verifyOtp` → sesija → redirect na `next` (samo relativna putanja, podrazumevano `/account`). U demo režimu `?demo=<potpisan token>&next=...` postavlja demo kolačić (i kupovinu iz tokena). Istekao/neispravan link → `/login?error=link_expired&next=...`. |
 | POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. Radi samo u demo režimu (i u produkciji); inače 404. |
 | POST | `/api/dev-logout` | – | briše demo kolačić korisnika → `{ ok: true }`. Samo u demo režimu. |
 | GET | `/auth/callback?code=...&next=/putanja` | – | Supabase razmena koda za sesiju; `next` mora biti relativna putanja (inače `/`). Greška → `/login?error=auth&next=...` |
@@ -83,10 +84,15 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 `DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ).
 
 ## Tok kupovine (frontend)
-1. Klik „Kupi" → `POST /api/checkout { slug }`.
-2. `401` → pošalji na `/login?next=/checkout/<slug>` (Supabase: magic link sa `emailRedirectTo = <site>/auth/callback?next=/checkout/<slug>`; bez Supabase-a: `POST /api/dev-login`). Posle prijave ponovi korak 1.
+**Novi tok (B1, preporučen): kupovina samo sa emailom, bez prijave pre plaćanja.**
+1. Klik „Kupi" → sheet sa poljem za email (ako je korisnik već prijavljen, polje se ne prikazuje; `GET /api/me`).
+2. `POST /api/checkout { slug, email }` (prijavljen: `{ slug }`).
 3. `200` → `window.location.href = checkoutUrl`.
-4. `/account` čita `GET /api/me` (ili `getCurrentUser()` na serveru) i prikazuje kupovine; `?success=1` prikazuje potvrdu.
+4. Posle uplate provajder vraća na `/account?success=1&trip=<slug>` (gost: `&check_email=1`). Ako `/api/me` nema korisnika, a `check_email=1`: prikaži „Uplata je prošla. Poslali smo ti link za pristup na mejl." (u demo režimu korisnik je već prijavljen, mejl se vidi na `/api/dev/outbox`).
+5. Link iz mejla vodi na `/auth/confirm?...&next=/moja-putovanja/<slug>` → korisnik je prijavljen.
+6. `409 already_owned`: „Već imaš ovo putovanje. Poslali smo ti link za pristup na mejl." (gost) ili link ka materijalima (prijavljen).
+
+**Stari tok (i dalje radi):** `POST /api/checkout { slug }` bez prijave → `401` → `/login?next=/checkout/<slug>` → posle prijave ponovi.
 
 ## Zahtevi frontend-a
 _(frontend ovde dopisuje šta mu treba)_
