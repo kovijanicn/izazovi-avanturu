@@ -25,9 +25,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
     <main className="relative isolate min-h-dvh">
       <BlurredBackdrop src={trip.coverImage} id={trip.id} fixed />
       <TopBar />
-      <div className="px-5 pt-10 text-center md:pt-16">
-        <p className="text-[13px] text-white/60">{trip.country}</p>
-        <h1 className="mt-1 text-[32px] font-semibold title-tight md:text-[40px]">{trip.title}</h1>
+      <div className="px-4 pt-8 text-center md:pt-16">
+        <p className="text-t5 text-ink-2">{trip.country}</p>
+        <h1 className="mt-1 text-t1 font-semibold md:text-d1">{trip.title}</h1>
       </div>
       <CheckoutRoute
         trip={{ id: trip.id, slug: trip.slug, title: trip.title, region: trip.region, coverImage: trip.coverImage }}

@@ -1,5 +1,5 @@
-/** Stakleni panel sa naslovom (sekcije na stranici putovanja). */
-export function GlassPanel({
+/** Sadržajni panel (stranica putovanja): puna uzdignuta površina + tanka linija, bez stakla. */
+export function Panel({
   title,
   id,
   children,
@@ -13,10 +13,10 @@ export function GlassPanel({
   return (
     <section
       aria-labelledby={title && id ? `${id}-title` : undefined}
-      className={`glass rounded-[var(--radius-card)] p-5 md:p-7 ${className}`}
+      className={`panel p-6 md:p-8 ${className}`}
     >
       {title && (
-        <h2 id={id ? `${id}-title` : undefined} className="mb-4 text-[20px] font-semibold title-tight md:text-[22px]">
+        <h2 id={id ? `${id}-title` : undefined} className="mb-4 text-t3 font-semibold md:text-d3">
           {title}
         </h2>
       )}

@@ -5,6 +5,7 @@ import { sr } from "@/i18n/sr";
 import { hasSupabase } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { GoogleIcon } from "@/components/ui/icons";
+import { btnLarge, btnPrimary, btnSecondary } from "@/components/ui/button";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEMO_GOOGLE_EMAIL = "google.demo@example.com";
@@ -14,6 +15,8 @@ type Props = {
   next: string;
   /** Poziva se kad je prijava završena odmah (lokalni demo). */
   onSignedIn: () => void;
+  /** U checkout sheet-u: bez sopstvenog naslova (sheet ga već ima). */
+  compact?: boolean;
 };
 
 /**
@@ -21,7 +24,7 @@ type Props = {
  * Sa Supabase-om šalje magic link / OAuth preko `/auth/callback?next=…`;
  * bez njega (lokalni demo) koristi `POST /api/dev-login`.
  */
-export function LoginForm({ next, onSignedIn }: Props) {
+export function LoginForm({ next, onSignedIn, compact = false }: Props) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,13 +93,9 @@ export function LoginForm({ next, onSignedIn }: Props) {
   if (sentTo) {
     return (
       <div>
-        <h2 className="text-[22px] font-semibold title-tight">{sr.checkout.checkEmailTitle}</h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-white/70">{sr.checkout.checkEmailText(sentTo)}</p>
-        <button
-          type="button"
-          onClick={() => setSentTo(null)}
-          className="mt-6 h-12 w-full rounded-[var(--radius-button)] bg-white/10 text-[15px] font-medium transition-colors hover:bg-white/15"
-        >
+        <h2 className="text-t3 font-semibold">{sr.checkout.checkEmailTitle}</h2>
+        <p className="mt-2 text-t5 text-ink-2">{sr.checkout.checkEmailText(sentTo)}</p>
+        <button type="button" onClick={() => setSentTo(null)} className={`${btnSecondary} ${btnLarge} mt-6`}>
           {sr.checkout.changeEmail}
         </button>
       </div>
@@ -105,11 +104,17 @@ export function LoginForm({ next, onSignedIn }: Props) {
 
   return (
     <div>
-      <h2 className="text-[22px] font-semibold title-tight">{sr.checkout.loginTitle}</h2>
-      <p className="mt-2 text-[15px] leading-relaxed text-white/70">{sr.checkout.loginText}</p>
+      {compact ? (
+        <p className="text-t5 text-ink-2">{sr.checkout.loginText}</p>
+      ) : (
+        <>
+          <h1 className="text-t2 font-semibold">{sr.checkout.loginTitle}</h1>
+          <p className="mt-2 text-t5 text-ink-2">{sr.checkout.loginText}</p>
+        </>
+      )}
 
-      <form onSubmit={submitEmail} noValidate className="mt-6 space-y-3">
-        <label htmlFor="checkout-email" className="sr-only">
+      <form onSubmit={submitEmail} noValidate className="mt-6">
+        <label htmlFor="checkout-email" className="mb-2 block text-t5 text-ink-2">
           {sr.checkout.emailLabel}
         </label>
         <input
@@ -125,39 +130,32 @@ export function LoginForm({ next, onSignedIn }: Props) {
           placeholder={sr.checkout.emailPlaceholder}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "checkout-email-error" : undefined}
-          className="h-12 w-full rounded-[var(--radius-button)] border border-white/15 bg-white/[0.06] px-4 text-[16px] text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+          className={`h-14 w-full rounded-[var(--radius-inner)] bg-fill px-4 light:bg-bg text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none ${
+            error ? "shadow-[inset_0_0_0_2px_var(--danger)]" : "focus:shadow-[inset_0_0_0_2px_var(--ink)]"
+          }`}
         />
         {error && (
-          <p id="checkout-email-error" role="alert" className="text-[13px] text-[#ff9a8a]">
+          <p id="checkout-email-error" role="alert" className="mt-2 text-t5 text-danger">
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 w-full rounded-[var(--radius-button)] bg-accent text-[15px] font-semibold text-black transition-colors hover:bg-accent-hover active:bg-accent-pressed disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className={`${btnPrimary} ${btnLarge} mt-6`}>
           {busy ? sr.checkout.loading : sr.checkout.continueEmail}
         </button>
       </form>
 
-      <div className="my-4 flex items-center gap-3 text-[12px] text-white/40" aria-hidden>
-        <span className="h-px flex-1 bg-white/10" />
+      <div className="my-4 flex items-center gap-3 text-t6 text-ink-2" aria-hidden>
+        <span className="h-px flex-1 bg-hairline" />
         {sr.checkout.or}
-        <span className="h-px flex-1 bg-white/10" />
+        <span className="h-px flex-1 bg-hairline" />
       </div>
 
-      <button
-        type="button"
-        onClick={google}
-        disabled={busy}
-        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-[var(--radius-button)] bg-white text-[15px] font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-60"
-      >
+      <button type="button" onClick={google} disabled={busy} className={`${btnSecondary} ${btnLarge}`}>
         <GoogleIcon className="size-5" />
         {sr.checkout.google}
       </button>
 
-      {!hasSupabase && <p className="mt-4 text-center text-[12px] text-white/40">{sr.checkout.demoNote}</p>}
+      {!hasSupabase && <p className="mt-4 text-center text-t6 text-ink-2">{sr.checkout.demoNote}</p>}
     </div>
   );
 }

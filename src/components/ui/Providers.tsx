@@ -1,8 +1,32 @@
 "use client";
 
+import { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
+import { THEME_KEY, applyTheme, readTheme, storedTheme, syncThemeColor, systemTheme } from "./theme";
 
-/** Globalna podešavanja animacija: poštuje prefers-reduced-motion. */
+/** Dok korisnik ne izabere temu, sajt uživo prati podešavanje uređaja. */
+function useThemeSync() {
+  useEffect(() => {
+    syncThemeColor(readTheme());
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const onSystem = () => {
+      if (!storedTheme()) applyTheme(systemTheme(), true);
+    };
+    // Izbor iz drugog taba.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_KEY) applyTheme(storedTheme() ?? systemTheme(), true);
+    };
+    mq.addEventListener("change", onSystem);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mq.removeEventListener("change", onSystem);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+}
+
+/** Globalna podešavanja: animacije poštuju prefers-reduced-motion; tema prati uređaj. */
 export function Providers({ children }: { children: React.ReactNode }) {
+  useThemeSync();
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

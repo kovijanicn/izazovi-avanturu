@@ -15,12 +15,12 @@ export default async function LoginPage({
   const target = sanitizeNextPath(next, "/account");
 
   return (
-    <main className="relative isolate min-h-dvh bg-[radial-gradient(ellipse_at_top,#26262c_0%,#0b0b0d_60%)]">
+    <main className="relative isolate min-h-dvh bg-bg">
       <TopBar />
-      <div className="mx-auto mt-10 max-w-[440px] px-4 md:mt-20">
-        <div className="glass-strong rounded-[var(--radius-sheet)] bg-[#141418]/70 p-6 md:p-7">
+      <div className="mx-auto mt-8 max-w-[440px] px-4 md:mt-16">
+        <div className="panel p-6 md:p-8">
           {error && (
-            <p role="alert" className="mb-4 text-[13px] text-[#ff9a8a]">
+            <p role="alert" className="mb-4 text-t5 text-danger">
               {sr.checkout.error}
             </p>
           )}

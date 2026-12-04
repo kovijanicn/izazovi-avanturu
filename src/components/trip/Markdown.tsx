@@ -4,7 +4,7 @@ import { Fragment } from "react";
 function inline(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? (
-      <strong key={i} className="font-semibold text-white">
+      <strong key={i} className="font-semibold">
         {part.slice(2, -2)}
       </strong>
     ) : (
@@ -53,7 +53,7 @@ function parse(source: string): Block[] {
  */
 export function Markdown({ source }: { source: string }) {
   return (
-    <div className="space-y-3 text-[15px] leading-relaxed text-white/75">
+    <div className="max-w-[640px] space-y-3 text-t4">
       {parse(source).map((b, i) => {
         if (b.kind === "ul") {
           return (
@@ -61,7 +61,7 @@ export function Markdown({ source }: { source: string }) {
               {b.items.map((item, j) => (
                 <li
                   key={j}
-                  className="relative pl-4 before:absolute before:top-[0.65em] before:left-0 before:size-1.5 before:rounded-full before:bg-accent"
+                  className="relative pl-4 before:absolute before:top-[0.65em] before:left-0 before:size-1.5 before:rounded-full before:bg-ink-2"
                 >
                   {inline(item)}
                 </li>
@@ -71,14 +71,14 @@ export function Markdown({ source }: { source: string }) {
         }
         if (b.kind === "h2") {
           return (
-            <h3 key={i} className="text-[18px] font-semibold title-tight text-white">
+            <h3 key={i} className="pt-2 text-t4 font-semibold">
               {b.text}
             </h3>
           );
         }
         if (b.kind === "h3") {
           return (
-            <h4 key={i} className="pt-3 text-[16px] font-semibold text-white">
+            <h4 key={i} className="pt-2 text-t4 font-semibold">
               {b.text}
             </h4>
           );

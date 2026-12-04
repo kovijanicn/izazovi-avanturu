@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInf
 import type { CheckoutResponse, MeResponse } from "@/types";
 import { sr } from "@/i18n/sr";
 import { CheckIcon, CloseIcon, LockIcon } from "@/components/ui/icons";
+import { btnLarge, btnPrimary, btnSecondary } from "@/components/ui/button";
 import { LoginForm } from "./LoginForm";
 import type { CheckoutTrip, PriceInfo } from "./types";
 
@@ -45,6 +46,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState<Step>({ name: "loading" });
   const [error, setError] = useState<string | null>(null);
+  const [demo, setDemo] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -56,6 +58,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
       const res = await fetch("/api/me", { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const me = (await res.json()) as MeResponse;
+      setDemo(me.demo);
       if (!me.user) return setStep({ name: "login" });
       const owned = me.purchases.some((p) => p.tripId === trip.id && p.status === "paid");
       setStep(owned ? { name: "owned" } : { name: "review", email: me.user.email });
@@ -148,7 +151,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
         <div className="fixed inset-0 z-[300] flex items-end justify-center md:items-center md:p-6">
           <motion.div
             aria-hidden
-            className="absolute inset-0 bg-black/55 backdrop-blur-[6px]"
+            className="absolute inset-0 bg-black/55"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -159,7 +162,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label={sr.checkout.dialogLabel}
+            aria-labelledby="checkout-title"
             tabIndex={-1}
             {...panelMotion}
             drag={desktop ? false : "y"}
@@ -168,80 +171,90 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={onDragEnd}
-            className="glass-strong relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[var(--radius-sheet)] border-b-0 bg-[#141418]/75 px-5 pt-3 pb-[calc(var(--safe-bottom)+24px)] shadow-[0_-20px_60px_rgb(0_0_0/0.5)] focus:outline-none md:max-w-[440px] md:rounded-[var(--radius-sheet)] md:border-b md:px-7 md:pt-7 md:pb-7"
+            className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[var(--radius-panel)] bg-elevated px-6 pt-2 pb-[calc(var(--safe-bottom)+24px)] shadow-[inset_0_1px_0_var(--hairline)] focus:outline-none md:max-w-[440px] md:rounded-[var(--radius-panel)] md:p-8"
           >
             <div
               aria-hidden
               onPointerDown={(e) => dragControls.start(e)}
-              className="-mx-5 -mt-3 mb-2 flex h-7 touch-none items-center justify-center md:hidden"
+              className="-mx-6 -mt-2 flex h-6 touch-none items-center justify-center md:hidden"
             >
-              <span className="h-1 w-10 rounded-full bg-white/25" />
+              <span className="h-1 w-9 rounded-full bg-fill-2" />
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={sr.checkout.close}
-              className="absolute top-3 right-3 grid size-11 place-items-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white md:top-4 md:right-4"
-            >
-              <CloseIcon className="size-5" />
-            </button>
+
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="checkout-title" className="text-t3 font-semibold">
+                {sr.checkout.title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={sr.checkout.close}
+                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
+              >
+                <CloseIcon className="size-5" />
+              </button>
+            </div>
 
             {/* Putovanje */}
-            <div className="mb-6 flex items-center gap-3 pr-10">
-              <div className="relative size-14 shrink-0 overflow-hidden rounded-[14px] bg-white/5">
-                <Image src={trip.coverImage} alt="" fill sizes="56px" className="object-cover" />
+            <div className="mt-6 flex items-center gap-4">
+              <div className="relative size-18 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
+                <Image src={trip.coverImage} alt="" fill sizes="72px" className="object-cover" />
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-[16px] font-semibold title-tight">{trip.title}</p>
-                <p className="truncate text-[13px] text-white/60">{trip.region}</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-t4 font-semibold">{trip.title}</p>
+                <p className="truncate text-t5 text-ink-2">
+                  {trip.region} · {sr.checkout.digitalAccess}
+                </p>
+              </div>
+              <div className="text-right tabular-nums">
+                <p className="text-t4 font-semibold">{price.current}</p>
+                {price.original && (
+                  <s className="text-t6 text-ink-2">
+                    <span className="sr-only">{sr.trip.oldPrice}: </span>
+                    {price.original}
+                  </s>
+                )}
               </div>
             </div>
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={step.name}
+                className="mt-6 border-t border-hairline pt-6"
                 initial={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: reduceMotion ? 0 : -16 }}
                 transition={{ duration: 0.2 }}
               >
                 {step.name === "loading" && (
-                  <div className="flex h-40 items-center justify-center text-[14px] text-white/60" role="status">
-                    <span className="mr-3 size-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-                    {sr.checkout.loading}
+                  <div className="space-y-4" role="status" aria-label={sr.checkout.loading}>
+                    <div className="h-14 rounded-[var(--radius-inner)] bg-fill" />
+                    <div className="h-14 rounded-full bg-fill" />
                   </div>
                 )}
 
                 {step.name === "login" && (
                   <>
                     {error && (
-                      <p role="alert" className="mb-4 text-[13px] text-[#ff9a8a]">
+                      <p role="alert" className="mb-4 text-t5 text-danger">
                         {error}
                       </p>
                     )}
-                    <LoginForm next={`/checkout/${trip.slug}`} onSignedIn={loadMe} />
+                    <LoginForm next={`/checkout/${trip.slug}`} onSignedIn={loadMe} compact />
                   </>
                 )}
 
                 {(step.name === "review" || step.name === "redirecting") && (
                   <div>
-                    <h2 className="text-[22px] font-semibold title-tight">{sr.checkout.reviewTitle}</h2>
-                    {step.name === "review" && (
-                      <p className="mt-1 text-[13px] text-white/60">{sr.checkout.signedInAs(step.email)}</p>
-                    )}
-                    <div className="mt-5 flex items-end justify-between rounded-[18px] bg-white/[0.06] px-4 py-4">
-                      <span className="text-[14px] text-white/70">{sr.checkout.total}</span>
-                      <span className="flex items-baseline gap-2 tabular-nums">
-                        {price.original && (
-                          <s className="text-[14px] text-white/45" aria-label={sr.trip.oldPrice}>
-                            {price.original}
-                          </s>
-                        )}
-                        <span className="text-[24px] font-semibold title-tight">{price.current}</span>
-                      </span>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-t4 text-ink-2">{sr.checkout.total}</span>
+                      <span className="text-t3 font-semibold tabular-nums">{price.current}</span>
                     </div>
+                    {step.name === "review" && (
+                      <p className="mt-2 text-t5 text-ink-2">{sr.checkout.signedInAs(step.email)}</p>
+                    )}
                     {error && (
-                      <p role="alert" className="mt-3 text-[13px] text-[#ff9a8a]">
+                      <p role="alert" className="mt-4 text-t5 text-danger">
                         {error}
                       </p>
                     )}
@@ -249,34 +262,24 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                       type="button"
                       onClick={pay}
                       disabled={step.name === "redirecting"}
-                      className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-accent text-[16px] font-semibold text-black transition-colors hover:bg-accent-hover active:bg-accent-pressed disabled:opacity-70"
+                      className={`${btnPrimary} ${btnLarge} mt-6`}
                     >
-                      {step.name === "redirecting" ? (
-                        <>
-                          <span className="size-4 animate-spin rounded-full border-2 border-black/25 border-t-black" />
-                          {sr.checkout.paying}
-                        </>
-                      ) : (
-                        <>
-                          <LockIcon className="size-[18px]" />
-                          {sr.checkout.pay} {price.current}
-                        </>
-                      )}
+                      {step.name === "redirecting" ? sr.checkout.paying : sr.checkout.pay(price.current)}
                     </button>
-                    <p className="mt-3 text-center text-[12px] text-white/45">{sr.checkout.secure}</p>
+                    <p className="mt-4 flex items-center justify-center gap-2 text-center text-t6 text-ink-2">
+                      <LockIcon className="size-4 shrink-0" />
+                      {demo ? sr.demo.payNote : sr.checkout.secure}
+                    </p>
                   </div>
                 )}
 
                 {step.name === "owned" && (
                   <div className="text-center">
-                    <div className="mx-auto grid size-14 place-items-center rounded-full bg-success/15 text-success">
+                    <div className="mx-auto grid size-14 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
                       <CheckIcon className="size-7" />
                     </div>
-                    <p className="mt-4 text-[17px] font-semibold">{sr.checkout.alreadyOwned}</p>
-                    <Link
-                      href="/account"
-                      className="mt-5 flex h-12 w-full items-center justify-center rounded-[var(--radius-button)] bg-white/10 text-[15px] font-medium transition-colors hover:bg-white/15"
-                    >
+                    <p className="mt-4 text-t4 font-semibold">{sr.checkout.alreadyOwned}</p>
+                    <Link href="/account" className={`${btnSecondary} ${btnLarge} mt-6`}>
                       {sr.checkout.openMyTrips}
                     </Link>
                   </div>

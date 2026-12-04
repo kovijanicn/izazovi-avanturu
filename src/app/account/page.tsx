@@ -23,7 +23,7 @@ export default async function AccountPage({
   }));
 
   return (
-    <main className="relative isolate min-h-dvh bg-[radial-gradient(ellipse_at_top,#26262c_0%,#0b0b0d_60%)] pb-[calc(var(--safe-bottom)+32px)]">
+    <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+48px)]">
       <TopBar />
       <AccountView trips={trips} success={success === "1"} error={Boolean(error)} />
     </main>

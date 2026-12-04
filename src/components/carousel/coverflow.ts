@@ -32,12 +32,27 @@ export const SPRING = { type: "spring", stiffness: 260, damping: 30 } as const;
 export function geometryFor(viewportWidth: number, cardWidth: number): Geometry {
   if (viewportWidth >= 1024) return { cardWidth, offsets: [0, 0.68, 1.16], visible: 2, ready: cardWidth > 0 };
   if (viewportWidth >= 768) return { cardWidth, offsets: [0, 0.64, 1.1], visible: 1, ready: cardWidth > 0 };
-  return { cardWidth, offsets: [0, 0.2, 0.3], visible: 1, ready: cardWidth > 0 };
+  // Telefon (stil B): bočne kartice stoje uz ivice ekrana, vidi se samo njihov deo.
+  return { cardWidth, offsets: [0, 0.86, 1.4], visible: 1, ready: cardWidth > 0 };
 }
 
-export const initialGeometry: Geometry = { cardWidth: 0, offsets: [0, 0.2, 0.3], visible: 1, ready: false };
+export const initialGeometry: Geometry = { cardWidth: 0, offsets: [0, 0.86, 1.4], visible: 1, ready: false };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Pozitivan ostatak: indeks u nizu od `n` za proizvoljnu (i negativnu) poziciju. */
+export function mod(i: number, n: number) {
+  return ((i % n) + n) % n;
+}
+
+/**
+ * Kružna vrteška: najkraća udaljenost kartice od aktivne pozicije, u opsegu [−n/2, n/2).
+ * Npr. za 20 kartica i aktivnu 0, kartica 19 je na −1 (levo).
+ */
+export function wrapDelta(d: number, n: number) {
+  if (n <= 1) return d;
+  return mod(d + n / 2, n) - n / 2;
+}
 
 /** Linearna interpolacija kroz tačke 0, 1, 2 za |d|. */
 function lerp3(values: readonly number[], a: number) {
@@ -47,7 +62,7 @@ function lerp3(values: readonly number[], a: number) {
 }
 
 /** Transformacija kartice na udaljenosti `d` od aktivne (d < 0 levo, d > 0 desno). */
-export function cardTransform(d: number, g: Geometry): CardTransform {
+export function cardTransform(d: number, g: Geometry, total = Infinity): CardTransform {
   const a = Math.abs(d);
   const sign = Math.sign(d);
 
@@ -63,7 +78,8 @@ export function cardTransform(d: number, g: Geometry): CardTransform {
 
   // Opacitet iz art direkcije (0.9 / 0.75) primenjujemo kao zatamnjenje; providnost samo za izlazak.
   const dim = 1 - lerp3(OPACITY, Math.min(a, 2));
-  const opacity = clamp01(g.visible + 1 - a);
+  // Kod malog broja kartica kartica prelazi sa jedne strane na drugu na |d| = n/2; tada mora biti nevidljiva.
+  const opacity = clamp01(Math.min(g.visible + 1 - a, (total / 2 - a) * 2));
 
   return {
     x,

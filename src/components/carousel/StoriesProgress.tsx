@@ -15,11 +15,11 @@ export function StoriesProgress({ total, active }: { total: number; active: numb
       className="flex gap-1"
     >
       {Array.from({ length: total }, (_, i) => (
-        <div key={i} className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/20">
+        <div key={i} className="h-0.5 flex-1 overflow-hidden rounded-full bg-ink/25">
           <motion.div
-            className="h-full origin-left rounded-full bg-white"
+            className="h-full origin-left rounded-full bg-ink"
             initial={false}
-            animate={{ scaleX: i <= active ? 1 : 0, opacity: i === active ? 1 : 0.55 }}
+            animate={{ scaleX: i <= active ? 1 : 0, opacity: i === active ? 1 : 0.6 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           />
         </div>

@@ -17,7 +17,7 @@ export function YouTubeEmbed({ url, title, poster }: { url: string; title: strin
   if (!id) return null;
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-[20px] bg-black">
+    <div className="relative aspect-video overflow-hidden rounded-[var(--radius-inner)] bg-fill">
       {play ? (
         <iframe
           className="absolute inset-0 size-full"
@@ -34,8 +34,8 @@ export function YouTubeEmbed({ url, title, poster }: { url: string; title: strin
           className="group absolute inset-0 grid place-items-center"
         >
           <Image src={poster} alt="" fill sizes="(max-width: 1023px) 100vw, 720px" className="object-cover opacity-70" />
-          <span className="glass-strong relative grid size-16 place-items-center rounded-full transition-transform group-hover:scale-105">
-            <PlayIcon className="ml-1 size-7 text-white" />
+          <span className="glass relative grid size-16 place-items-center rounded-full text-ink transition-transform group-hover:scale-105">
+            <PlayIcon className="ml-1 size-7" />
           </span>
         </button>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AnimatePresence,
@@ -15,22 +16,24 @@ import {
 import type { Trip } from "@/types";
 import { sr } from "@/i18n/sr";
 import { TopBar } from "@/components/ui/TopBar";
+import { btnPrimary } from "@/components/ui/button";
+import type { PriceInfo } from "@/components/checkout/types";
 import { TripCard } from "./TripCard";
 import { StatPills } from "./StatPills";
 import { BlurredBackdrop } from "./BlurredBackdrop";
 import { StoriesProgress } from "./StoriesProgress";
-import { SPRING, geometryFor, initialGeometry, type Geometry } from "./coverflow";
+import { SPRING, geometryFor, initialGeometry, mod, wrapDelta, type Geometry } from "./coverflow";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-
-/** Početna: coverflow vrteška putovanja (prevlačenje kao Instagram stories). */
-export function TripCarousel({ trips }: { trips: Trip[] }) {
+/**
+ * Početna: kružna coverflow vrteška putovanja (prevlačenje kao Instagram stories).
+ * `progress` je neograničena pozicija u krugu; aktivno putovanje je `mod(round(progress), total)`.
+ */
+export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceInfo[] }) {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const total = trips.length;
-  const last = total - 1;
 
   const progress = useMotionValue(0);
   const geometry = useMotionValue<Geometry>(initialGeometry);
@@ -42,13 +45,14 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
   const animation = useRef<AnimationPlaybackControls | null>(null);
   const panStart = useRef(0);
   const dragged = useRef(false);
-  const activeRef = useRef(0);
+  /** Zaokružena (neograničena) pozicija u krugu. */
+  const positionRef = useRef(0);
 
   useMotionValueEvent(progress, "change", (v) => {
-    const i = clamp(Math.round(v), 0, last);
-    if (i !== activeRef.current) {
-      activeRef.current = i;
-      setActive(i);
+    const p = Math.round(v);
+    if (p !== positionRef.current) {
+      positionRef.current = p;
+      setActive(mod(p, total));
     }
   });
 
@@ -74,9 +78,9 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
     return () => window.removeEventListener("pageshow", reset);
   }, []);
 
+  /** Idi na poziciju u krugu (neograničen broj; npr. −1 je poslednje putovanje). */
   const goTo = useCallback(
-    (target: number, velocity = 0) => {
-      const to = clamp(target, 0, last);
+    (to: number, velocity = 0) => {
       animation.current?.stop();
       if (reduceMotion) {
         progress.set(to);
@@ -84,7 +88,7 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
       }
       animation.current = animate(progress, to, { ...SPRING, velocity });
     },
-    [last, progress, reduceMotion],
+    [progress, reduceMotion],
   );
 
   const open = useCallback(
@@ -114,18 +118,18 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
       if (target && target.closest("input, textarea, select, [contenteditable=true]")) return;
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        goTo(activeRef.current + 1);
+        goTo(positionRef.current + 1);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        goTo(activeRef.current - 1);
+        goTo(positionRef.current - 1);
       } else if (e.key === "Enter" && (!target || target === document.body)) {
         e.preventDefault();
-        open(activeRef.current);
+        open(mod(positionRef.current, total));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goTo, open]);
+  }, [goTo, open, total]);
 
   // Točkić / trackpad: jedan korak po gestu (debounce).
   useEffect(() => {
@@ -145,7 +149,7 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
       if (locked) return;
       acc += delta;
       if (Math.abs(acc) > 40) {
-        goTo(activeRef.current + Math.sign(acc));
+        goTo(positionRef.current + Math.sign(acc));
         locked = true;
         acc = 0;
       }
@@ -166,11 +170,8 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
   };
 
   const onPan = (_: PointerEvent, info: PanInfo) => {
-    let next = panStart.current - info.offset.x / unit();
-    // Gumeni otpor na krajevima.
-    if (next < 0) next *= 0.3;
-    else if (next > last) next = last + (next - last) * 0.3;
-    progress.set(next);
+    // Krug nema krajeve, pa nema ni gumenog otpora.
+    progress.set(panStart.current - info.offset.x / unit());
   };
 
   const onPanEnd = (_: PointerEvent, info: PanInfo) => {
@@ -191,7 +192,8 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
   const onActivate = (index: number, e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     if (dragged.current) return;
-    if (index !== activeRef.current) goTo(index);
+    const position = positionRef.current;
+    if (index !== mod(position, total)) goTo(position + wrapDelta(index - position, total));
     else open(index);
   };
 
@@ -199,76 +201,110 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
     return (
       <main className="flex min-h-dvh flex-col">
         <TopBar />
-        <p className="m-auto text-white/70">{sr.home.empty}</p>
+        <p className="m-auto text-t4 text-ink-2">{sr.home.empty}</p>
       </main>
     );
   }
 
   const current = trips[active];
+  const price = prices[active];
+
+  /** Cena aktivnog putovanja + dugme (telefon: plutajuća staklena traka; desktop: u redu sa statistikom). */
+  const cta = (
+    <>
+      <div className="min-w-0">
+        <p className="flex items-baseline gap-2 tabular-nums">
+          <span className="text-t3 font-semibold">{price.current}</span>
+          {price.original && (
+            <s className="text-t6 text-ink-2">
+              <span className="sr-only">{sr.trip.oldPrice}: </span>
+              {price.original}
+            </s>
+          )}
+        </p>
+        <p className="text-t6 text-ink-2 md:hidden">{price.onSale ? sr.home.priceNoteSale : sr.home.priceNote}</p>
+      </div>
+      <Link
+        href={`/trip/${current.slug}`}
+        onClick={(e) => {
+          e.preventDefault();
+          open(active);
+        }}
+        className={btnPrimary}
+      >
+        {sr.home.viewTrip}
+      </Link>
+    </>
+  );
 
   return (
-    <main className="relative isolate flex h-dvh min-h-[600px] flex-col overflow-hidden">
+    <main className="relative isolate flex h-dvh min-h-[640px] flex-col overflow-hidden">
       <BlurredBackdrop src={current.coverImage} id={current.id} />
 
-      <TopBar />
-
-      <div className="mt-3 px-5 md:hidden">
+      <div className="px-4 pt-[calc(var(--safe-top)+8px)] md:hidden">
         <StoriesProgress total={total} active={active} />
       </div>
+      <TopBar className="pt-2 md:pt-[calc(var(--safe-top)+16px)]" />
 
-      <div className="flex min-h-0 flex-1 flex-col justify-center pb-[calc(var(--safe-bottom)+12px)]">
-      {/* Naslov (zemlja) i datumi: crossfade. */}
-      <div className="grid text-center" aria-live="polite">
-        <AnimatePresence initial={false}>
-          <motion.div
-            key={`${current.country}|${current.dateLabel}`}
-            className="col-start-1 row-start-1"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
-            exit={{ opacity: 0, y: -4, transition: { duration: 0.2 } }}
-          >
-            <h1 className="text-[28px] leading-tight font-semibold title-tight md:text-[34px]">{current.country}</h1>
-            <p className="mt-1 text-[13px] tabular-nums text-white/60">{current.dateLabel}</p>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Vrteška */}
-      <motion.div
-        ref={regionRef}
-        role="region"
-        aria-roledescription="carousel"
-        aria-label={sr.home.carouselLabel}
-        className="carousel-height relative mt-2 w-full shrink-0 cursor-grab touch-pan-y select-none active:cursor-grabbing"
-        onPointerDownCapture={() => {
-          dragged.current = false;
-        }}
-        onPanStart={onPanStart}
-        onPan={onPan}
-        onPanEnd={onPanEnd}
-      >
-        {/* Nevidljiva kartica za merenje širine. */}
-        <div className="pointer-events-none invisible absolute inset-0 grid place-items-center" aria-hidden>
-          <div ref={measureRef} className="card-size" />
+      <div className="flex min-h-0 flex-1 flex-col justify-center pb-[calc(var(--safe-bottom)+104px)] md:pb-[calc(var(--safe-bottom)+32px)]">
+        {/* Naslov (zemlja) i datumi: crossfade. */}
+        <div className="grid px-4 text-center" aria-live="polite">
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={`${current.country}|${current.dateLabel}`}
+              className="col-start-1 row-start-1"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } }}
+              exit={{ opacity: 0, y: -4, transition: { duration: 0.2 } }}
+            >
+              <h1 className="text-t1 font-semibold md:text-d1">{current.country}</h1>
+              <p className="mt-1 text-t5 tabular-nums text-ink-2 md:text-d3 md:font-normal">{current.dateLabel}</p>
+            </motion.div>
+          </AnimatePresence>
         </div>
-        {trips.map((trip, i) => (
-          <TripCard
-            key={trip.id}
-            trip={trip}
-            index={i}
-            total={total}
-            progress={progress}
-            geometry={geometry}
-            active={i === active}
-            opening={opening}
-            onActivate={onActivate}
-          />
-        ))}
-      </motion.div>
 
-      <div className="mt-1">
-        <StatPills stats={current.stats} id={current.id} />
+        {/* Vrteška */}
+        <motion.div
+          ref={regionRef}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={sr.home.carouselLabel}
+          className="carousel-height relative mt-4 w-full shrink-0 cursor-grab touch-pan-y select-none active:cursor-grabbing md:mt-6"
+          onPointerDownCapture={() => {
+            dragged.current = false;
+          }}
+          onPanStart={onPanStart}
+          onPan={onPan}
+          onPanEnd={onPanEnd}
+        >
+          {/* Nevidljiva kartica za merenje širine. */}
+          <div className="pointer-events-none invisible absolute inset-0 grid place-items-center" aria-hidden>
+            <div ref={measureRef} className="card-size" />
+          </div>
+          {trips.map((trip, i) => (
+            <TripCard
+              key={trip.id}
+              trip={trip}
+              index={i}
+              total={total}
+              progress={progress}
+              geometry={geometry}
+              active={i === active}
+              opening={opening}
+              onActivate={onActivate}
+            />
+          ))}
+        </motion.div>
+
+        <div className="mx-auto mt-2 flex w-full max-w-[900px] items-center justify-between gap-6 md:mt-4 md:px-8 lg:px-0">
+          <StatPills stats={current.stats} id={current.id} className="min-w-0 flex-1" />
+          <div className="hidden shrink-0 items-center gap-4 md:flex">{cta}</div>
+        </div>
       </div>
+
+      {/* Telefon: plutajuća staklena traka sa cenom. */}
+      <div className="glass fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-30 flex h-18 items-center justify-between gap-4 rounded-full pr-3 pl-6 md:hidden">
+        {cta}
       </div>
 
       {/* Prelaz ka stranici putovanja: fade. */}
@@ -276,7 +312,7 @@ export function TripCarousel({ trips }: { trips: Trip[] }) {
         {opening && (
           <motion.div
             key="fade"
-            className="pointer-events-none fixed inset-0 z-[200] bg-base"
+            className="pointer-events-none fixed inset-0 z-[200] bg-bg"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: 0.26, delay: 0.04 } }}
             exit={{ opacity: 0 }}

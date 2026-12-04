@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { sr } from "@/i18n/sr";
+import { btnPrimary } from "@/components/ui/button";
 import { CheckoutSheet } from "./CheckoutSheet";
 import type { CheckoutTrip, PriceInfo } from "./types";
 
@@ -38,7 +39,7 @@ export function BuyButton({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={ctx?.openCheckout}
-      className={`flex h-12 items-center justify-center rounded-[var(--radius-button)] bg-accent px-6 text-[16px] font-semibold text-black shadow-[0_8px_30px_rgb(255_122_26/0.35)] transition-colors hover:bg-accent-hover active:bg-accent-pressed ${className}`}
+      className={`${btnPrimary} ${className}`}
     >
       {sr.trip.buy}
     </button>
@@ -52,11 +53,11 @@ export function PriceTag({ size = "md" }: { size?: "md" | "lg" }) {
   const { price } = ctx;
   return (
     <div className="flex items-baseline gap-2 tabular-nums">
-      <span className={`${size === "lg" ? "text-[32px]" : "text-[22px]"} font-semibold leading-none title-tight`}>
+      <span className={`${size === "lg" ? "text-t2" : "text-t3"} font-semibold`}>
         {price.current}
       </span>
       {price.original && (
-        <s className="text-[14px] text-white/45">
+        <s className={`${size === "lg" ? "text-t5" : "text-t6"} text-ink-2`}>
           <span className="sr-only">{sr.trip.oldPrice}: </span>
           {price.original}
         </s>

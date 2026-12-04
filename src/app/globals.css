@@ -1,75 +1,228 @@
 @import "tailwindcss";
 
-/* Dizajn tokeni (vidi docs/art-direction.md). */
+/* Varijante po temi: `light:` i `dark:` prate data-theme, ne samo uređaj. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Dizajn tokeni: stil B („Tamni prostorni") + svetla tema. Vidi docs/art-direction.md.
+ * Jedan izvor istine: CSS promenljive po temi na :root[data-theme]; Tailwind @theme pokazuje na njih.
+ * data-theme postavlja inline skript u <head> (layout.tsx) pre prvog iscrtavanja.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --elevated: #1c1c1e;
+  --fill: #2c2c2e; /* sekundarno dugme, polje za unos, skeleton */
+  --fill-2: #3a3a3c; /* hover / pritisnuto */
+  --ink: #f5f5f7;
+  --ink-2: #a1a1a6;
+  --hairline: rgb(255 255 255 / 0.12);
+  --glass: rgb(30 30 32 / 0.55);
+  --glass-saturate: 160%;
+  --glass-solid: rgb(28 28 30 / 0.94); /* plutajuća traka sa cenom: sadržaj ne sme da se prozire */
+  --accent: #f2b35b;
+  --accent-hover: #f5c27a;
+  --accent-pressed: #e3a248;
+  --on-accent: #000000;
+  --accent-ink: #f2b35b;
+  --danger: #ff6961;
+  /* Scena oko vrteške */
+  --backdrop-filter: blur(40px) brightness(0.45);
+  --backdrop-veil: transparent;
+  --backdrop-vignette: rgb(0 0 0 / 0.75);
+  --shadow-card: 0 24px 40px rgb(0 0 0 / 0.45);
+  --theme-color: #000000;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f5f7;
+  --elevated: #ffffff;
+  --fill: #e8e8ed;
+  --fill-2: #dcdce1;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --hairline: rgb(0 0 0 / 0.08);
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-saturate: 180%;
+  --glass-solid: rgb(255 255 255 / 0.94);
+  --accent: #f2b35b;
+  --accent-hover: #f5c27a;
+  --accent-pressed: #e3a248;
+  --on-accent: #000000;
+  --accent-ink: #9a5b00;
+  --danger: #d70015;
+  --backdrop-filter: blur(40px) brightness(1);
+  --backdrop-veil: rgb(245 245 247 / 0.7);
+  --backdrop-vignette: rgb(245 245 247 / 0.6);
+  --shadow-card: 0 24px 40px rgb(0 0 0 / 0.18);
+  --theme-color: #f5f5f7;
+}
+
+/* Bez JS-a: prati podešavanje uređaja. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f5f5f7;
+    --elevated: #ffffff;
+    --fill: #e8e8ed;
+    --fill-2: #dcdce1;
+    --ink: #1d1d1f;
+    --ink-2: #6e6e73;
+    --hairline: rgb(0 0 0 / 0.08);
+    --glass: rgb(255 255 255 / 0.62);
+    --glass-saturate: 180%;
+    --glass-solid: rgb(255 255 255 / 0.94);
+    --accent-ink: #9a5b00;
+    --danger: #d70015;
+    --backdrop-filter: blur(40px) brightness(1);
+    --backdrop-veil: rgb(245 245 247 / 0.7);
+    --backdrop-vignette: rgb(245 245 247 / 0.6);
+    --shadow-card: 0 24px 40px rgb(0 0 0 / 0.18);
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-bg: var(--bg);
+  --color-elevated: var(--elevated);
+  --color-fill: var(--fill);
+  --color-fill-2: var(--fill-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-hairline: var(--hairline);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+
+  /* Tekst na fotografiji: isti u obe teme (fotografija i tamni sloj ispod teksta se ne menjaju). */
+  --color-on-photo: #f5f5f7;
+  --color-on-photo-2: rgb(245 245 247 / 0.72);
+  --color-photo-shade: rgb(0 0 0 / 0.7);
+}
+
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Tipografska skala (telefon / desktop): 44/76 · 30/44 · 22/28 · 17 · 15 · 12. */
+  --text-t1: 44px;
+  --text-t1--line-height: 1.05;
+  --text-t1--letter-spacing: -0.02em;
+  --text-d1: 76px;
+  --text-d1--line-height: 1.02;
+  --text-d1--letter-spacing: -0.025em;
+  --text-t2: 30px;
+  --text-t2--line-height: 1.13;
+  --text-t2--letter-spacing: -0.015em;
+  --text-d2: 44px;
+  --text-d2--line-height: 1.05;
+  --text-d2--letter-spacing: -0.02em;
+  --text-t3: 22px;
+  --text-t3--line-height: 1.25;
+  --text-t3--letter-spacing: -0.01em;
+  --text-d3: 28px;
+  --text-d3--line-height: 1.2;
+  --text-d3--letter-spacing: -0.01em;
+  --text-t4: 17px;
+  --text-t4--line-height: 1.47;
+  --text-t4--letter-spacing: -0.022em;
+  --text-t5: 15px;
+  --text-t5--line-height: 1.4;
+  --text-t5--letter-spacing: -0.01em;
+  --text-t6: 12px;
+  --text-t6--line-height: 1.33;
+  --text-t6--letter-spacing: 0em;
 
-  --color-base: #0b0b0d;
-  --color-ink: #ffffff;
-  --color-ink-70: rgb(255 255 255 / 0.7);
-  --color-ink-50: rgb(255 255 255 / 0.5);
-  --color-accent: #ff7a1a;
-  --color-accent-hover: #ff8e3d;
-  --color-accent-pressed: #eb6603;
-  --color-glass: rgb(255 255 255 / 0.1);
-  --color-glass-strong: rgb(255 255 255 / 0.14);
-  --color-glass-soft: rgb(255 255 255 / 0.08);
-  --color-glass-border: rgb(255 255 255 / 0.15);
-  --color-success: #3ddc84;
-
-  --radius-card: 28px;
-  --radius-button: 16px;
-  --radius-sheet: 28px;
-
-  --tracking-title: -0.02em;
+  /* Radijusi: 28 paneli, 16 unutra, pun za kontrole. */
+  --radius-panel: 28px;
+  --radius-inner: 16px;
 
   --ease-spring-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  color-scheme: dark;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  /* Širina kartice u vrtešci: mobilni 78vw, desktop ~360px, ograničeno visinom ekrana. */
-  --card-w: max(200px, min(78vw, 360px, calc((100svh - 330px) * 0.714)));
+  /*
+   * Širina kartice u vrtešci: mobilni 78vw, desktop ~340px, ograničeno visinom ekrana
+   * (ostatak ekrana: gornja traka, naslov, statistika, traka sa cenom).
+   */
+  --card-w: max(200px, min(76vw, 340px, calc((100svh - 400px) * 0.714)));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --card-w: max(200px, min(340px, calc((100svh - 400px) * 0.714)));
+  }
 }
 
 html {
-  background: var(--color-base);
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-base);
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
+  font-size: 17px;
+  line-height: 1.47;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   overscroll-behavior-y: none;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
 :focus-visible {
-  outline: 2px solid rgb(255 255 255 / 0.9);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
-/* Staklo: rgba(255,255,255,.08–.14) + blur + 1px border. */
-@utility glass {
-  background-color: var(--color-glass);
-  border: 1px solid var(--color-glass-border);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  backdrop-filter: blur(24px) saturate(140%);
+/* Pretapanje pri promeni teme (samo boje, 200 ms); klasu postavlja ThemeToggle. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition-property: background-color, color !important;
+  transition-duration: 200ms !important;
+  transition-timing-function: ease !important;
 }
 
-@utility glass-strong {
-  background-color: var(--color-glass-strong);
-  border: 1px solid var(--color-glass-border);
-  -webkit-backdrop-filter: blur(40px) saturate(150%);
-  backdrop-filter: blur(40px) saturate(150%);
+/* Staklo: samo za plutajuće kontrole (gornja traka, traka za kupovinu, kontrole vrteške). */
+@utility glass {
+  background-color: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  -webkit-backdrop-filter: blur(30px) saturate(var(--glass-saturate));
+  backdrop-filter: blur(30px) saturate(var(--glass-saturate));
+}
+
+/* Staklo jačeg vela: sadržaj ispod se ne čita kroz traku. */
+@utility glass-solid {
+  background-color: var(--glass-solid);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  -webkit-backdrop-filter: blur(30px) saturate(var(--glass-saturate));
+  backdrop-filter: blur(30px) saturate(var(--glass-saturate));
+}
+
+/* Sadržajni panel: puna uzdignuta površina + tanka linija. */
+@utility panel {
+  background-color: var(--elevated);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  border-radius: var(--radius-panel);
 }
 
 @utility no-scrollbar {
@@ -79,26 +232,25 @@ body {
   }
 }
 
-@utility title-tight {
-  letter-spacing: var(--tracking-title);
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /*
- * Isečak u gornjem desnom uglu kartice („notch").
- * CSS mask iz tri sloja: SVG pločica fiksne veličine u gornjem desnom uglu (sa zaobljenim
- * prelazima i konkavnim unutrašnjim uglom) + dva pravougaonika koja pokrivaju ostatak kartice.
- * Pločica: 78×48px; isečak je 64×34px.
+ * Isečak u gornjem desnom uglu kartice („notch"), geometrija iz stila B:
+ * isečak 72×40 px, konkavni prelazi 14 px.
+ * CSS mask iz tri sloja: SVG pločica 86×54 u gornjem desnom uglu + dva pravougaonika za ostatak kartice.
  */
 @utility card-notch {
-  --notch-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='48' viewBox='0 0 78 48'%3E%3Cpath d='M0 0H2A12 12 0 0 1 14 12V20A14 14 0 0 0 28 34H66A12 12 0 0 1 78 46V48H0Z' fill='%23000'/%3E%3C/svg%3E");
+  --notch-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='86' height='54' viewBox='0 0 86 54'%3E%3Cpath d='M0 0A14 14 0 0 1 14 14V26A14 14 0 0 0 28 40H72A14 14 0 0 1 86 54H0Z' fill='%23000'/%3E%3C/svg%3E");
   -webkit-mask-image: var(--notch-tile), linear-gradient(#000, #000), linear-gradient(#000, #000);
   mask-image: var(--notch-tile), linear-gradient(#000, #000), linear-gradient(#000, #000);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: right top, left top, left bottom;
   mask-position: right top, left top, left bottom;
-  -webkit-mask-size: 78px 48px, calc(100% - 77px) 100%, 100% calc(100% - 47px);
-  mask-size: 78px 48px, calc(100% - 77px) 100%, 100% calc(100% - 47px);
+  -webkit-mask-size: 86px 54px, calc(100% - 85px) 100%, 100% calc(100% - 53px);
+  mask-size: 86px 54px, calc(100% - 85px) 100%, 100% calc(100% - 53px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -112,7 +264,7 @@ body {
   }
 }
 
-/* Veličina kartice u vrtešci: mobilni 78vw, desktop ~360px, odnos 3:4.2, ograničeno visinom ekrana. */
+/* Veličina kartice u vrtešci: odnos 3:4.2. */
 @utility card-size {
   width: var(--card-w);
   aspect-ratio: 3 / 4.2;
@@ -120,7 +272,13 @@ body {
 
 /* Visina vrteške: kartica + prostor za senku. */
 @utility carousel-height {
-  height: calc(var(--card-w) * 1.4 + 56px);
+  height: calc(var(--card-w) * 1.4 + 32px);
+}
+
+/* Zamućena fotografija iza vrteške (filter po temi). */
+@utility backdrop-photo {
+  filter: var(--backdrop-filter);
+  transform: scale(1.2);
 }
 
 /* Ulaz hero fotografije (nastavak kartice): fade + scale. */

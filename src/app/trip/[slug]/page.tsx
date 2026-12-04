@@ -5,8 +5,9 @@ import { notFound } from "next/navigation";
 import { getPublishedTrips, getTripBySlug } from "@/lib/db/trips";
 import { formatPrice, getEffectivePrice, savingsFactor } from "@/lib/pricing";
 import { sr } from "@/i18n/sr";
-import { BlurredBackdrop } from "@/components/carousel/BlurredBackdrop";
-import { GlassPanel } from "@/components/ui/GlassPanel";
+import { Panel } from "@/components/ui/Panel";
+import { glassCircle } from "@/components/ui/TopBar";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ChevronLeftIcon, CheckIcon, StatIcon, UserIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/trip/Markdown";
 import { Gallery } from "@/components/trip/Gallery";
@@ -46,16 +47,16 @@ export default async function TripPage({ params }: Params) {
   const savings = Math.max(0, trip.agencyPriceCents - diyTotal);
   const factor = savingsFactor(trip);
 
+  const diyShare = trip.agencyPriceCents > 0 ? Math.min(100, (diyTotal / trip.agencyPriceCents) * 100) : 100;
+
   return (
     <PurchaseProvider
       trip={{ id: trip.id, slug: trip.slug, title: trip.title, region: trip.region, coverImage: trip.coverImage }}
       price={price}
     >
-      <main className="relative isolate min-h-dvh pb-[calc(var(--safe-bottom)+104px)] lg:pb-24">
-        <BlurredBackdrop src={trip.coverImage} id={trip.id} fixed />
-
-        {/* Hero: ista fotografija kao na kartici. */}
-        <div className="relative h-[68svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-card)]">
+      <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pb-32">
+        {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
+        <div className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
           <Image
             src={trip.coverImage}
             alt={sr.trip.coverAlt(trip.title, trip.region)}
@@ -64,143 +65,127 @@ export default async function TripPage({ params }: Params) {
             sizes="(max-width: 1023px) 100vw, 1240px"
             className="hero-in object-cover"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.35)_0%,transparent_22%,transparent_45%,rgb(11_11_13/0.85)_100%)]" />
+          {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta. */}
+          <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--bg)_85%,transparent)_80%,var(--bg)_100%)]" />
 
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+10px)] lg:px-6 lg:pt-6">
-            <Link
-              href="/"
-              aria-label={sr.nav.back}
-              className="glass grid size-11 place-items-center rounded-full text-white transition-colors hover:bg-white/15"
-            >
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] lg:px-6 lg:pt-6">
+            <Link href="/" aria-label={sr.nav.back} className={glassCircle}>
               <ChevronLeftIcon className="size-5" />
             </Link>
-            <Link
-              href="/account"
-              aria-label={sr.nav.account}
-              className="glass grid size-11 place-items-center rounded-full text-white transition-colors hover:bg-white/15"
-            >
-              <UserIcon className="size-5" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle className={glassCircle} />
+              <Link href="/account" aria-label={sr.nav.account} className={glassCircle}>
+                <UserIcon className="size-5" />
+              </Link>
+            </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 px-5 pb-6 lg:px-10 lg:pb-10">
-            <p className="text-[13px] text-white/70">
-              {trip.country} · {trip.dateLabel}
+          <div className="absolute inset-x-0 bottom-0 px-4 pb-2 lg:px-12 lg:pb-12">
+            <p className="text-t5 text-ink-2">
+              {trip.region} · {trip.country}
             </p>
-            <h1 className="mt-1 text-[40px] leading-[1.02] font-semibold title-tight lg:text-[64px]">{trip.title}</h1>
-            <p className="mt-1.5 text-[15px] text-white/70">{trip.region}</p>
-            <ul className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5" aria-label={sr.home.statsLabel}>
+            <h1 className="mt-1 text-t1 font-semibold lg:text-d1">{trip.title}</h1>
+            <p className="mt-1 text-t5 tabular-nums lg:text-t4">{trip.dateLabel}</p>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-4 grid max-w-[1240px] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
+          <div className="min-w-0 space-y-3 lg:space-y-4">
+            <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 lg:px-0" aria-label={sr.home.statsLabel}>
               {trip.stats.map((s, i) => (
                 <li
                   key={`${s.icon}-${i}`}
                   aria-label={`${s.label}: ${s.value}`}
-                  className="glass flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium tabular-nums"
+                  className="panel flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-t5 tabular-nums"
                 >
-                  <StatIcon icon={s.icon} className="size-[15px] text-white/75" />
+                  <StatIcon icon={s.icon} className="size-[18px]" />
                   {s.value}
                 </li>
               ))}
             </ul>
-          </div>
-        </div>
 
-        <div className="mx-auto mt-5 grid max-w-[1240px] gap-5 px-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
-          <div className="min-w-0 space-y-5">
-            <p className="px-1 text-[17px] leading-relaxed text-white/85 lg:text-[19px]">{trip.summary}</p>
+            <div className="space-y-3 px-4 lg:space-y-4 lg:px-0">
+              <p className="max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
 
-            <GlassPanel title={sr.trip.includesTitle} id="includes">
-              <ul className="space-y-3">
-                {trip.includes.map((item) => (
-                  <li key={item} className="flex gap-3 text-[15px] leading-snug text-white/85">
-                    <span className="mt-px grid size-6 shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
-                      <CheckIcon className="size-3.5" />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </GlassPanel>
-
-            <GlassPanel title={sr.trip.compareTitle} id="compare">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-[20px] bg-white/[0.05] p-4">
-                  <p className="text-[13px] text-white/60">{sr.trip.agency}</p>
-                  <p className="mt-2 text-[24px] font-semibold tabular-nums title-tight text-white/60 line-through decoration-white/40 md:text-[28px]">
-                    {formatPrice(trip.agencyPriceCents, trip.currency)}
-                  </p>
-                  <p className="mt-1 text-[12px] text-white/45">{sr.trip.agencyHint}</p>
+              <Panel title={sr.trip.compareTitle} id="compare">
+                <div className="flex items-baseline justify-between gap-4 text-t5">
+                  <span className="text-ink-2">{sr.trip.agency}</span>
+                  <span className="tabular-nums">{formatPrice(trip.agencyPriceCents, trip.currency)}</span>
                 </div>
-                <div className="rounded-[20px] bg-accent/12 p-4 ring-1 ring-accent/40 ring-inset">
-                  <p className="text-[13px] text-white/80">{sr.trip.diy}</p>
-                  <p className="mt-2 text-[24px] font-semibold tabular-nums title-tight md:text-[28px]">
-                    {formatPrice(diyTotal, trip.currency)}
-                  </p>
-                  <p className="mt-1 text-[12px] text-white/55">
-                    {sr.trip.diyHint(formatPrice(trip.diyBudgetCents, trip.currency), price.current)}
-                  </p>
+                <div className="mt-2 mb-4 h-2 rounded-full bg-fill-2" />
+                <div className="flex items-baseline justify-between gap-4 text-t5">
+                  <span className="text-ink-2">{sr.trip.diy}</span>
+                  <span className="tabular-nums">{formatPrice(diyTotal, trip.currency)}</span>
                 </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[20px] bg-accent px-4 py-3 text-black">
-                <span className="text-[17px] font-semibold tabular-nums title-tight">
-                  {sr.trip.savings(formatPrice(savings, trip.currency))}
-                </span>
-                <span className="rounded-full bg-black/12 px-3 py-1 text-[13px] font-semibold">{sr.trip.factor(factor)}</span>
-              </div>
-            </GlassPanel>
+                <div className="mt-2 mb-4 h-2 rounded-full bg-fill">
+                  <div className="h-full rounded-full bg-ink" style={{ width: `${diyShare}%` }} />
+                </div>
+                <p className="text-t6 text-ink-2 tabular-nums">
+                  {sr.trip.diyHint(formatPrice(trip.diyBudgetCents, trip.currency), price.current)}
+                </p>
+                <p className="mt-4 text-t4 font-semibold tabular-nums">{sr.trip.savings(formatPrice(savings, trip.currency))}</p>
+                <p className="text-t5 text-ink-2">{sr.trip.factor(factor)}</p>
+              </Panel>
 
-            {trip.descriptionMd && (
-              <GlassPanel title={sr.trip.aboutTitle} id="about">
-                <Markdown source={trip.descriptionMd} />
-              </GlassPanel>
-            )}
+              <Panel title={sr.trip.includesTitle} id="includes">
+                <ul className="divide-y divide-hairline">
+                  {trip.includes.map((item) => (
+                    <li key={item} className="flex gap-4 py-3 text-t5 first:pt-0 last:pb-0">
+                      <CheckIcon className="mt-0.5 size-5 shrink-0 text-ink-2" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
 
-            {trip.youtubeUrl && (
-              <GlassPanel title={sr.trip.episodeTitle} id="episode">
-                <YouTubeEmbed url={trip.youtubeUrl} title={trip.title} poster={trip.coverImage} />
-              </GlassPanel>
-            )}
+              {trip.descriptionMd && (
+                <Panel title={sr.trip.aboutTitle} id="about">
+                  <Markdown source={trip.descriptionMd} />
+                </Panel>
+              )}
 
-            {trip.gallery.length > 0 && (
-              <GlassPanel title={sr.trip.galleryTitle} id="gallery" className="overflow-hidden">
-                <Gallery images={trip.gallery} title={trip.title} />
-              </GlassPanel>
-            )}
+              {trip.youtubeUrl && (
+                <Panel title={sr.trip.episodeTitle} id="episode">
+                  <YouTubeEmbed url={trip.youtubeUrl} title={trip.title} poster={trip.coverImage} />
+                </Panel>
+              )}
 
-            <GlassPanel title={sr.trip.faqTitle} id="faq">
-              <Faq />
-            </GlassPanel>
+              {trip.gallery.length > 0 && (
+                <Panel title={sr.trip.galleryTitle} id="gallery" className="overflow-hidden">
+                  <Gallery images={trip.gallery} title={trip.title} />
+                </Panel>
+              )}
+
+              <Panel title={sr.trip.faqTitle} id="faq">
+                <Faq />
+              </Panel>
+            </div>
           </div>
 
           {/* Desktop: lepljivi desni panel. */}
           <aside className="hidden lg:block">
-            <div className="glass-strong sticky top-6 rounded-[var(--radius-card)] p-6">
-              <p className="text-[13px] text-white/60">{sr.trip.price}</p>
-              {price.onSale && (
-                <span className="mt-2 inline-block rounded-full bg-accent/15 px-2.5 py-1 text-[12px] font-semibold text-accent">
-                  {sr.trip.sale}
-                </span>
-              )}
-              <div className="mt-3">
+            <div className="panel sticky top-6 p-6">
+              <p className="text-t5 text-ink-2">{sr.trip.price}</p>
+              <div className="mt-2">
                 <PriceTag size="lg" />
               </div>
-              {price.saleEnds && <p className="mt-2 text-[13px] text-white/55">{sr.trip.saleEnds(price.saleEnds)}</p>}
-              <BuyButton className="mt-6 w-full" />
-              <p className="mt-3 text-center text-[12px] text-white/45">{sr.trip.oneTime}</p>
+              {price.saleEnds && <p className="mt-2 text-t5 text-ink-2">{sr.trip.saleEnds(price.saleEnds)}</p>}
+              <BuyButton className="mt-6 h-14 w-full" />
+              <p className="mt-3 text-center text-t6 text-ink-2">{sr.trip.oneTime}</p>
             </div>
           </aside>
         </div>
 
-        {/* Mobilni / tablet: lepljiva donja traka. */}
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-[#121216]/90 backdrop-blur-2xl px-5 pt-3 pb-[calc(var(--safe-bottom)+12px)] lg:hidden">
-          <div className="mx-auto flex max-w-[720px] items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[12px] text-white/55">{price.onSale ? sr.trip.sale : sr.trip.price}</p>
-              <div className="mt-1">
-                <PriceTag />
-              </div>
-            </div>
-            <BuyButton className="shrink-0" />
+        {/* Telefon / tablet: plutajuća traka sa cenom, jak veo da se sadržaj ispod ne čita. */}
+        <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-50 mx-auto flex h-18 max-w-[720px] items-center justify-between gap-4 rounded-full pr-3 pl-6 lg:hidden">
+          <div className="min-w-0">
+            <PriceTag />
+            <p className="truncate text-t6 text-ink-2">
+              {price.saleEnds ? sr.trip.saleEnds(price.saleEnds) : sr.trip.oneTime}
+            </p>
           </div>
+          <BuyButton />
         </div>
       </main>
     </PurchaseProvider>

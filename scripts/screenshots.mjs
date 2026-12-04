@@ -1,6 +1,6 @@
 // Snimci ekrana za art direktora.
 // Upotreba: BASE_URL=http://localhost:3000 node scripts/screenshots.mjs
-// Dev server mora da radi. Rezultat: screenshots/*.png
+// Dev server mora da radi. Rezultat: screenshots/<ekran>-<tema>-<uređaj>.png (obe teme; THEMES=light za jednu).
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -16,6 +16,8 @@ const viewports = [
   { name: "mobile", width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   { name: "desktop", width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
 ];
+
+const themes = (process.env.THEMES || "light,dark").split(",");
 
 async function settle(page) {
   await page.waitForLoadState("networkidle").catch(() => {});
@@ -49,63 +51,91 @@ async function firstTripHref(page) {
   return page.evaluate(() => document.querySelector('a[href^="/trip/"]')?.getAttribute("href") ?? null);
 }
 
+async function shot(page, files, name, opts = {}) {
+  const file = path.join(OUT, `${name}.png`);
+  await page.screenshot({ path: file, ...opts });
+  files.push(file);
+}
+
 async function main() {
   await mkdir(OUT, { recursive: true });
   const browser = await chromium.launch();
   const files = [];
 
   try {
-    for (const vp of viewports) {
-      const { name, ...options } = vp;
-      const context = await browser.newContext({
-        viewport: { width: options.width, height: options.height },
-        deviceScaleFactor: options.deviceScaleFactor,
-        isMobile: options.isMobile,
-        hasTouch: options.hasTouch,
-        colorScheme: "dark",
-        locale: "sr-RS",
-      });
-      const page = await context.newPage();
+    for (const theme of themes) {
+      for (const vp of viewports) {
+        const { name: vpName, ...options } = vp;
+        const tag = (screen) => `${screen}-${theme}-${vpName}`;
+        // Tema prati podešavanje uređaja (colorScheme), kao kod posetioca koji još nije kliknuo prekidač.
+        const context = await browser.newContext({
+          viewport: { width: options.width, height: options.height },
+          deviceScaleFactor: options.deviceScaleFactor,
+          isMobile: options.isMobile,
+          hasTouch: options.hasTouch,
+          colorScheme: theme,
+          locale: "sr-RS",
+        });
+        const page = await context.newPage();
 
-      // Početna
-      await gotoReady(page, `${BASE_URL}/`, '[aria-roledescription="carousel"]');
-      const home = path.join(OUT, `home-${name}.png`);
-      await page.screenshot({ path: home });
-      files.push(home);
+        // Početna
+        await gotoReady(page, `${BASE_URL}/`, '[aria-roledescription="carousel"]');
+        await shot(page, files, tag("home"));
 
-      const tripHref = await firstTripHref(page);
+        const tripHref = await firstTripHref(page);
 
-      // Početna posle jednog poteza (strelica desno; na mobilnom prevlačenje).
-      if (options.hasTouch) {
-        const region = page.locator('[aria-roledescription="carousel"]');
-        const box = await region.boundingBox();
-        if (box) {
-          const y = box.y + box.height / 2;
-          await page.mouse.move(box.x + box.width * 0.8, y);
-          await page.mouse.down();
-          for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + box.width * (0.8 - i * 0.05), y);
-          await page.mouse.up();
+        // Početna posle jednog poteza (strelica desno; na mobilnom prevlačenje).
+        if (options.hasTouch) {
+          const region = page.locator('[aria-roledescription="carousel"]');
+          const box = await region.boundingBox();
+          if (box) {
+            const y = box.y + box.height / 2;
+            await page.mouse.move(box.x + box.width * 0.8, y);
+            await page.mouse.down();
+            for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + box.width * (0.8 - i * 0.05), y);
+            await page.mouse.up();
+          }
+        } else {
+          await page.keyboard.press("ArrowRight");
         }
-      } else {
-        await page.keyboard.press("ArrowRight");
-      }
-      await page.waitForTimeout(1200);
-      const swiped = path.join(OUT, `home-swiped-${name}.png`);
-      await page.screenshot({ path: swiped });
-      files.push(swiped);
+        await page.waitForTimeout(1200);
+        await shot(page, files, tag("home-swiped"));
 
-      // Prva stranica putovanja
-      if (tripHref) {
-        await gotoReady(page, `${BASE_URL}${tripHref}`, "main h1");
-        const trip = path.join(OUT, `trip-${name}.png`);
-        await page.screenshot({ path: trip });
-        files.push(trip);
-        const tripFull = path.join(OUT, `trip-full-${name}.png`);
-        await page.screenshot({ path: tripFull, fullPage: true });
-        files.push(tripFull);
-      }
+        if (tripHref) {
+          // Stranica putovanja (prvi ekran i cela stranica)
+          await gotoReady(page, `${BASE_URL}${tripHref}`, "main h1");
+          await shot(page, files, tag("trip"));
+          await shot(page, files, tag("trip-full"), { fullPage: true });
 
-      await context.close();
+          // Sredina stranice: traka sa cenom preko sadržaja
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+          await page.waitForTimeout(400);
+          await shot(page, files, tag("trip-scrolled"));
+          await page.evaluate(() => window.scrollTo(0, 0));
+
+          // Sheet za kupovinu
+          const sheetReady = '[role="dialog"] input[type="email"], [role="dialog"] button:has-text("Nastavi na plaćanje")';
+          for (let attempt = 0; attempt < 3; attempt++) {
+            await page.locator("button", { hasText: "Kupi blueprint" }).locator("visible=true").first().click();
+            const ok = await page
+              .waitForSelector(sheetReady, { timeout: 8000 })
+              .then(() => true)
+              .catch(() => false);
+            if (ok) break;
+            await page.keyboard.press("Escape");
+          }
+          await page.waitForTimeout(700);
+          await shot(page, files, tag("checkout"));
+        }
+
+        // Nalog (prijavljen demo korisnik, bez kupovina)
+        await page.request.post(`${BASE_URL}/api/dev-login`, { data: { email: "ti@primer.rs" } }).catch(() => {});
+        await gotoReady(page, `${BASE_URL}/account`, "main h1");
+        await page.waitForTimeout(600);
+        await shot(page, files, tag("account"));
+
+        await context.close();
+      }
     }
   } finally {
     await browser.close();

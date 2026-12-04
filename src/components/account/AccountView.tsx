@@ -9,7 +9,8 @@ import type { MeResponse } from "@/types";
 import { sr } from "@/i18n/sr";
 import { hasSupabase } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
-import { CheckIcon, CloseIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
+import { btnPrimary, btnSecondary } from "@/components/ui/button";
 
 export type AccountTrip = { id: string; slug: string; title: string; region: string; coverImage: string };
 
@@ -23,6 +24,7 @@ export function AccountView({ trips, success, error }: { trips: AccountTrip[]; s
   const [toast, setToast] = useState(success);
 
   const load = useCallback(async () => {
+    setState({ status: "loading" });
     try {
       const res = await fetch("/api/me", { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
@@ -54,103 +56,100 @@ export function AccountView({ trips, success, error }: { trips: AccountTrip[]; s
 
   const byId = new Map(trips.map((t) => [t.id, t]));
 
+  const me = state.status === "ready" ? state.me : null;
+
   return (
-    <div className="mx-auto max-w-[720px] px-4 pt-6 md:pt-10">
+    <div className="mx-auto max-w-[720px] px-4 pt-4 md:pt-12">
       <AnimatePresence>
         {toast && (
           <motion.div
             role="status"
-            initial={{ opacity: 0, y: -16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ type: "spring", stiffness: 260, damping: 30 }}
-            className="glass-strong fixed inset-x-4 top-[calc(var(--safe-top)+12px)] z-50 mx-auto flex max-w-[440px] items-center gap-3 rounded-[20px] bg-[#141418]/70 p-3 pr-2 shadow-[0_20px_50px_rgb(0_0_0/0.45)]"
+            className="glass-solid fixed inset-x-4 top-[calc(var(--safe-top)+8px)] z-50 mx-auto flex max-w-[440px] items-center gap-4 rounded-[var(--radius-panel)] py-3 pr-2 pl-4"
           >
-            <motion.span
-              initial={{ scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 400, damping: 18, delay: 0.15 }}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-success text-black"
-            >
+            <span className="grid size-10 shrink-0 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
               <CheckIcon className="size-5" />
-            </motion.span>
+            </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold">{sr.account.successTitle}</p>
-              <p className="text-[13px] text-white/65">{sr.account.successText}</p>
+              <p className="text-t5 font-semibold">{sr.account.successTitle}</p>
+              <p className="text-t6 text-ink-2">{sr.account.successText}</p>
             </div>
             <button
               type="button"
               onClick={() => setToast(false)}
               aria-label={sr.account.dismiss}
-              className="grid size-11 shrink-0 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
             >
-              <CloseIcon className="size-4" />
+              <CloseIcon className="size-5" />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <h1 className="text-[32px] font-semibold title-tight md:text-[40px]">{sr.account.title}</h1>
+      <h1 className="px-1 text-t2 font-semibold md:text-d2">{sr.account.myTrips}</h1>
+      {me?.user && (
+        <p className="mt-1 px-1 text-t5 text-ink-2">
+          {me.user.email}
+          {me.demo && <span className="text-t6"> · {sr.demo.label}</span>}
+        </p>
+      )}
 
       {error && (
-        <p role="alert" className="mt-3 text-[14px] text-[#ff9a8a]">
+        <p role="alert" className="mt-4 px-1 text-t5 text-danger">
           {sr.checkout.error}
         </p>
       )}
 
       {state.status === "loading" && (
-        <p className="mt-6 text-[15px] text-white/60" role="status">
-          {sr.account.loading}
-        </p>
+        <ul className="mt-6 space-y-3" role="status" aria-label={sr.account.loading}>
+          {[0, 1].map((i) => (
+            <li key={i} className="panel flex gap-4 p-3">
+              <div className="size-24 shrink-0 rounded-[var(--radius-inner)] bg-fill" />
+              <div className="flex-1 pt-3">
+                <div className="h-4 w-3/5 rounded-full bg-fill" />
+                <div className="mt-3 h-3 w-2/5 rounded-full bg-fill" />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       {state.status === "error" && (
-        <p className="mt-6 text-[15px] text-[#ff9a8a]" role="alert">
-          {sr.account.error}
-        </p>
+        <div className="panel mt-6 p-6">
+          <p role="alert" className="text-t4">
+            {sr.account.error}
+          </p>
+          <button type="button" onClick={() => void load()} className={`${btnSecondary} mt-4`}>
+            {sr.account.retry}
+          </button>
+        </div>
       )}
 
-      {state.status === "ready" && !state.me.user && (
-        <div className="glass mt-6 rounded-[var(--radius-card)] p-6">
-          <p className="text-[17px] font-semibold">{sr.account.notSignedIn}</p>
-          <p className="mt-1 text-[14px] text-white/65">{sr.account.notSignedInText}</p>
-          <Link
-            href="/"
-            className="mt-5 inline-flex h-12 items-center rounded-[var(--radius-button)] bg-accent px-6 text-[15px] font-semibold text-black transition-colors hover:bg-accent-hover"
-          >
+      {me && !me.user && (
+        <div className="panel mt-6 p-6">
+          <p className="text-t4 font-semibold">{sr.account.notSignedIn}</p>
+          <p className="mt-1 text-t5 text-ink-2">{sr.account.notSignedInText}</p>
+          <Link href="/" className={`${btnPrimary} mt-6`}>
             {sr.account.browse}
           </Link>
         </div>
       )}
 
-      {state.status === "ready" && state.me.user && (
+      {me?.user && (
         <>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[14px] text-white/60">{sr.account.signedInAs(state.me.user.email)}</p>
-            <button
-              type="button"
-              onClick={logout}
-              className="h-11 rounded-full px-4 text-[14px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              {sr.account.logout}
-            </button>
-          </div>
-
-          <h2 className="mt-8 mb-3 text-[20px] font-semibold title-tight">{sr.account.myTrips}</h2>
-
-          {state.me.purchases.length === 0 ? (
-            <div className="glass rounded-[var(--radius-card)] p-6">
-              <p className="text-[15px] text-white/70">{sr.account.empty}</p>
-              <Link
-                href="/"
-                className="mt-5 inline-flex h-12 items-center rounded-[var(--radius-button)] bg-accent px-6 text-[15px] font-semibold text-black transition-colors hover:bg-accent-hover"
-              >
+          {me.purchases.length === 0 ? (
+            <div className="panel mt-6 p-6">
+              <p className="text-t4 font-semibold">{sr.account.empty}</p>
+              <Link href="/" className={`${btnPrimary} mt-6`}>
                 {sr.account.browse}
               </Link>
             </div>
           ) : (
-            <ul className="space-y-3">
-              {state.me.purchases.map((p, i) => {
+            <ul className="mt-6 space-y-3">
+              {me.purchases.map((p, i) => {
                 const trip = byId.get(p.tripId);
                 if (!trip) return null;
                 return (
@@ -159,49 +158,42 @@ export function AccountView({ trips, success, error }: { trips: AccountTrip[]; s
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.05 * i, type: "spring", stiffness: 260, damping: 30 }}
-                    className="glass flex flex-col gap-4 rounded-[var(--radius-card)] p-3 sm:flex-row sm:items-center sm:pr-5"
                   >
-                    <Link href={`/trip/${trip.slug}`} className="flex min-w-0 flex-1 items-center gap-4">
-                      <div className="relative size-20 shrink-0 overflow-hidden rounded-[20px] bg-white/5">
-                        <Image src={trip.coverImage} alt="" fill sizes="80px" className="object-cover" />
+                    <Link
+                      href={`/trip/${trip.slug}`}
+                      className="panel flex gap-4 p-3 transition-colors hover:bg-fill"
+                    >
+                      <div className="relative size-24 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
+                        <Image src={trip.coverImage} alt="" fill sizes="96px" className="object-cover" />
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-[17px] font-semibold title-tight">{trip.title}</p>
-                        <p className="truncate text-[13px] text-white/60">{trip.region}</p>
-                        <p className="mt-1.5 flex items-center gap-2 text-[12px] text-white/50">
-                          <span
-                            className={`rounded-full px-2 py-0.5 font-medium ${
-                              p.status === "paid"
-                                ? "bg-success/15 text-success"
-                                : p.status === "pending"
-                                  ? "bg-white/10 text-white/70"
-                                  : "bg-white/5 text-white/45"
-                            }`}
-                          >
-                            {sr.account.status[p.status]}
-                          </span>
+                      <div className="min-w-0 flex-1 pt-1">
+                        <p className="truncate text-t4 font-semibold">{trip.title}</p>
+                        <p className="text-t6 text-ink-2">
+                          {p.status !== "paid" && `${sr.account.status[p.status]} · `}
                           {sr.account.purchasedOn(dateFmt.format(new Date(p.createdAt)))}
                         </p>
+                        {p.status === "paid" && <p className="mt-3 text-t6 text-ink-2">{sr.account.materialsSoon}</p>}
                       </div>
+                      <ChevronRightIcon className="size-5 shrink-0 self-center text-ink-2" />
                     </Link>
-                    {p.status === "paid" && (
-                      <button
-                        type="button"
-                        disabled
-                        aria-disabled="true"
-                        className="flex h-11 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-[var(--radius-button)] bg-white/10 px-4 text-[14px] font-medium text-white/55"
-                      >
-                        {sr.account.openMaterials}
-                        <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-semibold text-accent">
-                          {sr.account.soon}
-                        </span>
-                      </button>
-                    )}
                   </motion.li>
                 );
               })}
             </ul>
           )}
+
+          {me.demo && <p className="mt-6 px-1 text-t5 text-ink-2">{sr.demo.accountNote}</p>}
+
+          <div className="panel mt-4 px-6">
+            <button
+              type="button"
+              onClick={logout}
+              className="flex h-14 w-full items-center justify-between text-t4 transition-opacity hover:opacity-70"
+            >
+              {sr.account.logout}
+              <ChevronRightIcon className="size-5 text-ink-2" />
+            </button>
+          </div>
         </>
       )}
     </div>

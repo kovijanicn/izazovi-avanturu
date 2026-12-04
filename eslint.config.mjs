@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Izvori dizajnerskih makete (CommonJS skripte za PDF), nisu deo aplikacije.
+      "docs/**",
     ],
   },
 ];
