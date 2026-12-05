@@ -64,6 +64,8 @@ export const adminMaterialsSchema = z
           costCents: cents,
           costNote: nullableText(200),
           distanceKm: z.number().min(0).max(100_000).nullable(),
+          durationMin: z.number().int().min(0).max(10_000).nullable().default(null),
+          tipsMd: nullableText(4_000).default(null),
         }),
       )
       .max(60),

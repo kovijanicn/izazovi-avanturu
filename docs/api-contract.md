@@ -49,7 +49,9 @@ Puni tipovi su u `src/types/index.ts`: `TripMaterials`, `TripMaterialsPreview`, 
 - `TripVideo.provider`: `youtube` | `vimeo` | `bunny`; `videoId` je YouTube id, Bunny GUID ili Vimeo id (`id:hash` za privatni); seed id-jevi (`primer000xx`) ne postoje na YouTube-u, pa prikaži placeholder kad je `isExample`.
 - `TripPlace.googleMapsUrl` otvara tačku u Google Maps; `TripMaterials.mapsUrl` celu rutu.
 - `TripDay.descriptionMd` je markdown (isti renderer kao `Trip.descriptionMd`).
-- Tabele: `trip_days`, `trip_places`, `trip_videos`, `trip_budget_items`, `trip_packing_items`, kolone `trips.preview_day`, `maps_url`, `pdf_path`, `materials_example` (migracija `0003_materials.sql`). RLS: čitanje samo uz aktivan `access_grants`, osim besplatnog dana i njegovih tačaka.
+- `TripDay.durationMin?: number | null`: trajanje puta tog dana u minutima (red „Trajanje"; prikaz npr. „50 min", „2 h 15 min"). Ima ga i `TripDaySummary` (pregled). `null` → red se ne prikazuje.
+- `TripDay.tipsMd?: string | null`: kratki „Saveti" za dan (markdown, isti renderer, sa nevidljivim otiskom kupca). **Samo** u `/day/[n]` (i u besplatnom danu pregleda), ne u `TripDaySummary`. `null` → odeljak se ne prikazuje.
+- Tabele: `trip_days`, `trip_places`, `trip_videos`, `trip_budget_items`, `trip_packing_items`, kolone `trips.preview_day`, `maps_url`, `pdf_path`, `materials_example` (migracija `0003_materials.sql`), `trip_days.duration_min`, `tips_md` (migracija `0008_materials_progress.sql`, obe nullable). RLS: čitanje samo uz aktivan `access_grants`, osim besplatnog dana i njegovih tačaka.
 
 ## Funkcije za server komponente (`@/lib/db/trips`)
 - `getPublishedTrips(): Promise<Trip[]>`, sortirano po `sortOrder`
@@ -120,6 +122,8 @@ Nijedna ruta ne vraća ceo sadržaj odjednom. Svaki poziv ispod (i otvaranje `/m
 | GET | `/api/materials/[slug]/day/[n]` | `TripDayContent` za dan `n`: opis sa **nevidljivim otiskom kupca**, mesta i video tog dana, potpisan `photoUrl` (1 h), `watermark`. 404 za nepostojeći dan. Broji se u „dane na minut" i u otvorene dane kupovine (pravilo za povraćaj). |
 | GET | `/api/materials/[slug]/video/[id]?start=` | `VideoEmbed`: link za `<iframe>`. Bunny: potpisan token, ističe za 1 h; Vimeo: privatni hash; YouTube: običan embed (samo besplatno/primeri). |
 | POST | `/api/materials/[slug]/pdf` | `PdfDownloadLink`: jednokratan link (10 min) za PDF po kupcu. 409 `download_limit` posle 5 preuzimanja po kupovini, 404 kad putovanje nema dana. |
+| GET | `/api/materials/[slug]/progress` | `MaterialsProgress` `{ completed: MaterialsStepId[]; lastStep: MaterialsStepId \| null; updatedAt: string \| null }` za prijavljenog kupca. Bez sačuvanog napretka: `{ completed: [], lastStep: null, updatedAt: null }`. |
+| PUT | `/api/materials/[slug]/progress` | Telo `{ completed: MaterialsStepId[]; lastStep: MaterialsStepId \| null }` (bez drugih polja) zamenjuje napredak i vraća sačuvan `MaterialsProgress` (`updatedAt` sa servera). `MaterialsStepId` = `"priprema" \| "ruta" \| "dan-<n>"`; dozvoljeni su samo koraci koji postoje u putovanju (`dan-1..N`, `ruta` samo kad ima tačaka), najviše 64 stavke, telo do 4 KB. 400 `invalid_body`, 413 `payload_too_large`. |
 | GET | `/api/downloads/pdf/[token]` | Sam PDF (`application/pdf`, `attachment`). Generiše se u trenutku preuzimanja: naslov, dani, budžet, pakovanje; email kupca i broj porudžbine u podnožju svake strane i u metapodacima. Traži istog prijavljenog korisnika. 410 `token_expired` (istekao/iskorišćen), 409 `download_limit`. |
 | GET | `/api/assets/[...path]?exp=&sig=` | Demo i lokalne slike: HMAC-potpisan proxy (ističe za 1 h). Sa Supabase-om privatni fajlovi iz bucket-a `materials` idu preko Supabase potpisanih URL-ova (`signAssetUrl`). 403 za loš/istekao potpis. |
 
@@ -127,6 +131,7 @@ Nijedna ruta ne vraća ceo sadržaj odjednom. Svaki poziv ispod (i otvaranje `/m
 - `/moja-putovanja/[slug]` dobija `TripMaterialsOverview` sa servera (`getMaterialsOverviewForUser`) i učitava svaki dan tek kad se otvori (`/day/n`, keš u memoriji stranice, bez unapred učitavanja).
 - `watermark` se prikazuje tiho (t6, `--ink-2`, bez akcenta) na dnu svake kartice dana, ispod mape/budžeta/pakovanja i kao plutajući poluprovidan sloj preko videa. Uvek sa servera, nikad iz klijenta.
 - Odgovor 423 → ekran „Pristup je privremeno zaključan" sa dugmetom „Pošalji link ponovo" (`POST /api/account/unlock`).
+- **Napredak** (`/progress`): isti pristup (401/403/404) i zaključan nalog (423) kao ostale rute, ali **ne** prolazi kroz limite čuvara (ne troši „dane na minut" ni satni limit i ne beleži se u dnevnik pristupa); ima svoj limit 120 zahteva / 10 min po nalogu (429). Klijent spaja serverski napredak sa `localStorage` (unija `completed`, noviji `lastStep`) i šalje izmene sa odlaganjem; greške su tihe. Skladište: tabela `material_progress` (0008, RLS: samo svoj red i samo uz aktivan pristup; server piše preko service role), u demo režimu memorija servera (po instanci).
 - PDF dugme: stanja `idle` → `preparing` (`POST .../pdf`) → preuzimanje (`window.location.href = url`) → prikaz `downloadsLeft`; 409 → „Iskorišćena su sva preuzimanja". Ispod dugmeta napomena da posle preuzimanja PDF-a garancija povraćaja ne važi.
 
 ### Ograničenja po nalogu (materijali)
@@ -301,8 +306,3 @@ Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i
 
 ## Zahtevi frontend-a
 _(frontend ovde dopisuje šta mu treba)_
-
-### Materijali po koracima (`/moja-putovanja/[slug]/priprema|dan/[n]|ruta`)
-1. **Napredak na serveru** (sada `localStorage` po korisniku i putovanju, pa se ne prenosi na drugi uređaj):
-   `GET /api/materials/[slug]/progress` → `{ done: StepId[]; last: StepId | null }` i `PUT` isto telo → isto. `StepId` = `"priprema" | "ruta" | "dan-<n>"`. Ne broji se u limite za dane; isti čuvar (423 itd.).
-2. **`TripDay` / `TripDaySummary`**: `durationMin: number | null` (trajanje puta tog dana, za red „Trajanje" u „Šta danas radiš") i u `TripDay` `tipsMd: string | null` (kratki „Saveti" za desnu kolonu, odvojeno od opisa). Dok ih nema, frontend te redove ne prikazuje.

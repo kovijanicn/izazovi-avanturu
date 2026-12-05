@@ -75,8 +75,8 @@ for (const m of seedMaterials) {
   out.push(`-- ${m.slug}`);
   insert(
     "trip_days",
-    ["id", "trip_id", "day_number", "title", "route_from", "route_to", "transport", "description_md", "cost_cents", "cost_note", "distance_km"],
-    m.days.map((d) => [q(d.id), q(m.tripId), q(d.dayNumber), q(d.title), q(d.routeFrom), q(d.routeTo), arr(d.transport), q(d.descriptionMd), q(d.costCents), q(d.costNote), q(d.distanceKm)]),
+    ["id", "trip_id", "day_number", "title", "route_from", "route_to", "transport", "description_md", "cost_cents", "cost_note", "distance_km", "duration_min", "tips_md"],
+    m.days.map((d) => [q(d.id), q(m.tripId), q(d.dayNumber), q(d.title), q(d.routeFrom), q(d.routeTo), arr(d.transport), q(d.descriptionMd), q(d.costCents), q(d.costNote), q(d.distanceKm), q(d.durationMin), q(d.tipsMd)]),
   );
   insert(
     "trip_places",

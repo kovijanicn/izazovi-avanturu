@@ -156,6 +156,8 @@ export const rowToDay = (r: any): TripDay => ({
   costCents: r.cost_cents,
   costNote: r.cost_note,
   distanceKm: r.distance_km === null ? null : Number(r.distance_km),
+  durationMin: r.duration_min ?? null,
+  tipsMd: r.tips_md ?? null,
 });
 export const rowToPlace = (r: any): TripPlace => ({
   id: r.id,
@@ -362,7 +364,7 @@ export async function buildOverview(
     previewDay: full.previewDay,
     mapsUrl: full.mapsUrl,
     pdf: { available: full.days.length > 0 && purchase !== null, downloadsLeft: Math.max(0, max - (usage?.pdfDownloads ?? 0)), maxDownloads: max },
-    days: full.days.map(({ descriptionMd: _d, costNote: _c, ...d }) => d), // eslint-disable-line @typescript-eslint/no-unused-vars
+    days: full.days.map(({ descriptionMd: _d, costNote: _c, tipsMd: _t, ...d }) => ({ ...d, durationMin: d.durationMin ?? null })), // eslint-disable-line @typescript-eslint/no-unused-vars
     places: full.places,
     videos: full.videos.map(stripVideoId),
     budget: full.budget,
@@ -384,7 +386,12 @@ export async function buildDayContent(
   const day = loaded.parts.days.find((d) => d.dayNumber === dayNumber);
   if (!day) return null;
   return {
-    day: { ...day, descriptionMd: fingerprintMarkdown(day.descriptionMd, user.id) },
+    day: {
+      ...day,
+      descriptionMd: fingerprintMarkdown(day.descriptionMd, user.id),
+      durationMin: day.durationMin ?? null,
+      tipsMd: day.tipsMd ? fingerprintMarkdown(day.tipsMd, user.id) : null,
+    },
     places: loaded.parts.places.filter((p) => p.dayNumber === dayNumber),
     videos: loaded.parts.videos.filter((v) => v.dayNumber === dayNumber).map(stripVideoId),
     photoUrl: await signAssetUrl(photo),

@@ -224,6 +224,10 @@ export interface TripDay {
   costCents: number;
   costNote: string | null;
   distanceKm: number | null;
+  /** Trajanje puta tog dana u minutima (red „Trajanje"). Nema → `null`/izostavljeno, red se ne prikazuje. */
+  durationMin?: number | null;
+  /** Kratki saveti za dan (markdown, isti renderer kao `descriptionMd`). Samo u `/day/[n]`, ne u pregledu. */
+  tipsMd?: string | null;
 }
 
 export type PlaceKind = "sleep" | "food" | "sight" | "nature" | "activity" | "transport" | "viewpoint" | "shop";
@@ -340,7 +344,7 @@ export interface TripMaterialsPreview {
 // ───────────────────────── Materijali dan po dan + zaštita sadržaja ─────────────────────────
 
 /** Dan bez teksta (za trake napretka i listu): opis stiže tek iz `/day/[n]`. */
-export type TripDaySummary = Omit<TripDay, "descriptionMd" | "costNote">;
+export type TripDaySummary = Omit<TripDay, "descriptionMd" | "costNote" | "tipsMd">;
 
 /** Video bez id-ja: link za plejer se traži posebno (`/video/[id]`), potpisan i kratkog veka. */
 export type TripVideoSummary = Omit<TripVideo, "videoId">;
@@ -391,6 +395,17 @@ export interface VideoEmbed {
   /** ISO; `null` = link ne ističe (YouTube). */
   expiresAt: string | null;
   watermark: string;
+}
+
+/** Id koraka materijala: „Pre puta", „Cela ruta" ili dan (`dan-3`). */
+export type MaterialsStepId = "priprema" | "ruta" | `dan-${number}`;
+
+/** `GET/PUT /api/materials/[slug]/progress`: pređeni koraci i poslednji otvoren korak, po korisniku i putovanju. */
+export interface MaterialsProgress {
+  completed: MaterialsStepId[];
+  lastStep: MaterialsStepId | null;
+  /** ISO; `null` = korisnik još nema sačuvan napredak. */
+  updatedAt: string | null;
 }
 
 /** `POST /api/materials/[slug]/pdf`: jednokratan link za preuzimanje (10 min). */

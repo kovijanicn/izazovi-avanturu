@@ -205,6 +205,7 @@ export async function replaceAdminMaterials(tripId: string, input: AdminMaterial
     days: input.days.map((d) => ({
       day_number: d.dayNumber, title: d.title, route_from: d.routeFrom, route_to: d.routeTo, transport: d.transport,
       description_md: d.descriptionMd, cost_cents: d.costCents, cost_note: d.costNote, distance_km: d.distanceKm,
+      duration_min: d.durationMin ?? null, tips_md: d.tipsMd ?? null,
     })),
     places: input.places.map((p, i) => ({
       day_number: p.dayNumber, name: p.name, kind: p.kind, lat: p.lat, lng: p.lng,

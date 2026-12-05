@@ -93,8 +93,18 @@ function build(
   };
 }
 
+/** Trajanje puta (minuti) i kratki saveti po danu, redom od dana 1. */
+type DayExtra = [durationMin: number | null, tipsMd: string | null];
+
+function withDayExtras(m: SeedMaterials, extras: DayExtra[]): SeedMaterials {
+  return {
+    ...m,
+    days: m.days.map((d, i) => ({ ...d, durationMin: extras[i]?.[0] ?? null, tipsMd: extras[i]?.[1] ?? null })),
+  };
+}
+
 // ───────────────────────── Rosa Khutor (8 dana) ─────────────────────────
-const rosa = build(
+const rosaBase = build(
   1,
   {
     tripId: "7b1e9f3a-1c2d-4e5f-8a9b-000000000001",
@@ -295,7 +305,58 @@ Uveče: prošetaj kejom do sela Rosa Khutor i kupi ski pas za sutra online (jeft
 );
 
 // ───────────────────────── Stara planina (4 dana) ─────────────────────────
-const staraPlanina = build(
+const rosa = withDayExtras(rosaBase, [
+  [
+    80,
+    `- Pasoš i kartica za voz neka budu u džepu jakne, ne u koferu.
+- Na aerodromu podigni malo rubalja na bankomatu: na stanici ne primaju svi kartice.
+- Voz zna da bude pun: ako nosiš skije, uđi na prva vrata vagona.`,
+  ],
+  [
+    20,
+    `- Prvi sat vozi samo plave staze, čak i ako inače voziš crvene: sneg je drugačiji nego kod nas.
+- Krema za sunce i na oblačan dan; na snegu se izgori za sat vremena.
+- Fotografiši tablu sa mapom staza na donjoj stanici gondole.`,
+  ],
+  [
+    45,
+    `- Na vrhu je i do 10 stepeni hladnije nego u selu: ponesi kapu ispod kacige i rezervne rukavice.
+- Ako je magla gore, ostani na platou; vrh ne beži, probaj sutra.
+- Pij vodu: na visini se brže dehidrira.`,
+  ],
+  [
+    35,
+    `- Šatl kreće sa stanice kod pešačkog mosta; prvi polazak je u 8:00.
+- Za noćno skijanje treba posebna karta, kupi je na kasi Laure posle 16h.
+- **Kupaći** ponesi od kuće: na bazenu ga prodaju trostruko skuplje.`,
+  ],
+  [
+    50,
+    `- Kupi povratnu kartu odmah ujutru: poslednji vozovi se brzo pune.
+- U Olimpijski park uđi sa strane mora, kraća je šetnja od stanice.
+- Ponesi lakšu jaknu: dole na moru je i zimi oko 12 °C.`,
+  ],
+  [
+    25,
+    `- Proveri na kasi da li tvoj pas važi i ovde pre nego što kreneš gore.
+- Severne staze su ledene ujutru; kreni posle 11h kad sunce omekša sneg.
+- Kanal centra na Telegramu javlja zatvaranje gondola, uključi obaveštenja.`,
+  ],
+  [
+    30,
+    `- Bez lavinske opreme i vodiča **ne izlazi** van obeleženih staza.
+- Dogovori cenu vodiča unapred i podeli je na grupu od 4.
+- Pojedi nešto toplo pre polaska: freeride troši duplo više snage.`,
+  ],
+  [
+    80,
+    `- Spakuj se veče ranije, a opremu vrati do 20h u radnji.
+- Do aerodroma računaj 3 sata pre leta: kontrola na ulazu ume da potraje.
+- Med i čaj kupi u selu, na aerodromu su duplo skuplji.`,
+  ],
+]);
+
+const staraPlaninaBase = build(
   2,
   {
     tripId: "7b1e9f3a-1c2d-4e5f-8a9b-000000000002",
@@ -417,5 +478,32 @@ Uveče: šetnja kroz selo, kamene kuće sa crvenim krovovima i potpuno tiho nebo
     ["health", "Mala apoteka (flasteri za žuljeve)", true],
   ],
 );
+
+const staraPlanina = withDayExtras(staraPlaninaBase, [
+  [
+    300,
+    `- Natoči gorivo u Pirotu: posle njega pumpe nema do Dojkinaca.
+- Na uskom putu uz Visočicu vozi polako i trubni pred krivinom.
+- Javi domaćinima vreme dolaska; signal se gubi pola sata pre sela.`,
+  ],
+  [
+    240,
+    `- Patike sa dobrim đonom su obavezne: kamen kod vodopada je klizav.
+- Ponesi užinu i vodu, usput nema prodavnice.
+- Kreni pre 9h da bi bio sam kod vodopada.`,
+  ],
+  [
+    360,
+    `- Pogledaj prognozu veče pre: ako je najavljena grmljavina, odloži uspon.
+- Najmanje 2 litra vode po osobi i vetrovka, i kad je dole toplo.
+- Ostani na markiranoj stazi, greben je granica sa Bugarskom.`,
+  ],
+  [
+    480,
+    `- Do Koprena kreni rano da bi stigao na ručak do 14h.
+- Jagnjetinu u Senokosu poruči dan ranije, inače je nema.
+- Za povratak izbegni petak popodne kod Niša; najbolje je krenuti do 16h.`,
+  ],
+]);
 
 export const seedMaterials: SeedMaterials[] = [rosa, staraPlanina];
