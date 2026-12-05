@@ -12,7 +12,7 @@ export function Panel({
 }) {
   return (
     <section
-      aria-labelledby={title && id ? `${id}-title` : undefined}
+      aria-labelledby={id ? `${id}-title` : undefined}
       className={`panel p-6 md:p-8 ${className}`}
     >
       {title && (

@@ -3,18 +3,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublishedTrips, getTripBySlug } from "@/lib/db/trips";
+import { getMaterialsPreview } from "@/lib/db/materials";
 import { formatPrice, getEffectivePrice, savingsFactor } from "@/lib/pricing";
 import { sr } from "@/i18n/sr";
 import { Panel } from "@/components/ui/Panel";
 import { glassCircle } from "@/components/ui/TopBar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { ChevronLeftIcon, CheckIcon, StatIcon, UserIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ShieldIcon, UserIcon, StatIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/trip/Markdown";
 import { Gallery } from "@/components/trip/Gallery";
 import { Faq } from "@/components/trip/Faq";
 import { YouTubeEmbed } from "@/components/trip/YouTubeEmbed";
 import { BuyButton, PriceTag, PurchaseProvider } from "@/components/checkout/Purchase";
 import { priceInfo } from "@/components/checkout/price";
+import { IncludesList } from "@/components/trip/IncludesList";
+import { MapPreview } from "@/components/trip/MapPreview";
+import { TripOpenTracker } from "@/components/trip/TripOpenTracker";
+import { DayCard } from "@/components/materials/DayCard";
 
 export const revalidate = 300;
 
@@ -40,6 +45,7 @@ export default async function TripPage({ params }: Params) {
   const { slug } = await params;
   const trip = await getTripBySlug(slug);
   if (!trip) notFound();
+  const preview = await getMaterialsPreview(slug).catch(() => null);
 
   const price = priceInfo(trip);
   const effective = getEffectivePrice(trip);
@@ -54,6 +60,7 @@ export default async function TripPage({ params }: Params) {
       trip={{ id: trip.id, slug: trip.slug, title: trip.title, region: trip.region, coverImage: trip.coverImage }}
       price={price}
     >
+      <TripOpenTracker slug={trip.slug} />
       <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pb-32">
         {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
         <div className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
@@ -108,6 +115,12 @@ export default async function TripPage({ params }: Params) {
             <div className="space-y-3 px-4 lg:space-y-4 lg:px-0">
               <p className="max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
 
+              {trip.youtubeUrl && (
+                <Panel title={sr.trip.episodeTitle} id="episode">
+                  <YouTubeEmbed url={trip.youtubeUrl} title={trip.title} poster={trip.coverImage} />
+                </Panel>
+              )}
+
               <Panel title={sr.trip.compareTitle} id="compare">
                 <div className="flex items-baseline justify-between gap-4 text-t5">
                   <span className="text-ink-2">{sr.trip.agency}</span>
@@ -129,25 +142,31 @@ export default async function TripPage({ params }: Params) {
               </Panel>
 
               <Panel title={sr.trip.includesTitle} id="includes">
-                <ul className="divide-y divide-hairline">
-                  {trip.includes.map((item) => (
-                    <li key={item} className="flex gap-4 py-3 text-t5 first:pt-0 last:pb-0">
-                      <CheckIcon className="mt-0.5 size-5 shrink-0 text-ink-2" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+                <IncludesList includes={trip.includes} counts={preview?.counts ?? null} />
               </Panel>
+
+              {preview?.day && (
+                <Panel id="sample">
+                  <div className="mb-6 flex items-baseline justify-between gap-4">
+                    <h2 id="sample-title" className="text-t3 font-semibold md:text-d3">
+                      {sr.trip.sampleTitle}
+                    </h2>
+                    {preview.isExample && <span className="shrink-0 text-t6 text-ink-2">{sr.trip.exampleBadge}</span>}
+                  </div>
+                  <p className="-mt-4 mb-6 max-w-[640px] text-t5 text-ink-2">{sr.trip.sampleText}</p>
+                  <DayCard day={preview.day} places={preview.dayPlaces} totalDays={preview.counts.days} />
+                </Panel>
+              )}
+
+              {preview && preview.counts.places > 0 && (
+                <Panel title={sr.trip.mapTitle} id="map">
+                  <MapPreview preview={preview} />
+                </Panel>
+              )}
 
               {trip.descriptionMd && (
                 <Panel title={sr.trip.aboutTitle} id="about">
                   <Markdown source={trip.descriptionMd} />
-                </Panel>
-              )}
-
-              {trip.youtubeUrl && (
-                <Panel title={sr.trip.episodeTitle} id="episode">
-                  <YouTubeEmbed url={trip.youtubeUrl} title={trip.title} poster={trip.coverImage} />
                 </Panel>
               )}
 
@@ -173,6 +192,10 @@ export default async function TripPage({ params }: Params) {
               {price.saleEnds && <p className="mt-2 text-t5 text-ink-2">{sr.trip.saleEnds(price.saleEnds)}</p>}
               <BuyButton className="mt-6 h-14 w-full" />
               <p className="mt-3 text-center text-t6 text-ink-2">{sr.trip.oneTime}</p>
+              <p className="mt-4 flex items-start gap-2 border-t border-hairline pt-4 text-t6 text-ink-2">
+                <ShieldIcon className="size-4 shrink-0" />
+                {sr.checkout.guarantee}
+              </p>
             </div>
           </aside>
         </div>
@@ -182,7 +205,7 @@ export default async function TripPage({ params }: Params) {
           <div className="min-w-0">
             <PriceTag />
             <p className="truncate text-t6 text-ink-2">
-              {price.saleEnds ? sr.trip.saleEnds(price.saleEnds) : sr.trip.oneTime}
+              {price.saleEnds ? sr.trip.saleEnds(price.saleEnds) : sr.trip.guaranteeShort}
             </p>
           </div>
           <BuyButton />

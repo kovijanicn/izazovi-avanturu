@@ -1,0 +1,77 @@
+// Formatiranje za srpski (latinica). Intl za sr-Latn daje nominativ meseca („4. decembar"),
+// a u datumu je ispravan genitiv („4. decembra 2026.").
+
+const MONTHS_GEN = [
+  "januara",
+  "februara",
+  "marta",
+  "aprila",
+  "maja",
+  "juna",
+  "jula",
+  "avgusta",
+  "septembra",
+  "oktobra",
+  "novembra",
+  "decembra",
+] as const;
+
+const NBSP = " ";
+
+function toDate(value: string | Date): Date {
+  return typeof value === "string" ? new Date(value) : value;
+}
+
+/** „4. decembra 2026." (vremenska zona Beograd, da se datum ne pomeri na serveru u UTC-u). */
+export function formatDateLong(value: string | Date, withYear = true): string {
+  const d = toDate(value);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Belgrade",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+  }).formatToParts(d);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const day = get("day");
+  const month = get("month");
+  const year = get("year");
+  const base = `${day}.${NBSP}${MONTHS_GEN[month - 1]}`;
+  return withYear ? `${base} ${year}.` : base;
+}
+
+/** Trajanje videa: „8 min" (zaokruženo, najmanje 1). */
+export function formatMinutes(seconds: number): string {
+  return `${Math.max(1, Math.round(seconds / 60))}${NBSP}min`;
+}
+
+/** Vreme u videu: „01:12" ili „1:02:05". */
+export function formatTimecode(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+}
+
+/** Kilometri: „1.240 km". */
+export function formatKm(km: number): string {
+  return `${new Intl.NumberFormat("sr-RS", { maximumFractionDigits: 0 }).format(km)}${NBSP}km`;
+}
+
+/**
+ * Srpski oblik imenice uz broj: 1 dan, 2 dana, 5 dana; 1 tačka, 2 tačke, 5 tačaka.
+ * `forms` = [jednina, paukal (2–4), množina].
+ */
+export function plural(n: number, forms: readonly [string, string, string]): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return forms[0];
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
+  return forms[2];
+}
+
+/** „16 tačaka" sa nepreklopivim razmakom. */
+export function countLabel(n: number, forms: readonly [string, string, string]): string {
+  return `${n}${NBSP}${plural(n, forms)}`;
+}

@@ -12,12 +12,12 @@ import { createClient } from "@/lib/supabase/client";
 import { CheckIcon, ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
 import { btnPrimary, btnSecondary } from "@/components/ui/button";
 import { track } from "@/components/analytics/track";
+import { formatDateLong } from "@/components/ui/format";
 
 export type AccountTrip = { id: string; slug: string; title: string; region: string; coverImage: string };
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; me: MeResponse };
 
-const dateFmt = new Intl.DateTimeFormat("sr-Latn-RS", { day: "numeric", month: "long", year: "numeric" });
 
 export function AccountView({
   trips,
@@ -199,7 +199,7 @@ export function AccountView({
                         <p className="truncate text-t4 font-semibold">{trip.title}</p>
                         <p className="text-t6 text-ink-2">
                           {p.status !== "paid" && `${sr.account.status[p.status]} · `}
-                          {sr.account.purchasedOn(dateFmt.format(new Date(p.createdAt)))}
+                          {sr.account.purchasedOn(formatDateLong(p.createdAt))}
                         </p>
                         {p.status === "paid" && <p className="mt-3 text-t6 text-ink-2">{sr.account.materialsSoon}</p>}
                       </div>

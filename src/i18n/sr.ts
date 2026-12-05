@@ -62,7 +62,7 @@ export const sr = {
       },
       {
         q: "Kako dobijam pristup?",
-        a: "Odmah posle uplate putovanje se pojavljuje u tvom nalogu. Materijale otvaraš iz naloga, sa telefona ili računara.",
+        a: "Upišeš email i platiš. Odmah posle uplate na mejl stiže link za pristup, bez lozinke. Materijale otvaraš sa telefona ili računara.",
       },
       {
         q: "Da li mi treba iskustvo?",
@@ -70,7 +70,12 @@ export const sr = {
       },
       {
         q: "Kako se plaća?",
-        a: "Karticom, preko sigurne stranice za plaćanje. Cena je jednokratna, bez pretplate.",
+        a: "Karticom, preko Lemon Squeezy stranice za plaćanje. Cena je jednokratna, bez pretplate.",
+      },
+      {
+        q: "Šta ako mi ne odgovara?",
+        // [ODLUKA ART DIREKTORA] 14 ili 30 dana; isto u checkout.guarantee i na /povracaj.
+        a: "Piši nam u roku od 14\u00a0dana od kupovine i vraćamo ti novac, bez objašnjavanja.",
       },
     ],
     price: "Cena blueprinta",
@@ -79,6 +84,42 @@ export const sr = {
     saleEnds: (date: string) => `Akcija traje do ${date}`,
     buy: "Kupi blueprint",
     oneTime: "Jednokratno, pristup zauvek",
+    guaranteeShort: "Garancija povraćaja 14\u00a0dana",
+    includesRows: {
+      days: (days: string) => `Ruta dan po dan, ${days}`,
+      places: (places: string) => `${places} na mapi, sa linkovima za Google Maps`,
+      videos: (videos: string, minutes: string) => `${videos} · ${minutes}`,
+      budget: (items: string) => `Budžet po osobi, ${items}`,
+      packing: (items: string) => `Spisak za pakovanje, ${items}`,
+    },
+    sampleTitle: "Prvi dan, otključan",
+    sampleText: "Ovako izgleda svaki dan u blueprintu. Ostali dani se otključavaju kupovinom.",
+    dayOf: (day: number, total: number) => `Dan ${day} od ${total}`,
+    placesTitle: "Mesta",
+    dayCost: "Trošak dana, po osobi",
+    exampleBadge: "Primer sadržaja",
+    mapTitle: "Mapa rute",
+    mapLocked: (places: string) => `${places} na mapi`,
+    mapLockedHint: "Cela ruta se otključava kupovinom, sa linkovima za Google Maps.",
+  },
+  units: {
+    days: ["dan", "dana", "dana"],
+    places: ["tačka", "tačke", "tačaka"],
+    videos: ["video lekcija", "video lekcije", "video lekcija"],
+    items: ["stavka", "stavke", "stavki"],
+    things: ["stvar", "stvari", "stvari"],
+  },
+  transport: {
+    plane: "Avion",
+    train: "Voz",
+    bus: "Autobus",
+    car: "Auto",
+    taxi: "Taksi",
+    walk: "Pešice",
+    ski: "Skije",
+    cable_car: "Žičara",
+    boat: "Brod",
+    bike: "Bicikl",
   },
   stats: {
     distance: "Kilometraža",
@@ -173,6 +214,9 @@ export const sr = {
     purchasedOn: (date: string) => `Kupljeno ${date}`,
     loading: "Učitavam nalog…",
     error: "Nalog trenutno nije dostupan. Pokušaj ponovo.",
+  },
+  materials: {
+    openInMaps: "Otvori u Google Maps",
   },
   notFound: {
     title: "Ovde nema puta",
