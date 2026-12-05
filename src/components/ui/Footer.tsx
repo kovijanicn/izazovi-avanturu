@@ -14,6 +14,7 @@ export function Footer({ className = "" }: { className?: string }) {
             ["/uslovi", f.terms],
             ["/privatnost", f.privacy],
             ["/povracaj", f.refund],
+            ["/merch/uslovi", f.merchTerms],
           ].map(([href, label]) => (
             <Link
               key={href}

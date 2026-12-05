@@ -1,6 +1,8 @@
 // Pravni tekstovi (šabloni). Sve u [UGLASTIM ZAGRADAMA] mora da pregleda pravnik pre objave.
 // Deo `sr` objekta (sr.legal), odvojen samo zbog dužine.
 
+import type { MerchPartnerPublic } from "@/types";
+
 export type LegalSection = { heading: string; paragraphs: string[] };
 export type LegalDoc = { title: string; description: string; intro: string; sections: LegalSection[] };
 
@@ -19,6 +21,7 @@ export const legal = {
     terms: "Uslovi korišćenja",
     privacy: "Privatnost",
     refund: "Povraćaj novca",
+    merchTerms: "Uslovi za merch",
     contact: "Kontakt",
     copyright: (year: number) => `© ${year} ${SELLER}`,
   },
@@ -104,6 +107,14 @@ export const legal = {
         ],
       },
       {
+        heading: "Merch porudžbine",
+        paragraphs: [
+          "Merch prodaje partnerska firma (podaci su na stranici proizvoda i u uslovima za merch). Kad poručiš merch, ime, telefon, adresu, email (ako ga upišeš) i stavke porudžbine prosleđujemo toj firmi da bi izradila, poslala i naplatila paket. Za merch nije potreban nalog.",
+          "Partner je samostalni rukovalac za podatke koje koristi za isporuku, račun i reklamacije; mi čuvamo porudžbinu da bi mogao da pratiš status preko linka. Podatke kartice za merch ne vidimo: plaćanje ide direktno partneru. [PRAVNA PROVERA: odnos rukovalac/obrađivač između nas i partnera, ugovor o obradi]",
+          "Merch porudžbine čuvamo [PRAVNA PROVERA: rok čuvanja, npr. 2 godine od isporuke zbog reklamacija], pa ih brišemo ili anonimizujemo.",
+        ],
+      },
+      {
         heading: "Kolačići i analitika",
         paragraphs: [
           "Koristimo samo neophodne kolačiće: za prijavu i za izbor teme (svetla ili tamna, u pregledaču). Analitika (Vercel Web Analytics) broji posete bez kolačića i bez praćenja između sajtova, pa nema ni banera za kolačiće.",
@@ -157,3 +168,76 @@ export const legal = {
     ],
   } satisfies LegalDoc,
 };
+
+/** Uslovi za merch: prodavac je partnerska firma; tekst se sastavlja iz njenih podešavanja. */
+export function merchTermsDoc(p: MerchPartnerPublic): LegalDoc {
+  const c = p.company;
+  const rsd = (cents: number) => `${new Intl.NumberFormat("sr-RS").format(Math.round(cents / 100))} RSD`;
+  const d = p.delivery;
+  const pay: Record<string, string> = {
+    cod: "pouzećem (gotovinom ili karticom kuriru, pri preuzimanju)",
+    partner_link: "karticom, preko linka za plaćanje koji ti pošalje prodavac",
+    bank_ips: "uplatom na račun prodavca ili IPS-om",
+  };
+  return {
+    title: "Uslovi kupovine merch-a",
+    description: `Ko prodaje merch, kako se plaća, isporuka, odustanak i reklamacije. Prodavac: ${c.name}.`,
+    intro: `Merch (majice, duksevi, kačketi, posteri) prodaje ${c.name}. ${SELLER} samo prikazuje proizvode i prosleđuje porudžbinu prodavcu. Ugovor o kupovini zaključuješ sa prodavcem.`,
+    sections: [
+      {
+        heading: "Prodavac",
+        paragraphs: [
+          `${c.name}, ${c.address}. PIB ${c.pib}, MB ${c.mb}. Email ${c.email}, telefon ${c.phone}.`,
+          `Prodavac izrađuje, pakuje i šalje proizvode, izdaje fiskalni račun i naplaćuje. ${SELLER} (${COMPANY}) ne naplaćuje merch i ne prima novac za njega. [PRAVNA PROVERA: ugovor između ${SELLER} i prodavca, status posrednika]`,
+        ],
+      },
+      {
+        heading: "Porudžbina",
+        paragraphs: [
+          "Poručuješ bez naloga: ime, telefon i adresa za isporuku su obavezni, email je opcion. Cene su u dinarima sa PDV-om, cena isporuke se vidi pre porudžbine. [PRAVNA PROVERA: da li je prodavac u sistemu PDV-a]",
+          "Ugovor je zaključen kad prodavac potvrdi porudžbinu (status „Potvrđena“ ili poruka prodavca). Ako proizvoda nema, prodavac te obaveštava i porudžbina se otkazuje bez troškova. [PRAVNA PROVERA: trenutak zaključenja ugovora na daljinu]",
+          "Merch se poručuje odvojeno od blueprintova putovanja; nema zajedničke korpe ni zajedničkog plaćanja.",
+        ],
+      },
+      {
+        heading: "Plaćanje",
+        paragraphs: [
+          `Načini plaćanja: ${p.paymentMethods.map((m) => pay[m]).join("; ")}. Novac ide direktno prodavcu.`,
+          "Kod proizvoda koji se izrađuju po porudžbini prodavac može tražiti plaćanje unapred.",
+        ],
+      },
+      {
+        heading: "Isporuka",
+        paragraphs: [
+          `Isporuka u Srbiji, kurirom ${d.courier}, za ${d.daysMin}–${d.daysMax} radnih dana od potvrde. Cena isporuke ${rsd(d.priceCents)}${d.freeOverCents !== null ? `, besplatna za porudžbine od ${rsd(d.freeOverCents)}` : ""}.`,
+          `Proizvodi koji se izrađuju po porudžbini traže još ${p.production.daysMin}–${p.production.daysMax} dana. Status i broj pošiljke vidiš na stranici porudžbine (link u mejlu ili posle porudžbine).`,
+        ],
+      },
+      {
+        heading: "Odustanak od ugovora",
+        paragraphs: [
+          "Imaš pravo da odustaneš od kupovine u roku od 14 dana od prijema paketa, bez navođenja razloga. Izjavu o odustanku šalješ prodavcu na email; prodavac vraća novac najkasnije 14 dana od prijema izjave. Trošak vraćanja robe snosi kupac.",
+          "Pravo na odustanak nemaš za proizvode izrađene po tvojoj posebnoj specifikaciji. [PRAVNA PROVERA: da li izrada po porudžbini iz standardnog asortimana spada u izuzetak, čl. 36 Zakona o zaštiti potrošača]",
+          "[PRAVNA PROVERA: obrazac za odustanak (prilog Zakona o zaštiti potrošača) i obaveštenja pre zaključenja ugovora na daljinu, čl. 27]",
+        ],
+      },
+      {
+        heading: "Reklamacije",
+        paragraphs: [
+          `Ako proizvod ima nedostatak, reklamaciju šalješ prodavcu na ${c.email}, sa brojem porudžbine i fotografijom. Prodavac odgovara u roku od 8 dana i rešava je najkasnije u roku od 15 dana. [PRAVNA PROVERA: rokovi za reklamaciju, čl. 56 Zakona o zaštiti potrošača]`,
+        ],
+      },
+      {
+        heading: "Uslovi prodavca",
+        paragraphs: p.termsText.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean),
+      },
+      {
+        heading: "Sporovi",
+        paragraphs: [
+          "[PRAVNA PROVERA: vansudsko rešavanje potrošačkih sporova (lista tela pri ministarstvu), nadležni sud, merodavno pravo]",
+          `Za pitanja o sajtu i pristupu porudžbini piši nama na ${EMAIL}; za proizvod, isporuku, plaćanje i povraćaj novca prodavcu.`,
+        ],
+      },
+    ],
+  };
+}
