@@ -15,6 +15,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       images: [absoluteUrl(t.coverImage)],
     })),
-    // Pravne stranice (F5) dodati ovde kad postoje: /uslovi, /privatnost, /povracaj.
+    ...["/uslovi", "/privatnost", "/povracaj"].map((p) => ({
+      url: absoluteUrl(p),
+      changeFrequency: "yearly" as const,
+      priority: 0.2,
+    })),
   ];
 }
