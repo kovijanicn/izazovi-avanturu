@@ -66,6 +66,20 @@ export function AccountView({
     }
   }, [success, state, router, purchasedSlug, checkEmail, toast]);
 
+  async function resendLink(email: string) {
+    try {
+      const res = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, next: "/account" }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      toast.show({ title: sr.account.linkSent, text: sr.account.linkSentText(email) });
+    } catch {
+      toast.show({ title: sr.checkout.error, kind: "error" });
+    }
+  }
+
   async function logout() {
     const supabase = hasSupabase ? createClient() : null;
     if (supabase) await supabase.auth.signOut();
@@ -126,9 +140,14 @@ export function AccountView({
         <div className="panel mt-6 p-6">
           <p className="text-t4 font-semibold">{sr.account.notSignedIn}</p>
           <p className="mt-1 text-t5 text-ink-2">{sr.account.notSignedInText}</p>
-          <Link href="/" className={`${btnPrimary} mt-6`}>
-            {sr.account.browse}
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/" className={btnPrimary}>
+              {sr.account.browse}
+            </Link>
+            <Link href="/login?next=/account" className={btnSecondary}>
+              {sr.account.signIn}
+            </Link>
+          </div>
         </div>
       )}
 
@@ -154,7 +173,7 @@ export function AccountView({
                     transition={{ delay: 0.05 * i, type: "spring", stiffness: 260, damping: 30 }}
                   >
                     <Link
-                      href={`/trip/${trip.slug}`}
+                      href={p.status === "paid" ? `/moja-putovanja/${trip.slug}` : `/trip/${trip.slug}`}
                       className="panel flex gap-4 p-3 transition-colors hover:bg-fill"
                     >
                       <div className="relative size-24 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
@@ -166,7 +185,11 @@ export function AccountView({
                           {p.status !== "paid" && `${sr.account.status[p.status]} · `}
                           {sr.account.purchasedOn(formatDateLong(p.createdAt))}
                         </p>
-                        {p.status === "paid" && <p className="mt-3 text-t6 text-ink-2">{sr.account.materialsSoon}</p>}
+                        {p.status === "paid" && (
+                          <span className="mt-3 inline-flex h-9 items-center rounded-full bg-fill px-4 text-t5 font-semibold light:bg-fill-2">
+                            {sr.account.open}
+                          </span>
+                        )}
                       </div>
                       <ChevronRightIcon className="size-5 shrink-0 self-center text-ink-2" />
                     </Link>
@@ -176,9 +199,18 @@ export function AccountView({
             </ul>
           )}
 
-          {me.demo && <p className="mt-6 px-1 text-t5 text-ink-2">{sr.demo.accountNote}</p>}
+          <p className="mt-6 px-1 text-t5 text-ink-2">{sr.account.otherDevice}</p>
+          {me.demo && <p className="mt-2 px-1 text-t6 text-ink-2">{sr.demo.accountNote}</p>}
 
-          <div className="panel mt-4 px-6">
+          <div className="panel mt-4 divide-y divide-hairline px-6">
+            <button
+              type="button"
+              onClick={() => void resendLink(me.user!.email)}
+              className="flex h-14 w-full items-center justify-between text-t4 transition-opacity hover:opacity-70"
+            >
+              {sr.account.sendLinkAgain}
+              <ChevronRightIcon className="size-5 text-ink-2" />
+            </button>
             <button
               type="button"
               onClick={logout}

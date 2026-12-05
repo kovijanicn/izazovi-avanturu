@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { LoginForm } from "./LoginForm";
 
-/** Samostalna prijava (/login): cilj greške iz auth callback-a. */
-export function LoginScreen({ next }: { next: string }) {
+/** Samostalna prijava (/login): magic link na mejl, Google. */
+export function LoginScreen({ next, error }: { next: string; error: string | null }) {
   const router = useRouter();
-  return <LoginForm next={next} onSignedIn={() => router.replace(next)} />;
+  return <LoginForm next={next} initialError={error} onSignedIn={() => router.replace(next)} />;
 }
