@@ -29,7 +29,7 @@ Odluke iz istraživanja (`docs/research/inspiracija.pdf`, `docs/design/stilovi.p
 - [ ] F3. **Platforma materijala** `/moja-putovanja/[slug]` (zaštićeno): kartice dan po dan u stories stilu (prevlačenje, trake napretka), mapa rute (SVG/Leaflet bez ključa ili statična + „Otvori u Google Maps"), video lekcije sa poglavljima, tabela budžeta, spisak za pakovanje sa štikliranjem (localStorage), PDF dugme. Prazna/učitavanje/greška stanja.
 - [ ] F4. **Nalog** `/account` → lista kupljenih sa dugmetom „Otvori" ka F3; prijava preko magic linka (`/login`).
 - [x] F5. **Pravne stranice:** `/uslovi`, `/privatnost`, `/povracaj` (šabloni na srpskom sa jasno označenim mestima za pravnu proveru), futer sa linkovima i kontaktom.
-- [ ] F6. **Stanja:** `error.tsx`, `global-error.tsx`, `loading.tsx` (skeleton istog oblika), 404 u stilu B, toast sistem.
+- [x] F6. **Stanja:** `error.tsx`, `global-error.tsx`, `loading.tsx` (skeleton istog oblika), 404 u stilu B, toast sistem.
 - [ ] F7. **Deljenje:** OG slike preko `next/og` za početnu i svako putovanje (stil B), favicon/PWA ikone/splash usklađeni.
 - [ ] F8. **Admin UI** `/admin` (samo `ADMIN_EMAILS`): lista putovanja, forma za izmenu, materijali po danima, pregled. Jednostavno, isti dizajn sistem.
 - [ ] F9. **Analitika bez kolačića:** `@vercel/analytics` + događaji (otvoren trip, klik „Kupi", uplata). Bez cookie banera.

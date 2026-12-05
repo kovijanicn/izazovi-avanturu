@@ -222,9 +222,23 @@ export const sr = {
     openInMaps: "Otvori u Google Maps",
   },
   notFound: {
-    title: "Ovde nema puta",
-    text: "Stranica koju tražiš ne postoji ili je putovanje skinuto.",
-    cta: "Nazad na putovanja",
+    title: "Ova staza ne postoji.",
+    text: "Link je možda star, ili je putovanje skinuto.",
+    cta: "Na početnu",
+  },
+  error: {
+    title: "Nešto je puklo.",
+    text: "Greška je kod nas, ne kod tebe. Ako si plaćao, uplata je sačuvana.",
+    retry: "Pokušaj ponovo",
+    home: "Na početnu",
+    code: (digest: string) => `Šifra greške: ${digest}`,
+  },
+  loading: {
+    page: "Učitavanje…",
+  },
+  toast: {
+    region: "Obaveštenja",
+    dismiss: "Zatvori obaveštenje",
   },
 } as const;
 

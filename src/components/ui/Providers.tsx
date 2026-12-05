@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
+import { ToastProvider } from "./Toast";
 import { THEME_KEY, applyTheme, readTheme, storedTheme, syncThemeColor, systemTheme } from "./theme";
 
 /** Dok korisnik ne izabere temu, sajt uživo prati podešavanje uređaja. */
@@ -28,5 +29,9 @@ function useThemeSync() {
 /** Globalna podešavanja: animacije poštuju prefers-reduced-motion; tema prati uređaj. */
 export function Providers({ children }: { children: React.ReactNode }) {
   useThemeSync();
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>{children}</ToastProvider>
+    </MotionConfig>
+  );
 }

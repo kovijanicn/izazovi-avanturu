@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { MeResponse } from "@/types";
 import { sr } from "@/i18n/sr";
 import { hasSupabase } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
-import { CheckIcon, ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/Toast";
+import { ListSkeleton } from "@/components/ui/Skeletons";
 import { btnPrimary, btnSecondary } from "@/components/ui/button";
 import { track } from "@/components/analytics/track";
 import { formatDateLong } from "@/components/ui/format";
@@ -34,7 +36,7 @@ export function AccountView({
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
-  const [toast, setToast] = useState(success);
+  const toast = useToast();
 
   const load = useCallback(async () => {
     setState({ status: "loading" });
@@ -52,14 +54,17 @@ export function AccountView({
   }, [load]);
 
   // Ukloni ?success=1 iz URL-a (da se toast ne ponavlja pri osvežavanju) i sakrij posle 6s.
+  // Ukloni ?success=1 iz URL-a (da se poruka ne ponavlja pri osvežavanju); prijavljenom pokaži toast.
+  const handledSuccess = useRef(false);
   useEffect(() => {
-    if (!success) return;
+    if (!success || handledSuccess.current || state.status !== "ready") return;
+    handledSuccess.current = true;
     track("purchase_success", { trip: purchasedSlug, guest: checkEmail });
-    // Gost koji nije prijavljen ostaje na poruci „Proveri mejl" (URL se čisti, poruka ostaje u stanju).
-    router.replace("/account", { scroll: false });
-    const t = window.setTimeout(() => setToast(false), 6000);
-    return () => window.clearTimeout(t);
-  }, [success, router, purchasedSlug, checkEmail]);
+    if (state.me.user) {
+      toast.show({ title: sr.account.successTitle, text: sr.account.successText });
+      router.replace("/account", { scroll: false });
+    }
+  }, [success, state, router, purchasedSlug, checkEmail, toast]);
 
   async function logout() {
     const supabase = hasSupabase ? createClient() : null;
@@ -75,34 +80,6 @@ export function AccountView({
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pt-4 md:pt-12">
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            role="status"
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ type: "spring", stiffness: 260, damping: 30 }}
-            className="glass-solid fixed inset-x-4 top-[calc(var(--safe-top)+8px)] z-50 mx-auto flex max-w-[440px] items-center gap-4 rounded-[var(--radius-panel)] py-3 pr-2 pl-4"
-          >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
-              <CheckIcon className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-t5 font-semibold">{sr.account.successTitle}</p>
-              <p className="text-t6 text-ink-2">{sr.account.successText}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(false)}
-              aria-label={sr.account.dismiss}
-              className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
-            >
-              <CloseIcon className="size-5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <h1 className="px-1 text-t2 font-semibold md:text-d2">{sr.account.myTrips}</h1>
       {me?.user && (
@@ -118,19 +95,7 @@ export function AccountView({
         </p>
       )}
 
-      {state.status === "loading" && (
-        <ul className="mt-6 space-y-3" role="status" aria-label={sr.account.loading}>
-          {[0, 1].map((i) => (
-            <li key={i} className="panel flex gap-4 p-3">
-              <div className="size-24 shrink-0 rounded-[var(--radius-inner)] bg-fill" />
-              <div className="flex-1 pt-3">
-                <div className="h-4 w-3/5 rounded-full bg-fill" />
-                <div className="mt-3 h-3 w-2/5 rounded-full bg-fill" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {state.status === "loading" && <ListSkeleton />}
 
       {state.status === "error" && (
         <div className="panel mt-6 p-6">
