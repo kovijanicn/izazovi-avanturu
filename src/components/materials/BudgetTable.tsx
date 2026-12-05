@@ -1,11 +1,11 @@
-import type { BudgetCategory, TripMaterials } from "@/types";
+import type { BudgetCategory, TripMaterialsOverview } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatPrice } from "@/lib/pricing";
 
 const ORDER: BudgetCategory[] = ["transport", "accommodation", "food", "tickets", "activities", "gear", "other"];
 
 /** Budžet po osobi: grupe po kategoriji sa međuzbirom, ukupno na dnu. Tabela, ne kartice. */
-export function BudgetTable({ materials }: { materials: TripMaterials }) {
+export function BudgetTable({ materials }: { materials: TripMaterialsOverview }) {
   const groups = ORDER.map((cat) => ({
     cat,
     items: materials.budget.filter((b) => b.category === cat),

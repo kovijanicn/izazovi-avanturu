@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { getMaterialsForUser } from "@/lib/db/materials";
+import { buildOverview, loadMaterialsForUser } from "@/lib/db/materials";
+import { guardMaterials } from "@/lib/protection/guard";
 import { getTripBySlug } from "@/lib/db/trips";
 import { sr } from "@/i18n/sr";
 import { TopBar } from "@/components/ui/TopBar";
@@ -20,14 +22,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: trip?.title ?? sr.account.myTrips, robots: { index: false, follow: false } };
 }
 
-/** Zaštićena platforma materijala: bez prijave → /login, bez kupovine → 403 ekran sa ponudom. */
+/**
+ * Zaštićena platforma materijala: bez prijave → /login, bez kupovine → 403 ekran sa ponudom,
+ * zaključan nalog → ekran za otključavanje. Sa servera stiže samo pregled (bez teksta dana).
+ */
 export default async function MaterialsPage({ params }: Params) {
   const { slug } = await params;
   const path = `/moja-putovanja/${slug}`;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(path)}`);
 
-  const [result, trip] = await Promise.all([getMaterialsForUser(slug, user.id), getTripBySlug(slug)]);
+  const [result, trip] = await Promise.all([loadMaterialsForUser(slug, user.id), getTripBySlug(slug)]);
   if (result.status === "not_found" || !trip) notFound();
 
   if (result.status === "forbidden") {
@@ -56,10 +61,12 @@ export default async function MaterialsPage({ params }: Params) {
     );
   }
 
-  return (
-    <MaterialsView
-      materials={result.materials}
-      trip={{ slug: trip.slug, title: trip.title, region: trip.region, country: trip.country, coverImage: trip.coverImage, gallery: trip.gallery }}
-    />
-  );
+  const viewTrip = { slug: trip.slug, title: trip.title, region: trip.region, country: trip.country, coverImage: trip.coverImage, gallery: trip.gallery };
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const origin = host ? `${h.get("x-forwarded-proto") ?? "http"}://${host}` : undefined;
+  const guard = await guardMaterials({ user, headers: h, kind: "page", tripId: result.head.id, origin });
+  if (!guard.ok && "locked" in guard) return <MaterialsView materials={null} trip={viewTrip} initialLock={guard.locked} />;
+
+  return <MaterialsView materials={await buildOverview(result, user)} trip={viewTrip} />;
 }

@@ -45,7 +45,8 @@ export const legal = {
         heading: "Pristup",
         paragraphs: [
           "Posle uplate na email koji si upisao stiže link za pristup, bez lozinke. Pristup je lični i traje dok sajt radi. [PRAVNA PROVERA: rok trajanja pristupa]",
-          "Ne smeš da deliš, preprodaješ ni javno objavljuješ materijale. Za lično putovanje sa porodicom i prijateljima ih slobodno koristi.",
+          "Blueprint je licenca za jednu osobu ili jedno društvo koje zajedno ide na isti put. Deljenje naloga, materijala, PDF-a ili snimaka sa drugima, preprodaja i javno objavljivanje su zabranjeni.",
+          "Nalog može biti prijavljen na najviše 3 uređaja. Materijali nose vodeni žig sa tvojim emailom i nevidljivi otisak kupca. Kad sistem primeti neuobičajeno mnogo zahteva ili korišćenje sa mnogo mesta odjednom, pristup se privremeno zaključava, a otključavaš ga linkom na mejl.",
         ],
       },
       {
@@ -126,13 +127,20 @@ export const legal = {
   refund: {
     title: "Povraćaj novca",
     description: `Garancija povraćaja novca u roku od ${REFUND_DAYS} dana.`,
-    intro: `Ako ti blueprint ne pomogne, vraćamo novac. Bez formulara i bez objašnjavanja.`,
+    intro: `Ako ti blueprint ne pomogne, vraćamo novac. Bez formulara i bez objašnjavanja, dok nisi preuzeo PDF i otvorio više od 2 dana materijala.`,
     sections: [
       {
         heading: "Rok",
         paragraphs: [
           `${REFUND_DAYS} dana od kupovine. [ODLUKA ART DIREKTORA: 14 ili 30 dana]`,
           "[PRAVNA PROVERA: odnos garancije prema zakonskom pravu na odustanak kod digitalnog sadržaja, čl. 27–28 Zakona o zaštiti potrošača]",
+        ],
+      },
+      {
+        heading: "Kada važi",
+        paragraphs: [
+          "Povraćaj važi dok nisi preuzeo PDF i dok nisi otvorio više od 2 dana materijala. Sistem to beleži automatski. Tako garancija ostaje za one kojima blueprint ne odgovara, a ne za preuzimanje celog sadržaja pa povraćaj.",
+          "[PRAVNA PROVERA: saglasnost kupca na početak isporuke digitalnog sadržaja pre isteka roka za odustanak, čl. 37 Zakona o zaštiti potrošača]",
         ],
       },
       {

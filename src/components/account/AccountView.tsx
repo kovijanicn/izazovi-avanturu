@@ -15,6 +15,7 @@ import { ListSkeleton } from "@/components/ui/Skeletons";
 import { btnPrimary, btnSecondary } from "@/components/ui/button";
 import { track } from "@/components/analytics/track";
 import { formatDateLong } from "@/components/ui/format";
+import { DevicesSection } from "./DevicesSection";
 
 export type AccountTrip = { id: string; slug: string; title: string; region: string; coverImage: string };
 
@@ -27,12 +28,16 @@ export function AccountView({
   checkEmail,
   purchasedSlug,
   error,
+  unlocked = false,
+  unlockError = false,
 }: {
   trips: AccountTrip[];
   success: boolean;
   checkEmail: boolean;
   purchasedSlug: string | null;
   error: boolean;
+  unlocked?: boolean;
+  unlockError?: boolean;
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -65,6 +70,15 @@ export function AccountView({
       router.replace("/account", { scroll: false });
     }
   }, [success, state, router, purchasedSlug, checkEmail, toast]);
+
+  // Posle linka za otključavanje iz mejla.
+  const handledUnlock = useRef(false);
+  useEffect(() => {
+    if (!unlocked || handledUnlock.current) return;
+    handledUnlock.current = true;
+    toast.show({ title: sr.account.unlocked, text: sr.account.unlockedText });
+    router.replace("/account", { scroll: false });
+  }, [unlocked, router, toast]);
 
   async function resendLink(email: string) {
     try {
@@ -106,6 +120,11 @@ export function AccountView({
       {error && (
         <p role="alert" className="mt-4 px-1 text-t5 text-danger">
           {sr.checkout.error}
+        </p>
+      )}
+      {unlockError && (
+        <p role="alert" className="mt-4 px-1 text-t5 text-danger">
+          {sr.account.unlockError}
         </p>
       )}
 
@@ -220,6 +239,8 @@ export function AccountView({
               <ChevronRightIcon className="size-5 text-ink-2" />
             </button>
           </div>
+
+          <DevicesSection onSignedOutAll={() => router.push("/login?next=/account")} />
         </>
       )}
     </div>

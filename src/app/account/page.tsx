@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: sr.account.title, robots: { index: fa
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ success?: string; error?: string; check_email?: string; trip?: string }>;
+  searchParams: Promise<{ success?: string; error?: string; check_email?: string; trip?: string; unlocked?: string; unlock_error?: string }>;
 }) {
-  const { success, error, check_email: checkEmail, trip } = await searchParams;
+  const { success, error, check_email: checkEmail, trip, unlocked, unlock_error: unlockError } = await searchParams;
   const trips: AccountTrip[] = (await getPublishedTrips()).map((t) => ({
     id: t.id,
     slug: t.slug,
@@ -32,6 +32,8 @@ export default async function AccountPage({
         checkEmail={checkEmail === "1"}
         purchasedSlug={trip ?? null}
         error={Boolean(error)}
+        unlocked={unlocked === "1"}
+        unlockError={unlockError === "1"}
       />
       <Footer className="mt-auto pt-20" />
     </main>

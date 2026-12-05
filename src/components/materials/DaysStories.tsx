@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
-import type { TripMaterials } from "@/types";
+import type { LockedError, TripDayContent, TripMaterialsOverview } from "@/types";
 import { sr } from "@/i18n/sr";
 import { ChevronLeftIcon, ChevronRightIcon, VideoIcon } from "@/components/ui/icons";
 import { formatMinutes } from "@/components/ui/format";
+import { btnSecondary } from "@/components/ui/button";
 import { DayCard } from "./DayCard";
-import type { MaterialsTrip } from "./MaterialsView";
+import { Watermark } from "./Watermark";
+import { materialsFetch } from "./api";
 
 const SPRING = { type: "spring" as const, stiffness: 260, damping: 30 };
 const roundBtn =
@@ -17,15 +19,18 @@ const roundBtn =
 /**
  * Dani u stories stilu: trake napretka (svaka je dugme), kartica dana sa dubinom,
  * prevlačenje levo/desno (prag 20% ili > 500 px/s), strelice i tastatura ←/→. Pamti poslednji dan.
+ * Tekst dana se učitava tek kad se dan otvori (`/api/materials/[slug]/day/[n]`), bez unapred učitavanja.
  */
+type DayState = { status: "loading" } | { status: "error" } | { status: "ready"; content: TripDayContent };
+
 export function DaysStories({
   materials,
-  trip,
   onOpenVideo,
+  onLocked,
 }: {
-  materials: TripMaterials;
-  trip: MaterialsTrip;
+  materials: TripMaterialsOverview;
   onOpenVideo: (id: string) => void;
+  onLocked: (lock: LockedError) => void;
 }) {
   const days = materials.days;
   const total = days.length;
@@ -33,6 +38,8 @@ export function DaysStories({
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const reduce = useReducedMotion();
+  const [loaded, setLoaded] = useState<Record<number, DayState>>({});
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     try {
@@ -75,10 +82,35 @@ export function DaysStories({
   };
 
   const day = days[index];
-  const places = materials.places.filter((p) => p.dayNumber === day.dayNumber);
-  const videos = materials.videos.filter((v) => v.dayNumber === day.dayNumber);
-  const photo = trip.gallery.length ? trip.gallery[index % trip.gallery.length] : trip.coverImage;
+  const dayNumber = day.dayNumber;
+  const state: DayState = loaded[dayNumber] ?? { status: "loading" };
   const behind = Math.min(2, total - 1 - index);
+
+  // Učitaj otvoren dan (jednom; posle greške samo na „Pokušaj ponovo").
+  useEffect(() => {
+    if (loaded[dayNumber] && loaded[dayNumber].status !== "loading") return;
+    let alive = true;
+    setLoaded((prev) => ({ ...prev, [dayNumber]: { status: "loading" } }));
+    void materialsFetch<TripDayContent>(`/api/materials/${encodeURIComponent(materials.slug)}/day/${dayNumber}`).then((r) => {
+      if (!alive) return;
+      if (r.ok) setLoaded((prev) => ({ ...prev, [dayNumber]: { status: "ready", content: r.data } }));
+      else if ("locked" in r) onLocked(r.locked);
+      else setLoaded((prev) => ({ ...prev, [dayNumber]: { status: "error" } }));
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` namerno nije zavisnost (keš)
+  }, [dayNumber, materials.slug, attempt, onLocked]);
+
+  const retry = () => {
+    setLoaded((prev) => {
+      const next = { ...prev };
+      delete next[dayNumber];
+      return next;
+    });
+    setAttempt((a) => a + 1);
+  };
 
   return (
     <section aria-roledescription="carousel" aria-label={sr.materials.daysLabel}>
@@ -140,28 +172,63 @@ export function DaysStories({
             onDragEnd={onDragEnd}
             className="panel relative touch-pan-y overflow-hidden"
           >
-            <div className="relative h-40 md:h-56">
-              <Image src={photo} alt="" fill sizes="(max-width: 767px) 100vw, 720px" className="object-cover" draggable={false} />
+            <div className="relative h-40 bg-fill md:h-56">
+              {state.status === "ready" && state.content.photoUrl && (
+                <Image
+                  src={state.content.photoUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(max-width: 767px) 100vw, 720px"
+                  className="object-cover"
+                  draggable={false}
+                />
+              )}
               <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,var(--elevated)_100%)]" />
             </div>
             <div className="relative -mt-6 px-6 pb-6 md:px-8 md:pb-8">
-              <DayCard day={day} places={places} totalDays={total} headingLevel="h2" />
-              {videos.length > 0 && (
-                <ul className="mt-6 space-y-2">
-                  {videos.map((v) => (
-                    <li key={v.id}>
-                      <button
-                        type="button"
-                        onClick={() => onOpenVideo(v.id)}
-                        className="flex min-h-12 w-full items-center gap-3 rounded-[var(--radius-inner)] bg-fill px-4 py-3 text-left transition-colors hover:bg-fill-2"
-                      >
-                        <VideoIcon className="size-6 shrink-0" />
-                        <span className="min-w-0 flex-1 text-t5 font-semibold">{v.title}</span>
-                        <span className="shrink-0 text-t6 text-ink-2 tabular-nums">{formatMinutes(v.durationSec)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+              {state.status === "ready" ? (
+                <>
+                  <DayCard day={state.content.day} places={state.content.places} totalDays={total} headingLevel="h2" />
+                  {state.content.videos.length > 0 && (
+                    <ul className="mt-6 space-y-2">
+                      {state.content.videos.map((v) => (
+                        <li key={v.id}>
+                          <button
+                            type="button"
+                            onClick={() => onOpenVideo(v.id)}
+                            className="flex min-h-12 w-full items-center gap-3 rounded-[var(--radius-inner)] bg-fill px-4 py-3 text-left transition-colors hover:bg-fill-2"
+                          >
+                            <VideoIcon className="size-6 shrink-0" />
+                            <span className="min-w-0 flex-1 text-t5 font-semibold">{v.title}</span>
+                            <span className="shrink-0 text-t6 text-ink-2 tabular-nums">{formatMinutes(v.durationSec)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Watermark text={state.content.watermark} className="mt-6 border-t border-hairline pt-4" />
+                </>
+              ) : state.status === "error" ? (
+                <div role="alert">
+                  <p className="text-t5 text-ink-2 tabular-nums">{sr.trip.dayOf(dayNumber, total)}</p>
+                  <h2 className="mt-1 text-t3 font-semibold md:text-d3">{day.title}</h2>
+                  <p className="mt-4 text-t4 text-ink-2">{sr.materials.dayError}</p>
+                  <button type="button" onClick={retry} className={`${btnSecondary} mt-4`}>
+                    {sr.materials.dayRetry}
+                  </button>
+                </div>
+              ) : (
+                <div role="status" aria-label={sr.materials.dayLoading(dayNumber)}>
+                  <p className="text-t5 text-ink-2 tabular-nums">{sr.trip.dayOf(dayNumber, total)}</p>
+                  <h2 className="mt-1 text-t3 font-semibold md:text-d3">{day.title}</h2>
+                  <div className="mt-4 h-16 rounded-[var(--radius-inner)] bg-fill" />
+                  <div className="mt-4 space-y-3">
+                    <div className="h-4 w-full rounded-full bg-fill" />
+                    <div className="h-4 w-11/12 rounded-full bg-fill" />
+                    <div className="h-4 w-4/5 rounded-full bg-fill" />
+                  </div>
+                </div>
               )}
             </div>
           </motion.article>

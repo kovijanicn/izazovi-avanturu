@@ -64,6 +64,10 @@ function List({ writable }: { writable: boolean }) {
           ))}
         </ul>
       )}
+      <Link href="/admin/zastita" className="panel mt-6 flex h-14 items-center justify-between px-6 text-t4 transition-colors hover:bg-fill">
+        {sr.admin.protection.nav}
+        <ChevronRightIcon className="size-5 text-ink-2" />
+      </Link>
     </>
   );
 }

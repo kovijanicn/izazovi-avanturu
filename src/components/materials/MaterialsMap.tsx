@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { TripMaterials } from "@/types";
+import type { TripMaterialsOverview } from "@/types";
 import { sr } from "@/i18n/sr";
 import { ExternalIcon, MapPinIcon } from "@/components/ui/icons";
 import { btnSecondary } from "@/components/ui/button";
@@ -12,7 +12,7 @@ const W = 640;
 const H = 480;
 
 /** Mapa rute: SVG bez ključeva, filter po danu, tačke se biraju na mapi ili u listi; svaka vodi u Google Maps. */
-export function MaterialsMap({ materials }: { materials: TripMaterials }) {
+export function MaterialsMap({ materials }: { materials: TripMaterialsOverview }) {
   const [day, setDay] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
 

@@ -2,82 +2,108 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import type { TripMaterials, TripVideo } from "@/types";
+import type { LockedError, TripMaterialsOverview, VideoEmbed } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatMinutes, formatTimecode } from "@/components/ui/format";
 import { PlayIcon, VideoIcon } from "@/components/ui/icons";
 import { SectionLabel } from "./DayCard";
+import { VideoWatermark } from "./Watermark";
+import { materialsFetch } from "./api";
 
-function embedUrl(v: TripVideo, start: number): string {
-  const s = Math.max(0, Math.floor(start));
-  if (v.provider === "vimeo") return `https://player.vimeo.com/video/${encodeURIComponent(v.videoId)}?autoplay=1#t=${s}s`;
-  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.videoId)}?autoplay=1&rel=0&modestbranding=1&start=${s}`;
-}
+type Player = { status: "idle" } | { status: "loading" } | { status: "error" } | { status: "ready"; embed: VideoEmbed };
 
 /**
- * Video lekcije: plejer se učitava tek na klik (lazy), poglavlja skaču na vreme.
+ * Video lekcije: plejer se učitava tek na klik. Link za plejer stiže sa servera (Bunny potpisan i
+ * kratkog veka, Vimeo privatni, YouTube samo za besplatno), a preko njega luta vodeni žig kupca.
  * Primer sadržaja (izmišljeni id-jevi) prikazuje poster sa napomenom umesto plejera.
  */
 export function VideoLessons({
   materials,
   poster,
   initialId,
+  onLocked,
 }: {
-  materials: TripMaterials;
+  materials: TripMaterialsOverview;
   poster: string;
   initialId: string | null;
+  onLocked: (lock: LockedError) => void;
 }) {
   const videos = materials.videos;
   const [current, setCurrent] = useState(() => Math.max(0, videos.findIndex((v) => v.id === initialId)));
-  const [start, setStart] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [player, setPlayer] = useState<Player>({ status: "idle" });
   const [chapter, setChapter] = useState(0);
 
   const v = videos[current];
   const placeholder = materials.isExample;
 
+  async function play(start = 0) {
+    if (placeholder) return;
+    setPlayer({ status: "loading" });
+    const r = await materialsFetch<VideoEmbed>(
+      `/api/materials/${encodeURIComponent(materials.slug)}/video/${encodeURIComponent(v.id)}?start=${Math.floor(start)}`,
+    );
+    if (r.ok) setPlayer({ status: "ready", embed: r.data });
+    else if ("locked" in r) onLocked(r.locked);
+    else setPlayer({ status: "error" });
+  }
+
   function pick(i: number) {
     setCurrent(i);
-    setStart(0);
     setChapter(0);
-    setPlaying(false);
+    setPlayer({ status: "idle" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function jump(i: number) {
     setChapter(i);
-    setStart(v.chapters[i].startSec);
-    if (!placeholder) setPlaying(true);
+    void play(v.chapters[i].startSec);
   }
 
   return (
     <div>
       <div className="relative aspect-video overflow-hidden rounded-[var(--radius-panel)] bg-fill">
-        {playing && !placeholder ? (
-          <iframe
-            key={`${v.id}-${start}`}
-            className="absolute inset-0 size-full"
-            src={embedUrl(v, start)}
-            title={sr.materials.videoIframe(v.title)}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
+        {player.status === "ready" && !placeholder ? (
+          <>
+            <iframe
+              key={player.embed.embedUrl}
+              className="absolute inset-0 size-full"
+              src={player.embed.embedUrl}
+              title={sr.materials.videoIframe(v.title)}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+            <VideoWatermark text={player.embed.watermark} />
+          </>
         ) : (
           <>
             <Image src={poster} alt="" fill sizes="(max-width: 767px) 100vw, 720px" className="object-cover" />
             <div className="absolute inset-0 bg-photo-shade/50" />
             {placeholder ? (
-              <p className="absolute inset-x-6 bottom-6 text-center text-t5 text-on-photo">{sr.materials.videoPlaceholder}</p>
+              <>
+                <VideoWatermark text={materials.watermark} />
+                <p className="absolute inset-x-6 bottom-6 text-center text-t5 text-on-photo">{sr.materials.videoPlaceholder}</p>
+              </>
             ) : (
               <button
                 type="button"
-                onClick={() => setPlaying(true)}
+                onClick={() => void play(v.chapters[chapter]?.startSec ?? 0)}
+                disabled={player.status === "loading"}
                 aria-label={sr.materials.play(v.title)}
                 className="group absolute inset-0 grid place-items-center"
               >
                 <span className="glass grid size-16 place-items-center rounded-full text-ink transition-transform group-hover:scale-105">
                   <PlayIcon className="ml-1 size-7" />
                 </span>
+                {player.status === "loading" && (
+                  <span role="status" className="absolute inset-x-6 bottom-6 text-center text-t5 text-on-photo">
+                    {sr.materials.videoLoading}
+                  </span>
+                )}
+                {player.status === "error" && (
+                  <span role="alert" className="absolute inset-x-6 bottom-6 text-center text-t5 text-on-photo">
+                    {sr.materials.videoError}
+                  </span>
+                )}
               </button>
             )}
           </>

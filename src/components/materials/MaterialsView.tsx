@@ -2,18 +2,21 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import type { TripMaterials } from "@/types";
+import type { LockedError, TripMaterialsOverview } from "@/types";
 import { sr } from "@/i18n/sr";
 import { BlurredBackdrop } from "@/components/carousel/BlurredBackdrop";
 import { glassCircle } from "@/components/ui/TopBar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { ChevronLeftIcon, DownloadIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import { btnPrimary } from "@/components/ui/button";
 import { DaysStories } from "./DaysStories";
 import { MaterialsMap } from "./MaterialsMap";
 import { VideoLessons } from "./VideoLessons";
 import { BudgetTable } from "./BudgetTable";
 import { PackingList } from "./PackingList";
+import { LockScreen } from "./LockScreen";
+import { PdfDownload } from "./PdfDownload";
+import { Watermark } from "./Watermark";
 
 export type MaterialsTrip = {
   slug: string;
@@ -32,10 +35,23 @@ export function EmptySection() {
   return <p className="panel p-6 text-t5 text-ink-2">{sr.materials.emptySection}</p>;
 }
 
-/** Platforma materijala: zaglavlje, segmentirani izbor delova, sadržaj. Stanje taba je u URL hash-u (#map…). */
-export function MaterialsView({ materials, trip }: { materials: TripMaterials; trip: MaterialsTrip }) {
+/**
+ * Platforma materijala: zaglavlje, segmentirani izbor delova, sadržaj. Stanje taba je u URL hash-u (#map…).
+ * Tekst dana stiže dan po dan; 423 sa bilo kog poziva prebacuje na ekran za otključavanje.
+ */
+export function MaterialsView({
+  materials,
+  trip,
+  initialLock = null,
+}: {
+  materials: TripMaterialsOverview | null;
+  trip: MaterialsTrip;
+  initialLock?: LockedError | null;
+}) {
   const [tab, setTab] = useState<Tab>("days");
   const [videoId, setVideoId] = useState<string | null>(null);
+  const [lock, setLock] = useState<LockedError | null>(initialLock);
+  const onLocked = useCallback((l: LockedError) => setLock(l), []);
 
   useEffect(() => {
     const fromHash = () => {
@@ -63,7 +79,24 @@ export function MaterialsView({ materials, trip }: { materials: TripMaterials; t
 
   const m = materials;
   const isEmpty =
-    m.days.length === 0 && m.places.length === 0 && m.videos.length === 0 && m.budget.length === 0 && m.packing.length === 0;
+    !m || (m.days.length === 0 && m.places.length === 0 && m.videos.length === 0 && m.budget.length === 0 && m.packing.length === 0);
+
+  if (lock || !m) {
+    return (
+      <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+48px)]">
+        <header className="px-4 pt-[calc(var(--safe-top)+8px)] pb-2">
+          <div className="mx-auto flex max-w-[720px] items-center justify-between gap-2">
+            <Link href="/account" aria-label={sr.materials.back} className={glassCircle}>
+              <ChevronLeftIcon className="size-5" />
+            </Link>
+            <p className="min-w-0 truncate text-t5 font-semibold">{trip.title}</p>
+            <ThemeToggle className={glassCircle} />
+          </div>
+        </header>
+        {lock && <LockScreen lock={lock} />}
+      </main>
+    );
+  }
 
   return (
     <main className="relative isolate min-h-dvh pb-[calc(var(--safe-bottom)+48px)]">
@@ -79,13 +112,7 @@ export function MaterialsView({ materials, trip }: { materials: TripMaterials; t
             {m.isExample && <p className="text-t6 text-ink-2">{sr.materials.example}</p>}
           </div>
           <div className="flex items-center gap-2">
-            {m.pdfUrl ? (
-              <a href={m.pdfUrl} aria-label={sr.materials.pdf} className={glassCircle} download>
-                <DownloadIcon className="size-5" />
-              </a>
-            ) : (
-              <ThemeToggle className={glassCircle} />
-            )}
+            <ThemeToggle className={glassCircle} />
           </div>
         </div>
 
@@ -127,25 +154,22 @@ export function MaterialsView({ materials, trip }: { materials: TripMaterials; t
         ) : (
           <>
             {tab === "days" &&
-              (m.days.length ? <DaysStories materials={m} trip={trip} onOpenVideo={openVideo} /> : <EmptySection />)}
+              (m.days.length ? <DaysStories materials={m} onOpenVideo={openVideo} onLocked={onLocked} /> : <EmptySection />)}
             {tab === "map" && (m.places.length ? <MaterialsMap materials={m} /> : <EmptySection />)}
             {tab === "videos" &&
               (m.videos.length ? (
-                <VideoLessons materials={m} poster={trip.gallery[0] ?? trip.coverImage} initialId={videoId} />
+                <VideoLessons materials={m} poster={trip.gallery[0] ?? trip.coverImage} initialId={videoId} onLocked={onLocked} />
               ) : (
                 <EmptySection />
               ))}
             {tab === "budget" && (m.budget.length ? <BudgetTable materials={m} /> : <EmptySection />)}
             {tab === "packing" && (m.packing.length ? <PackingList materials={m} /> : <EmptySection />)}
+            {/* Kartice dana i video imaju svoj žig; ostali delovi ga imaju ispod sadržaja. */}
+            {(tab === "map" || tab === "budget" || tab === "packing") && <Watermark text={m.watermark} className="mt-6 px-1" />}
           </>
         )}
 
-        {m.pdfUrl && (
-          <a href={m.pdfUrl} download className="mt-8 flex h-12 items-center justify-center gap-2 text-t5 text-ink-2 hover:text-ink">
-            <DownloadIcon className="size-5" />
-            {sr.materials.pdf}
-          </a>
-        )}
+        {!isEmpty && <PdfDownload slug={m.slug} pdf={m.pdf} onLocked={onLocked} />}
       </div>
     </main>
   );

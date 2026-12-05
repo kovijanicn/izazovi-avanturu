@@ -75,3 +75,10 @@ export function plural(n: number, forms: readonly [string, string, string]): str
 export function countLabel(n: number, forms: readonly [string, string, string]): string {
   return `${n}${NBSP}${plural(n, forms)}`;
 }
+
+/** „5. decembra u 14:30" (Beograd). */
+export function formatDateTime(value: string | Date): string {
+  const d = toDate(value);
+  const time = new Intl.DateTimeFormat("sr-RS", { timeZone: "Europe/Belgrade", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  return `${formatDateLong(d, false)} u${NBSP}${time}`;
+}

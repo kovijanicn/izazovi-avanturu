@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { PackingCategory, TripMaterials } from "@/types";
+import type { PackingCategory, TripMaterialsOverview } from "@/types";
 import { sr } from "@/i18n/sr";
 import { CheckIcon } from "@/components/ui/icons";
 import { btnSecondary } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { btnSecondary } from "@/components/ui/button";
 const ORDER: PackingCategory[] = ["documents", "clothes", "gear", "tech", "health", "other"];
 
 /** Spisak za pakovanje: štikliranje se čuva u localStorage (po putovanju), na ovom uređaju. */
-export function PackingList({ materials }: { materials: TripMaterials }) {
+export function PackingList({ materials }: { materials: TripMaterialsOverview }) {
   const key = `ia_packing_${materials.slug}`;
   const [done, setDone] = useState<Set<string>>(new Set());
 
