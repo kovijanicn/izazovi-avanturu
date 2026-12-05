@@ -180,6 +180,13 @@ export function CheckoutForm() {
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
       <div className="space-y-6">
+        {/* Telefon: ukupno odmah vidljivo (rezime je na dnu forme). */}
+        <Link href="/merch/korpa" className="panel flex h-16 items-center justify-between gap-4 px-6 lg:hidden">
+          <span className="text-t5 text-ink-2">
+            {merch.cart.title} · {quote.lines.reduce((n, l) => n + l.quantity, 0)} kom.
+          </span>
+          <span className="text-t4 font-semibold tabular-nums">{rsd(quote.totalCents)}</span>
+        </Link>
         <section className="panel p-6 md:p-8" aria-labelledby="co-contact">
           <h2 id="co-contact" className="mb-6 text-t3 font-semibold">
             {t.contact}
