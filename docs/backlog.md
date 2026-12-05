@@ -18,7 +18,7 @@ Odluke iz istraživanja (`docs/research/inspiracija.pdf`, `docs/design/stilovi.p
 - [x] B5. **Admin.** `ADMIN_EMAILS` env. API za CRUD putovanja i materijala (`/api/admin/**`) + `revalidatePath` za početnu i putovanje. U demo režimu admin radi nad seed podacima u memoriji ili je samo za čitanje, uz jasnu poruku.
 - [x] B6. **Popusti.** Kod za popust (`?code=` i polje u kupovini): Lemon Squeezy discount kodovi; u mock-u tabela kodova u seed-u (npr. `PRVIH100` −20%). Cena se uvek računa na serveru.
 - [x] B7. **Zaštita.** Ograničenje broja zahteva za checkout, dev-login, magic link (memorija sada, Upstash kasnije preko env-a). Validacija svih ulaza, bezbedni zaglavlja (CSP osnovni, `X-Frame-Options`, `Referrer-Policy`) u `next.config.ts` ili middleware-u.
-- [ ] B8. **SEO.** `src/app/sitemap.ts`, `src/app/robots.ts`, metadata helper (`@/lib/seo`), JSON-LD `Product` za stranicu putovanja.
+- [x] B8. **SEO.** `src/app/sitemap.ts`, `src/app/robots.ts`, metadata helper (`@/lib/seo`), JSON-LD `Product` za stranicu putovanja.
 - [ ] B9. **Migracije i seed** usklađeni sa svim gore; `supabase/README.md` kako se pokreću.
 - [ ] B10. **Vodič za naloge** `docs/setup-nalozi.md` na srpskom, korak po korak: Supabase (projekat, ključevi, migracije, Auth email + Google, redirect URL-ovi), Lemon Squeezy (prodavnica, proizvod/varijanta, webhook, ključevi), Resend (domen, DNS), Vercel env promenljive, domen. Šta tačno uneti gde.
 - [ ] B11. Testovi za sve nove delove; `load-test/sale.js` proširiti na novi checkout.

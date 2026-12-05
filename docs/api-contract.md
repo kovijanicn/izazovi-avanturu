@@ -124,6 +124,16 @@ Posle svake izmene server zove `revalidatePath` za `/`, `/trip/<slug>` (i stari 
 
 Greške (sve admin rute): 401 `unauthorized`, 403 `forbidden` (nije admin), 400 `invalid_body` (+ `issues: { path, message }[]`), 404 `not_found`, 503 `read_only`.
 
+## SEO (B8)
+- `src/app/sitemap.ts` (`/sitemap.xml`): početna + objavljena putovanja (ISR 1 h, admin izmene ga osvežavaju). `src/app/robots.ts`: u demo režimu `Disallow: /` (preview se ne indeksira); inače blokira `/api/`, `/account`, `/login`, `/checkout/`, `/moja-putovanja/`, `/admin`, `/auth/`.
+- `@/lib/seo`:
+  - `buildMetadata({ title?, description, path, image?, imageAlt?, noIndex?, type? }): Metadata` (canonical, Open Graph, Twitter, robots).
+  - `tripMetadata(trip): Metadata` za `generateMetadata` na `/trip/[slug]`.
+  - `tripJsonLd(trip, now?)`: JSON-LD `Product` + `Offer` (cena sa servera, `priceValidUntil` za akciju, bez lažnih ocena). `siteJsonLd()`: Organization + WebSite za početnu.
+  - `jsonLdScript(data)`: bezbedan string za `<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />`.
+  - `absoluteUrl(path)`.
+- **Za frontend:** na `/trip/[slug]` koristi `tripMetadata(trip)` (može se spojiti sa postojećim) i ubaci `tripJsonLd`; na početnoj `siteJsonLd()`; zaštićene stranice `noIndex: true`. Kad nastanu pravne stranice (F5), javi backend-u da ih doda u sitemap.
+
 ## Zaštita (B7)
 - **Ograničenje zahteva** (429 `{ error: "rate_limited" }` + zaglavlje `Retry-After` u sekundama): `/api/checkout` 10/min po IP-u i 5/10 min po emailu gosta, `/api/checkout/quote` 30/min, `/api/auth/magic-link` 5/10 min po IP-u i 3/10 min po emailu, `/api/dev-login` 10/min, `/auth/confirm` 20/min. Frontend: „Previše pokušaja, probaj ponovo za X s."
 - Skladište: memorija instance; sa `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` deljeno (Upstash). `RATE_LIMIT_DISABLED=1` samo za load test na staging-u.
