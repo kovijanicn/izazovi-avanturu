@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getPublishedTrips } from "@/lib/db/trips";
 import { sr } from "@/i18n/sr";
 import { TopBar } from "@/components/ui/TopBar";
+import { Footer } from "@/components/ui/Footer";
 import { AccountView, type AccountTrip } from "@/components/account/AccountView";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function AccountPage({
   }));
 
   return (
-    <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+48px)]">
+    <main className="relative isolate flex min-h-dvh flex-col bg-bg">
       <TopBar />
       <AccountView
         trips={trips}
@@ -32,6 +33,7 @@ export default async function AccountPage({
         purchasedSlug={trip ?? null}
         error={Boolean(error)}
       />
+      <Footer className="mt-auto pt-20" />
     </main>
   );
 }

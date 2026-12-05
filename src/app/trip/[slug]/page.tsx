@@ -7,6 +7,7 @@ import { getMaterialsPreview } from "@/lib/db/materials";
 import { formatPrice, getEffectivePrice, savingsFactor } from "@/lib/pricing";
 import { sr } from "@/i18n/sr";
 import { Panel } from "@/components/ui/Panel";
+import { Footer } from "@/components/ui/Footer";
 import { glassCircle } from "@/components/ui/TopBar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ChevronLeftIcon, ShieldIcon, UserIcon, StatIcon } from "@/components/ui/icons";
@@ -61,7 +62,7 @@ export default async function TripPage({ params }: Params) {
       price={price}
     >
       <TripOpenTracker slug={trip.slug} />
-      <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pb-32">
+      <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+88px)] lg:pb-0">
         {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
         <div className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
           <Image
@@ -199,6 +200,8 @@ export default async function TripPage({ params }: Params) {
             </div>
           </aside>
         </div>
+
+        <Footer className="mt-20 lg:mt-32" />
 
         {/* Telefon / tablet: plutajuća traka sa cenom, jak veo da se sadržaj ispod ne čita. */}
         <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-50 mx-auto flex h-18 max-w-[720px] items-center justify-between gap-4 rounded-full pr-3 pl-6 lg:hidden">

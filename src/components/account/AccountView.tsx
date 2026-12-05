@@ -74,7 +74,7 @@ export function AccountView({
   const me = state.status === "ready" ? state.me : null;
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 pt-4 md:pt-12">
+    <div className="mx-auto w-full max-w-[720px] px-4 pt-4 md:pt-12">
       <AnimatePresence>
         {toast && (
           <motion.div

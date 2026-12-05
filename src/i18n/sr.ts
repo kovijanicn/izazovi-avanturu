@@ -1,6 +1,9 @@
 // Svi tekstovi interfejsa (srpski, latinica). Komponente ne sadrže hardkodovane stringove.
 
+import { legal } from "./sr-legal";
+
 export const sr = {
+  legal,
   meta: {
     siteName: "Izazovi avanturu",
     title: "Izazovi avanturu: blueprint putovanja",
