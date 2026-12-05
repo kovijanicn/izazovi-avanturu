@@ -218,6 +218,12 @@ export const sr = {
     loading: "Učitavam nalog…",
     error: "Nalog trenutno nije dostupan. Pokušaj ponovo.",
   },
+  og: {
+    homeTitle: "Kreni našim stopama.",
+    homeAlt: "Izazovi avanturu: blueprint putovanja",
+    tripAlt: (title: string) => `${title}: blueprint putovanja`,
+    blueprint: "Blueprint putovanja",
+  },
   materials: {
     openInMaps: "Otvori u Google Maps",
   },

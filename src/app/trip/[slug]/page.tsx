@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublishedTrips, getTripBySlug } from "@/lib/db/trips";
 import { getMaterialsPreview } from "@/lib/db/materials";
+import { jsonLdScript, tripJsonLd, tripMetadata } from "@/lib/seo";
 import { formatPrice, getEffectivePrice, savingsFactor } from "@/lib/pricing";
 import { sr } from "@/i18n/sr";
 import { Panel } from "@/components/ui/Panel";
@@ -35,11 +36,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const trip = await getTripBySlug(slug);
   if (!trip) return {};
-  return {
-    title: trip.title,
-    description: sr.meta.tripDescription(trip.title, trip.summary),
-    openGraph: { title: trip.title, description: trip.summary, images: [{ url: trip.coverImage }] },
-  };
+  // Slika za deljenje dolazi iz opengraph-image.tsx (stil B), ne sirova naslovna fotografija.
+  const meta = tripMetadata(trip);
+  const { images: _og, ...openGraph } = meta.openGraph ?? {};
+  const { images: _tw, ...twitter } = meta.twitter ?? {};
+  void _og;
+  void _tw;
+  return { ...meta, openGraph, twitter: { ...twitter, card: "summary_large_image" } };
 }
 
 export default async function TripPage({ params }: Params) {
@@ -62,6 +65,7 @@ export default async function TripPage({ params }: Params) {
       price={price}
     >
       <TripOpenTracker slug={trip.slug} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />
       <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+88px)] lg:pb-0">
         {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
         <div className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
