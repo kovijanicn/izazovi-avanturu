@@ -12,6 +12,7 @@ import {
   encodeDemoUser,
 } from "@/lib/demo";
 import { isDemo } from "@/lib/env";
+import { checkLimits, clientIp, RULES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ const OTP_TYPES: EmailOtpType[] = ["magiclink", "email", "signup", "invite", "re
  * Demo: potpisan token → demo kolačić korisnika (+ kupovina iz tokena).
  */
 export async function GET(req: NextRequest) {
+  const limited = await checkLimits([[RULES.confirmIp, clientIp(req.headers)]]);
+  if (limited) return limited;
   const params = req.nextUrl.searchParams;
   const next = sanitizeNextPath(params.get("next"), "/account");
   const expired = () =>

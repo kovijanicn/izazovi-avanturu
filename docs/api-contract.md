@@ -86,7 +86,7 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 | GET | `/api/dev/outbox` | – | **Samo demo / lokalno, bez `RESEND_API_KEY`** (inače 404). `OutboxResponse { emails: OutboxEmail[] }`, najnoviji prvi; `links` sadrži magic link da se tok klikne bez pravog mejla. `DELETE` prazni sanduče. Na Vercel-u svaka serverless instanca ima svoje sanduče. |
 | GET | `/api/dev/outbox/[id]` | – | HTML jednog mejla (`latest` = poslednji). Isti uslovi kao gore. |
 | GET | `/api/dev/email-preview?kind=` | – | Pregled šablona sa primer podacima: `purchase_confirmation`, `magic_link`, `already_owned`, `refund`. Samo demo / lokalno. |
-| POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. Radi samo u demo režimu (i u produkciji); inače 404. |
+| POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. Radi samo u demo režimu (i u produkciji); inače 404. 429 `rate_limited`. |
 | POST | `/api/dev-logout` | – | briše demo kolačić korisnika → `{ ok: true }`. Samo u demo režimu. |
 | GET | `/auth/callback?code=...&next=/putanja` | – | Supabase razmena koda za sesiju; `next` mora biti relativna putanja (inače `/`). Greška → `/login?error=auth&next=...` |
 
@@ -124,6 +124,12 @@ Posle svake izmene server zove `revalidatePath` za `/`, `/trip/<slug>` (i stari 
 
 Greške (sve admin rute): 401 `unauthorized`, 403 `forbidden` (nije admin), 400 `invalid_body` (+ `issues: { path, message }[]`), 404 `not_found`, 503 `read_only`.
 
+## Zaštita (B7)
+- **Ograničenje zahteva** (429 `{ error: "rate_limited" }` + zaglavlje `Retry-After` u sekundama): `/api/checkout` 10/min po IP-u i 5/10 min po emailu gosta, `/api/checkout/quote` 30/min, `/api/auth/magic-link` 5/10 min po IP-u i 3/10 min po emailu, `/api/dev-login` 10/min, `/auth/confirm` 20/min. Frontend: „Previše pokušaja, probaj ponovo za X s."
+- Skladište: memorija instance; sa `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` deljeno (Upstash). `RATE_LIMIT_DISABLED=1` samo za load test na staging-u.
+- **Zaglavlja** (`next.config.ts` → `src/lib/security-headers.ts`) na svim odgovorima: CSP, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`, HSTS (produkcija).
+- **CSP za frontend:** dozvoljeni okviri samo YouTube (`youtube-nocookie.com`, `youtube.com`), Vimeo i Lemon Squeezy; slike sa bilo kog `https:` izvora (mape, tile-ovi); skripte samo sa sajta + Vercel Analytics. Ako treba nov spoljni izvor (npr. Google Maps iframe, fontovi sa CDN-a), upiši ga pod „Zahtevi frontend-a".
+
 ## Mejlovi (B2)
 `EmailProvider` (`@/lib/email`): `resend` kad je `RESEND_API_KEY` postavljen, inače `mock` (sanduče u memoriji, `/api/dev/outbox`). Šabloni (`@/lib/email/templates`, stil B na svetloj podlozi): potvrda kupovine sa linkom za pristup (šalje se jednom po porudžbini, i iz webhook-a i iz mock checkout-a), prijava jednim klikom, „već imaš ovo putovanje", povraćaj novca.
 Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i jednokratan je; posle toga korisnik traži novi na `/login`.
@@ -132,6 +138,7 @@ Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`, podrazumevano `mock`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`,
 `DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ),
+`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (opciono), `RATE_LIMIT_DISABLED`,
 `ADMIN_EMAILS` (npr. `ana@izazoviavanturu.rs,marko@izazoviavanturu.rs`),
 `RESEND_API_KEY`, `EMAIL_FROM` (npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>`), `EMAIL_REPLY_TO` (opciono).
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { CheckoutQuote } from "@/types";
 import { quoteTrip } from "@/lib/db/discounts";
 import { getTripBySlug } from "@/lib/db/trips";
+import { checkLimits, clientIp, RULES } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ const bodySchema = z.object({
 
 /** Cena sa (opcionim) kodom za popust, za prikaz pre plaćanja. */
 export async function POST(req: NextRequest) {
+  const limited = await checkLimits([[RULES.quoteIp, clientIp(req.headers)]]);
+  if (limited) return limited;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   const trip = await getTripBySlug(parsed.data.slug);

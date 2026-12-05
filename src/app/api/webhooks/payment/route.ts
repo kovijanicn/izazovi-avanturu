@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   // Sirovo telo je neophodno za proveru HMAC potpisa.
   const rawBody = await req.text();
+  if (rawBody.length > 512 * 1024) return NextResponse.json({ error: "invalid_body" }, { status: 413 });
   const provider = getPaymentProvider();
 
   let event: PaymentEvent;

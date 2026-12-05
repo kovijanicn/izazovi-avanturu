@@ -8,6 +8,7 @@ import { quoteTrip } from "@/lib/db/discounts";
 import { getTripBySlug } from "@/lib/db/trips";
 import { hasAccess } from "@/lib/db/purchases";
 import { siteUrl } from "@/lib/env";
+import { checkLimits, clientIp, RULES } from "@/lib/rate-limit";
 import { materialsPath, sendLoginLink } from "@/lib/fulfillment";
 import { getPaymentProvider, PaymentConfigError } from "@/lib/payments";
 
@@ -27,6 +28,8 @@ const json = (body: unknown, status = 200) =>
  * (nalog se pravi tiho, pristup stiže mejlom). Cena se uvek računa na serveru.
  */
 export async function POST(req: NextRequest) {
+  const limited = await checkLimits([[RULES.checkoutIp, clientIp(req.headers)]]);
+  if (limited) return limited;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   const sessionUser = await getCurrentUser();
   if (!parsed.success) return json({ error: "invalid_body" }, 400);
@@ -41,6 +44,8 @@ export async function POST(req: NextRequest) {
     const email = emailSchema.safeParse(rawEmail);
     if (!email.success) return json({ error: "invalid_email" }, 400);
     guest = true;
+    const perEmail = await checkLimits([[RULES.checkoutEmail, email.data]]);
+    if (perEmail) return perEmail;
     try {
       user = await ensureUserForEmail(email.data);
     } catch (err) {

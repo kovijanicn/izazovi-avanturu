@@ -23,6 +23,11 @@ const schema = z.object({
   DEMO_SECRET: optionalString,
   /** Zarezom odvojeni emailovi administratora (`/api/admin/**`). */
   ADMIN_EMAILS: optionalString,
+  /** Opciono: Upstash Redis REST za deljeno ograničenje broja zahteva (bez njih: memorija). */
+  UPSTASH_REDIS_REST_URL: optionalUrl,
+  UPSTASH_REDIS_REST_TOKEN: optionalString,
+  /** "1" isključuje ograničenje broja zahteva (samo za load test na staging-u). */
+  RATE_LIMIT_DISABLED: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
   /** Resend API ključ; bez njega mejlovi idu u mock sanduče (`/api/dev/outbox`). */
   RESEND_API_KEY: optionalString,
   /** Pošiljalac, npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>` (domen mora biti potvrđen u Resend-u). */
@@ -48,6 +53,9 @@ export const env: Env = schema.parse({
   DEMO_MODE: process.env.DEMO_MODE,
   DEMO_SECRET: process.env.DEMO_SECRET,
   ADMIN_EMAILS: process.env.ADMIN_EMAILS,
+  UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+  UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+  RATE_LIMIT_DISABLED: process.env.RATE_LIMIT_DISABLED,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
   EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,
