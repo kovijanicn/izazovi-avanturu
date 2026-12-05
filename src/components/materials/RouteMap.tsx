@@ -95,6 +95,8 @@ export function RouteMap({
   className?: string;
 }) {
   const pts = projectPlaces(places, bounds, width, height);
+  // Linija rute ide samo kroz tačke vezane za dan (opšte tačke, npr. radnja, nisu deo rute).
+  const route = pts.filter((p) => p.dayNumber !== null);
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -109,9 +111,9 @@ export function RouteMap({
           <path key={i} d={d} />
         ))}
       </g>
-      {showRoute && pts.length > 1 && (
+      {showRoute && route.length > 1 && (
         <path
-          d={smoothPath(pts)}
+          d={smoothPath(route)}
           fill="none"
           stroke="var(--ink)"
           strokeWidth={3}
