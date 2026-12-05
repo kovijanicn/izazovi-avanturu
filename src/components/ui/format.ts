@@ -44,6 +44,15 @@ export function formatMinutes(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 60))}${NBSP}min`;
 }
 
+/** Trajanje puta iz minuta: „50 min", „2 h", „2 h 15 min". */
+export function formatDuration(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m}${NBSP}min`;
+  return m === 0 ? `${h}${NBSP}h` : `${h}${NBSP}h ${m}${NBSP}min`;
+}
+
 /** Vreme u videu: „01:12" ili „1:02:05". */
 export function formatTimecode(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

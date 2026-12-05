@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countLabel, formatDateLong, formatKm, formatMinutes, formatTimecode, plural } from "./format";
+import { countLabel, formatDateLong, formatDuration, formatKm, formatMinutes, formatTimecode, plural } from "./format";
 
 describe("format (sr-Latn)", () => {
   it("datum u genitivu", () => {
@@ -23,5 +23,8 @@ describe("format (sr-Latn)", () => {
     expect(formatTimecode(3725)).toBe("1:02:05");
     expect(formatMinutes(500)).toBe("8 min");
     expect(formatKm(1240)).toMatch(/^1\.240 km$/);
+    expect(formatDuration(50)).toBe("50\u00a0min");
+    expect(formatDuration(120)).toBe("2\u00a0h");
+    expect(formatDuration(135)).toBe("2\u00a0h 15\u00a0min");
   });
 });

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { LockedError, TripDayContent, TripMaterialsOverview } from "@/types";
+import type { LockedError, MaterialsProgress, TripDayContent, TripMaterialsOverview } from "@/types";
 import { sr } from "@/i18n/sr";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon } from "@/components/ui/icons";
@@ -26,12 +26,20 @@ import {
   buildSteps,
   countDone,
   materialsBase,
+  mergeProgress,
   parseProgress,
   progressKey,
+  progressPayload,
   stepFromPath,
   toggleDone,
+  withLast,
   type Progress,
 } from "./steps";
+
+/** Koliko se čeka server pre nego što koren otvori korak samo iz localStorage-a. */
+const PROGRESS_FETCH_TIMEOUT_MS = 4000;
+/** Odlaganje upisa napretka na server (više izmena zaredom → jedan zahtev). */
+const PROGRESS_SAVE_DELAY_MS = 800;
 
 export type MaterialsTrip = {
   slug: string;
@@ -41,6 +49,9 @@ export type MaterialsTrip = {
 };
 
 type DayState = { status: "loading" } | { status: "error" } | { status: "ready"; content: TripDayContent };
+
+/** Saveti stižu sa tekstom dana (`/day/[n]`), ne iz pregleda. */
+const dayTips = (state: DayState | undefined) => (state?.status === "ready" ? (state.content.day.tipsMd ?? null) : null);
 
 /** Dugmad za kretanje kroz korake (bez spajanja klasa: svaka veličina je zadata samo jednom). */
 const navBase = "inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors";
@@ -176,24 +187,19 @@ function Steps({
   const prev = index > 0 ? steps[index - 1] : null;
   const next = index >= 0 && index < steps.length - 1 ? steps[index + 1] : null;
 
-  // Napredak: localStorage po korisniku i putovanju (učitava se posle hidratacije).
+  // Napredak: odmah iz localStorage-a (posle hidratacije), pa spojen sa serverom (unija pređenih,
+  // noviji poslednji korak). Upis ide u localStorage odmah, a na server sa odlaganjem; greške servera su tihe.
   const key = progressKey(userId, m.slug);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [synced, setSynced] = useState(false);
   const [resumed, setResumed] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const closeSheet = useCallback(() => setSheet(false), []);
+  const progressUrl = `/api/materials/${encodeURIComponent(m.slug)}/progress`;
+  const sentRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    try {
-      setProgress(parseProgress(localStorage.getItem(key), localStorage.getItem(`ia_day_${m.slug}`)));
-    } catch {
-      setProgress(parseProgress(null));
-    }
-  }, [key, m.slug]);
-
-  const save = useCallback(
+  const persist = useCallback(
     (p: Progress) => {
-      setProgress(p);
       try {
         localStorage.setItem(key, JSON.stringify(p));
       } catch {
@@ -203,23 +209,97 @@ function Steps({
     [key],
   );
 
+  useEffect(() => {
+    let local: Progress;
+    try {
+      local = parseProgress(localStorage.getItem(key), localStorage.getItem(`ia_day_${m.slug}`));
+    } catch {
+      local = parseProgress(null);
+    }
+    setProgress(local);
+    setSynced(false);
+
+    let alive = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), PROGRESS_FETCH_TIMEOUT_MS);
+    void fetch(progressUrl, { cache: "no-store", signal: ctrl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<MaterialsProgress>) : null))
+      .catch(() => null)
+      .then((server) => {
+        clearTimeout(timer);
+        if (!alive) return;
+        if (server && Array.isArray(server.completed)) {
+          sentRef.current = JSON.stringify({ completed: server.completed, lastStep: server.lastStep });
+          setProgress((current) => {
+            const merged = mergeProgress(current ?? local, server);
+            persist(merged);
+            return merged;
+          });
+        }
+        setSynced(true);
+      });
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [key, m.slug, progressUrl, persist]);
+
+  const save = useCallback(
+    (p: Progress) => {
+      setProgress(p);
+      persist(p);
+    },
+    [persist],
+  );
+
+  // Upis na server: posle spajanja, sa odlaganjem, samo kad se nešto promenilo. Pri napuštanju strane odmah.
+  const payload = progress && synced ? JSON.stringify(progressPayload(progress, steps)) : null;
+  useEffect(() => {
+    if (!payload || payload === sentRef.current) return;
+    const send = () => {
+      if (sentRef.current === payload) return;
+      sentRef.current = payload;
+      void fetch(progressUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      })
+        .then((r) => {
+          if (!r.ok) sentRef.current = null;
+        })
+        .catch(() => {
+          sentRef.current = null;
+        });
+    };
+    const timer = setTimeout(send, PROGRESS_SAVE_DELAY_MS);
+    window.addEventListener("pagehide", send);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", send);
+    };
+  }, [payload, progressUrl]);
+
   // Koren → poslednji korak („Nastavljaš gde si stao") ili „Pre puta". Nepostojeći korak → „Pre puta".
+  // Koren čeka spojen napredak (ili istek čekanja), da „Nastavi gde si stao" važi i sa drugog uređaja.
   useEffect(() => {
     if (!progress) return;
     if (found === "unknown") {
       router.replace(`${materialsBase(m.slug)}/priprema`, { scroll: false });
     } else if (found === null) {
+      if (!synced) return;
       const last = steps.find((s) => s.id === progress.last);
       if (last && last.kind !== "prep") setResumed(stepName(last));
       router.replace((last ?? steps[0]).href, { scroll: false });
     }
-  }, [found, progress, steps, router, m.slug]);
+  }, [found, progress, synced, steps, router, m.slug]);
 
   // Pamti poslednji otvoren korak.
   const stepId = step?.id ?? null;
   useEffect(() => {
     if (!progress || !stepId || progress.last === stepId) return;
-    save({ ...progress, last: stepId });
+    save(withLast(progress, stepId));
   }, [stepId, progress, save]);
 
   // Promena koraka: na vrh strane i fokus na naslov (ne pri prvom učitavanju).
@@ -302,7 +382,9 @@ function Steps({
   const title = step.kind === "day" ? step.day.title : step.kind === "prep" ? sr.materials.stepPrepTitle : sr.materials.stepRouteTitle;
   const dayPlaces = step.kind === "day" ? m.places.filter((p) => p.dayNumber === step.day.dayNumber) : [];
   const info =
-    step.kind === "day" ? <DayInfo day={step.day} places={dayPlaces} /> : step.kind === "prep" ? <PrepInfo m={m} /> : <RouteInfo steps={steps} />;
+    step.kind === "day" ? (
+      <DayInfo day={step.day} places={dayPlaces} tipsMd={dayTips(days[step.day.dayNumber])} />
+    ) : step.kind === "prep" ? <PrepInfo m={m} /> : <RouteInfo steps={steps} />;
   const markLabel = isDone
     ? [sr.materials.marked, sr.materials.markedShort]
     : step.kind === "day"

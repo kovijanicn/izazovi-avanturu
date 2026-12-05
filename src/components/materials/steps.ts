@@ -1,9 +1,9 @@
-import type { TripDaySummary } from "@/types";
+import type { MaterialsProgress, TripDaySummary } from "@/types";
 
 /**
  * Koraci blueprinta: „Pre puta", „Dan 1 … Dan N", „Cela ruta". Svaki korak ima svoj URL:
  * /moja-putovanja/[slug]/priprema, /dan/[n], /ruta. Napredak (pređeni koraci + poslednji otvoren)
- * čuva se u localStorage po korisniku i putovanju.
+ * čuva se na serveru (`/api/materials/[slug]/progress`) i u localStorage po korisniku i putovanju (rezerva).
  */
 
 export type StepId = "priprema" | "ruta" | `dan-${number}`;
@@ -35,7 +35,8 @@ export function stepFromPath(pathname: string, slug: string, steps: Step[]): Ste
   return steps.find((s) => s.href === `${base}${rest}`) ?? "unknown";
 }
 
-export type Progress = { done: StepId[]; last: StepId | null };
+/** `at`: ISO vreme poslednje izmene (za spajanje sa serverom; stari zapisi ga nemaju). */
+export type Progress = { done: StepId[]; last: StepId | null; at?: string };
 
 const EMPTY: Progress = { done: [], last: null };
 
@@ -49,9 +50,10 @@ function isStepId(v: unknown): v is StepId {
 export function parseProgress(raw: string | null, legacyDayIndex: string | null = null): Progress {
   if (raw) {
     try {
-      const v = JSON.parse(raw) as { done?: unknown; last?: unknown };
+      const v = JSON.parse(raw) as { done?: unknown; last?: unknown; at?: unknown };
       const done = Array.isArray(v.done) ? [...new Set(v.done.filter(isStepId))] : [];
-      return { done, last: isStepId(v.last) ? v.last : null };
+      const at = typeof v.at === "string" && !Number.isNaN(Date.parse(v.at)) ? v.at : undefined;
+      return at ? { done, last: isStepId(v.last) ? v.last : null, at } : { done, last: isStepId(v.last) ? v.last : null };
     } catch {
       return EMPTY;
     }
@@ -71,5 +73,32 @@ export function toggleDone(progress: Progress, id: StepId, done: boolean): Progr
   const set = new Set(progress.done);
   if (done) set.add(id);
   else set.delete(id);
-  return { ...progress, done: [...set] };
+  return { ...progress, done: [...set], at: new Date().toISOString() };
+}
+
+/** Poslednji otvoren korak, sa vremenom izmene. */
+export const withLast = (progress: Progress, last: StepId): Progress => ({ ...progress, last, at: new Date().toISOString() });
+
+const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
+
+/**
+ * Spaja lokalni napredak sa serverskim: pređeni koraci su unija, a poslednji korak je iz novijeg zapisa
+ * (lokalni bez vremena je stariji od serverskog). Nepoznati id-jevi sa servera se odbacuju.
+ */
+export function mergeProgress(local: Progress, server: MaterialsProgress): Progress {
+  const done = [...new Set([...local.done, ...server.completed.filter(isStepId)])];
+  const serverLast = isStepId(server.lastStep) ? server.lastStep : null;
+  const serverNewer = time(server.updatedAt) >= time(local.at) && server.updatedAt !== null;
+  const last = (serverNewer ? serverLast ?? local.last : local.last ?? serverLast) ?? null;
+  const atMs = Math.max(time(local.at), time(server.updatedAt));
+  return atMs ? { done, last, at: new Date(atMs).toISOString() } : { done, last };
+}
+
+/** Telo za `PUT .../progress`: samo koraci koji postoje u ovom putovanju. */
+export function progressPayload(progress: Progress, steps: Step[]): { completed: StepId[]; lastStep: StepId | null } {
+  const ids = new Set<string>(steps.map((s) => s.id));
+  return {
+    completed: progress.done.filter((id) => ids.has(id)),
+    lastStep: progress.last && ids.has(progress.last) ? progress.last : null,
+  };
 }

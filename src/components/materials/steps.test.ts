@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TripDaySummary } from "@/types";
-import { buildSteps, countDone, parseProgress, stepFromPath, toggleDone } from "./steps";
+import { buildSteps, countDone, mergeProgress, parseProgress, progressPayload, stepFromPath, toggleDone } from "./steps";
 
 const day = (n: number): TripDaySummary => ({
   id: `d${n}`,
@@ -41,5 +41,31 @@ describe("koraci materijala", () => {
     const p = toggleDone({ done: ["dan-1", "dan-9"], last: null }, "priprema", true);
     expect(countDone(p, steps)).toBe(2);
     expect(countDone(toggleDone(p, "dan-1", false), steps)).toBe(1);
+  });
+
+  it("spajanje sa serverom: unija pređenih, noviji poslednji korak", () => {
+    const local = { done: ["priprema", "dan-1"] as const, last: "dan-2" as const, at: "2026-12-01T10:00:00.000Z" };
+    const newer = { completed: ["dan-1", "dan-2"] as ("dan-1" | "dan-2")[], lastStep: "dan-3" as const, updatedAt: "2026-12-02T10:00:00.000Z" };
+    const older = { ...newer, updatedAt: "2026-11-30T10:00:00.000Z" };
+    expect(mergeProgress({ ...local, done: [...local.done] }, newer)).toEqual({
+      done: ["priprema", "dan-1", "dan-2"],
+      last: "dan-3",
+      at: "2026-12-02T10:00:00.000Z",
+    });
+    expect(mergeProgress({ ...local, done: [...local.done] }, older).last).toBe("dan-2");
+    // Stari lokalni zapis bez vremena: server je noviji.
+    expect(mergeProgress({ done: [], last: "dan-1" }, newer).last).toBe("dan-3");
+    // Server bez napretka ne briše lokalni.
+    expect(mergeProgress({ done: ["dan-1"], last: "dan-1" }, { completed: [], lastStep: null, updatedAt: null })).toEqual({
+      done: ["dan-1"],
+      last: "dan-1",
+    });
+  });
+
+  it("telo za server sadrži samo postojeće korake", () => {
+    expect(progressPayload({ done: ["dan-1", "dan-9", "ruta"], last: "dan-9" }, steps)).toEqual({
+      completed: ["dan-1", "ruta"],
+      lastStep: null,
+    });
   });
 });

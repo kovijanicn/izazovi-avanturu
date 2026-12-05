@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { TripDaySummary, TripMaterialsOverview, TripPlace } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatPrice } from "@/lib/pricing";
-import { countLabel, formatKm } from "@/components/ui/format";
+import { countLabel, formatDuration, formatKm } from "@/components/ui/format";
+import { Markdown } from "@/components/trip/Markdown";
 import { ExternalIcon, MapPinIcon } from "@/components/ui/icons";
 import { btnSecondary } from "@/components/ui/button";
 import { RouteMap } from "./RouteMap";
@@ -70,12 +71,13 @@ function PlacesList({ places }: { places: TripPlace[] }) {
   );
 }
 
-export function DayInfo({ day, places }: { day: TripDaySummary; places: TripPlace[] }) {
+export function DayInfo({ day, places, tipsMd = null }: { day: TripDaySummary; places: TripPlace[]; tipsMd?: string | null }) {
   const rows: [string, React.ReactNode][] = [
     [sr.materials.from, day.routeFrom],
     [sr.materials.to, day.routeTo],
   ];
   if (day.transport.length) rows.push([sr.materials.transportLabel, day.transport.map((m) => sr.transport[m]).join(", ")]);
+  if (day.durationMin != null && day.durationMin > 0) rows.push([sr.materials.duration, formatDuration(day.durationMin)]);
   if (day.distanceKm !== null) rows.push([sr.materials.distance, formatKm(day.distanceKm)]);
   if (day.costCents > 0)
     rows.push([
@@ -98,6 +100,14 @@ export function DayInfo({ day, places }: { day: TripDaySummary; places: TripPlac
           <PlacesList places={places} />
           <div className="mt-3 aspect-[4/3] overflow-hidden rounded-[var(--radius-inner)]">
             <RouteMap places={places} bounds={null} width={480} height={360} label={sr.materials.dayMap(day.dayNumber)} />
+          </div>
+        </>
+      )}
+      {tipsMd && tipsMd.trim() && (
+        <>
+          <SubTitle>{sr.materials.tips}</SubTitle>
+          <div className="mt-2">
+            <Markdown source={tipsMd} />
           </div>
         </>
       )}

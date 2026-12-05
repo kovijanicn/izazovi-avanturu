@@ -404,7 +404,7 @@ export const sr = {
     unmarkHint: "Klikni da skineš oznaku",
     unmarked: "Oznaka je skinuta",
     finished: "Prošao si ceo blueprint. Srećan put!",
-    savedHere: "Napredak se čuva na ovom uređaju.",
+    savedHere: "Napredak se čuva na tvom nalogu, pa ga vidiš i na drugom uređaju.",
     // Šta danas radiš (desna kolona)
     today: "Šta danas radiš",
     from: "Polazak",
@@ -414,6 +414,7 @@ export const sr = {
     dayCost: "Troškovi",
     perPerson: "po osobi",
     placesToday: "Mesta danas",
+    tips: "Saveti",
     dayMap: (n: number) => `Mapa dana ${n}`,
     overview: "Ukratko o putu",
     duration: "Trajanje",
