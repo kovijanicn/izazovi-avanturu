@@ -19,7 +19,7 @@
    - stanje („Na stanju" / „Izrađuje se po porudžbini, 5–7 dana");
    - isporuka i povraćaj u dve rečenice;
    - lepljivo dugme **„Dodaj u korpu"** na telefonu.
-4. **Korpa:** sheet sa desne strane (desktop) ili odozdo (telefon): stavke, količina, ukupno, „Nastavi na porudžbinu".
+4. **Korpa:** posle „Dodaj u korpu" kratka potvrda (toast) i broj na ikonici korpe; korpa se NE otvara sama. Korpa je **posebna stranica** (`/merch/korpa`), jer je starijim kupcima jasnija od fioke: stavke, količina, cena isporuke unapred, ukupno, „Nastavi na porudžbinu".
 5. **Porudžbina (`/merch/porudzbina`), jedna stranica, bez naloga:**
    - ime i prezime, telefon, email;
    - adresa, grad, poštanski broj;
@@ -36,6 +36,20 @@ Podržati načine koje partner uključi u konzoli:
 - **Uplata na račun / IPS QR:** prikaz podataka partnera (opciono, ako partner to želi).
 
 Mi ne čuvamo podatke kartica i ne izdajemo račune za merch.
+
+## UX pravila iz istraživanja (Baymard, Shopify Horizon, kreatorske prodavnice)
+- Mreža: 2 kolone na telefonu; kartica = fotografija, naziv, cena. Rasprodato ostaje vidljivo sa oznakom „Rasprodato".
+- Veličine kao velika dugmad, nikad padajući meni. Tabela veličina u cm.
+- **Bez skrivenih troškova:** cena i rok isporuke vidljivi na stranici proizvoda, u korpi i u porudžbini (najčešći razlog odustajanja).
+- **Bez naloga** pri porudžbini (18% kupaca odustaje kad se traži nalog). Email je opcioni ako kupac ostavi telefon; tada nema mejla, samo SMS/poziv partnera.
+- Jedna stranica za porudžbinu, plaćanje kao radio dugmad, rezime pre slanja.
+- Bez pretrage i filtera dok je manje od ~20 proizvoda.
+
+## Obaveštenja partneru
+Nova porudžbina → mejl partneru + (opciono) Telegram poruka (bot token u podešavanjima) + webhook ako je podešen.
+
+## Napomena o plaćanju
+Lemon Squeezy i Paddle **zabranjuju fizičku robu** (provereno). Zato merch nikad ne ide preko Lemon Squeezy-ja, nego isključivo preko partnera.
 
 ## Partnerska konzola (`/partner`)
 - Prijava magic linkom; pristup imaju emailovi iz `PARTNER_EMAILS` (u demo režimu test nalog `test`/`test` ima i ovu ulogu).
