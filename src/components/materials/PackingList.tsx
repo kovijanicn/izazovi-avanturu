@@ -53,7 +53,7 @@ export function PackingList({ materials }: { materials: TripMaterialsOverview })
         <div className="mt-3 h-2 rounded-full bg-fill">
           <div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${(count / total) * 100}%` }} />
         </div>
-        <p className="mt-3 text-t6 text-ink-2">{sr.materials.packingSaved}</p>
+        <p className="mt-3 text-t5 text-ink-2">{sr.materials.packingSaved}</p>
       </div>
 
       {groups.map((g) => (
@@ -79,9 +79,9 @@ export function PackingList({ materials }: { materials: TripMaterialsOverview })
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={`block text-t4 ${checked ? "text-ink-2 line-through" : ""}`}>{p.label}</span>
-                      {p.note && <span className="block text-t6 text-ink-2">{p.note}</span>}
+                      {p.note && <span className="block text-t5 text-ink-2">{p.note}</span>}
                     </span>
-                    {p.essential && <span className="shrink-0 text-t6 text-ink-2">{sr.materials.essential}</span>}
+                    {p.essential && <span className="shrink-0 text-t5 text-ink-2">{sr.materials.essential}</span>}
                   </label>
                 </li>
               );

@@ -232,3 +232,8 @@ Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i
 
 ## Zahtevi frontend-a
 _(frontend ovde dopisuje šta mu treba)_
+
+### Materijali po koracima (`/moja-putovanja/[slug]/priprema|dan/[n]|ruta`)
+1. **Napredak na serveru** (sada `localStorage` po korisniku i putovanju, pa se ne prenosi na drugi uređaj):
+   `GET /api/materials/[slug]/progress` → `{ done: StepId[]; last: StepId | null }` i `PUT` isto telo → isto. `StepId` = `"priprema" | "ruta" | "dan-<n>"`. Ne broji se u limite za dane; isti čuvar (423 itd.).
+2. **`TripDay` / `TripDaySummary`**: `durationMin: number | null` (trajanje puta tog dana, za red „Trajanje" u „Šta danas radiš") i u `TripDay` `tipsMd: string | null` (kratki „Saveti" za desnu kolonu, odvojeno od opisa). Dok ih nema, frontend te redove ne prikazuje.

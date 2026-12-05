@@ -29,13 +29,13 @@ export function MaterialsMap({ materials }: { materials: TripMaterialsOverview }
   const projected = projectPlaces(places, bounds, W, H);
 
   const chip = (selected: boolean) =>
-    `h-11 shrink-0 rounded-full px-4 text-t5 whitespace-nowrap transition-colors ${
-      selected ? "bg-fill-2 font-semibold text-ink" : "bg-fill text-ink-2 hover:text-ink"
+    `h-12 shrink-0 rounded-full px-4 text-t4 whitespace-nowrap transition-colors ${
+      selected ? "bg-ink font-semibold text-bg" : "bg-fill text-ink hover:bg-fill-2"
     }`;
 
   return (
     <div className="space-y-4">
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setDay(null)} className={chip(day === null)} aria-pressed={day === null}>
           {sr.materials.wholeTrip}
         </button>
@@ -57,7 +57,7 @@ export function MaterialsMap({ materials }: { materials: TripMaterialsOverview }
               onClick={() => setActiveId(p.id)}
               aria-label={sr.materials.showOnMap(p.name)}
               className="absolute size-11 -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%` }}
+              style={{ left: `${((p.x / W) * 100).toFixed(3)}%`, top: `${((p.y / H) * 100).toFixed(3)}%` }}
             />
           ))}
         </div>
@@ -76,9 +76,9 @@ export function MaterialsMap({ materials }: { materials: TripMaterialsOverview }
                   <PinNumber n={p.n} active={active} />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-t4 ${active ? "font-semibold" : ""}`}>{p.name}</span>
-                    {p.note && active && <span className="block text-t6 text-ink-2">{p.note}</span>}
+                    {p.note && active && <span className="block text-t5 text-ink-2">{p.note}</span>}
                   </span>
-                  <span className="shrink-0 text-t6 text-ink-2 tabular-nums">
+                  <span className="shrink-0 text-t5 text-ink-2 tabular-nums">
                     {p.dayNumber !== null ? sr.materials.dayShort(p.dayNumber) : sr.materials.allDays}
                   </span>
                 </button>

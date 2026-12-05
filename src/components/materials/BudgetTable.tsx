@@ -29,8 +29,8 @@ export function BudgetTable({ materials }: { materials: TripMaterialsOverview })
                 <tr key={b.id}>
                   <td className="py-1 pr-4 align-top text-ink-2">
                     {b.label}
-                    {b.dayNumber !== null && <span className="text-t6"> · {sr.materials.dayShort(b.dayNumber)}</span>}
-                    {b.note && <span className="block text-t6">{b.note}</span>}
+                    {b.dayNumber !== null && <span className="text-t5"> · {sr.materials.dayShort(b.dayNumber)}</span>}
+                    {b.note && <span className="block text-t5">{b.note}</span>}
                   </td>
                   <td className="py-1 text-right align-top text-ink-2">{formatPrice(b.amountCents)}</td>
                 </tr>

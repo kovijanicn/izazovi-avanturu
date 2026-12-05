@@ -40,7 +40,7 @@ export function PdfDownload({ slug, pdf, onLocked }: { slug: string; pdf: PdfSta
   }
 
   return (
-    <section aria-label={sr.materials.pdf} className="mt-12 border-t border-hairline px-1 pt-6">
+    <div className="mt-4">
       {left > 0 ? (
         <button type="button" onClick={download} disabled={state === "preparing"} className={`${btnSecondary} w-full md:w-auto`}>
           <DownloadIcon className="size-5" />
@@ -56,6 +56,6 @@ export function PdfDownload({ slug, pdf, onLocked }: { slug: string; pdf: PdfSta
       )}
       <p className="mt-3 text-t5 text-ink-2 tabular-nums">{sr.materials.pdfLeft(left, pdf.maxDownloads)}</p>
       <p className="mt-1 text-t5 text-ink-2">{sr.materials.pdfRefundNote}</p>
-    </section>
+    </div>
   );
 }

@@ -160,10 +160,15 @@ async function main() {
         await gotoReady(page, `${BASE_URL}/account`, "main h1");
         await page.waitForTimeout(600);
         await shot(page, files, tag("account-owned"));
-        for (const t of ["days", "map", "videos", "budget", "packing"]) {
-          // Query menja URL, pa je svaki deo novo učitavanje (sama promena hash-a ne bi učitala stranu).
-          await gotoReady(page, t === "days" ? MAT : `${MAT}?deo=${t}#${t}`, "main h1");
+        // Koraci: Pre puta, dan 3, cela ruta (svaki korak ima svoj URL); na telefonu i sheet „Svi koraci".
+        for (const [t, url] of [["priprema", `${MAT}/priprema`], ["dan-3", `${MAT}/dan/3`], ["ruta", `${MAT}/ruta`]]) {
+          await gotoReady(page, url, "main h1");
           await shot(page, files, tag(`materials-${t}`));
+        }
+        if (options.isMobile) {
+          await page.getByRole("button", { name: /Svi koraci/ }).click().catch(() => {});
+          await page.waitForTimeout(700);
+          await shot(page, files, tag("materials-steps"));
         }
 
         // Admin (u demo režimu svaki prijavljen korisnik)
