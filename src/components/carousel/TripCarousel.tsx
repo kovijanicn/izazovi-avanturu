@@ -22,6 +22,7 @@ import { TripCard } from "./TripCard";
 import { StatPills } from "./StatPills";
 import { BlurredBackdrop } from "./BlurredBackdrop";
 import { StoriesProgress } from "./StoriesProgress";
+import { MerchSwitcher } from "@/components/merch/MerchSwitcher";
 import { SPRING, geometryFor, initialGeometry, mod, wrapDelta, type Geometry } from "./coverflow";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -246,7 +247,7 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
       </div>
       <TopBar className="pt-2 md:pt-[calc(var(--safe-top)+16px)]" />
 
-      <div className="flex min-h-0 flex-1 flex-col justify-center pb-[calc(var(--safe-bottom)+104px)] md:pb-[calc(var(--safe-bottom)+32px)]">
+      <div className="flex min-h-0 flex-1 flex-col justify-center pb-[calc(var(--safe-bottom)+160px)] md:pb-[calc(var(--safe-bottom)+96px)]">
         {/* Naslov (zemlja) i datumi: crossfade. */}
         <div className="grid px-4 text-center" aria-live="polite">
           <AnimatePresence initial={false}>
@@ -300,6 +301,11 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
           <StatPills stats={current.stats} id={current.id} className="min-w-0 flex-1" />
           <div className="hidden shrink-0 items-center gap-4 md:flex">{cta}</div>
         </div>
+      </div>
+
+      {/* Prekidač „Rute | Merch": telefon iznad trake sa cenom, desktop na dnu u sredini. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--safe-bottom)+100px)] z-30 flex justify-center md:bottom-[calc(var(--safe-bottom)+24px)]">
+        <MerchSwitcher active="trips" className="pointer-events-auto" />
       </div>
 
       {/* Telefon: plutajuća staklena traka sa cenom. */}

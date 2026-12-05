@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MERCH_ORDER_STATUSES, MERCH_PAYMENT_METHODS } from "@/types";
-import { MAX_LINES, MAX_QTY_PER_LINE } from "./catalog";
+import { MAX_LINES, MAX_QTY_PER_LINE } from "./availability";
 
 /** Zod šeme za merch (kupac, konzola, partner API). Ograničenja prate CHECK-ove u 0007_merch.sql. */
 

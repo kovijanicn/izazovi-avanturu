@@ -12,10 +12,10 @@ export const glassCircle =
   "grid size-11 shrink-0 place-items-center rounded-full text-ink glass transition-colors hover:[background:var(--fill)]";
 
 /**
- * Gornja traka: logo levo; prekidač teme i nalog desno.
+ * Gornja traka: logo levo; (opciono `actions`, npr. korpa), prekidač teme i nalog desno.
  * Desktop: plutajuća staklena traka od 720 px, odvojena od ivica (stil B).
  */
-export function TopBar({ className = "" }: { className?: string }) {
+export function TopBar({ className = "", actions }: { className?: string; actions?: React.ReactNode }) {
   return (
     <header
       className={`relative z-20 px-4 pt-[calc(var(--safe-top)+8px)] md:px-8 md:pt-[calc(var(--safe-top)+16px)] ${className}`}
@@ -28,6 +28,7 @@ export function TopBar({ className = "" }: { className?: string }) {
           {sr.nav.logo}
         </Link>
         <div className="flex items-center gap-2">
+          {actions}
           <ThemeToggle className={circleButton} />
           <Link href="/account" aria-label={sr.nav.account} className={circleButton}>
             <UserIcon className="size-5" />

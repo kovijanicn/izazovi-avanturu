@@ -1,11 +1,6 @@
 import type { MerchCartLine, MerchProduct, MerchQuote, MerchQuoteLine, MerchVariant } from "@/types";
-import {
-  productImageFor,
-  toPartnerPublic,
-  variantAvailability,
-  variantMaxQuantity,
-  variantPrice,
-} from "./catalog";
+import { productImageFor, variantAvailability, variantMaxQuantity, variantPrice } from "./availability";
+import { toPartnerPublic } from "./catalog";
 import type { StoredMerchSettings } from "./store";
 
 /** Spaja iste varijante i odbacuje nule (klijent može poslati duplikate). */
