@@ -38,4 +38,4 @@ Interfejs je na srpskom (latinica). Tekstovi su u `src/i18n/sr.ts`, da kasnije l
 
 ## Env promenljive (`.env.local`, nikad u git)
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-`PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`, `DEMO_MODE`, `DEMO_SECRET` (demo režim: uključen kad nema Supabase-a).
+`PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`, `DEMO_MODE`, `DEMO_SECRET` (demo režim: uključen kad nema Supabase-a), `PARTNER_EMAILS`, `MERCH_SECRET` (merch, vidi `docs/merch.md`).

@@ -22,7 +22,7 @@ export function getEffectivePrice(trip: PricedTrip, now: Date = new Date()): Eff
 }
 
 /** Formatira centove u srpskom formatu, npr. 240000 → "2.400 €", 2950 → "29,50 €" (pre € je NBSP, U+00A0). */
-export function formatPrice(cents: number, currency: Currency = "EUR"): string {
+export function formatPrice(cents: number, currency: Currency | "RSD" = "EUR"): string {
   const whole = cents % 100 === 0;
   return new Intl.NumberFormat("sr-RS", {
     style: "currency",

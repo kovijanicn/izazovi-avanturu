@@ -185,6 +185,74 @@ Posle svake izmene server zove `revalidatePath` za `/`, `/trip/<slug>` (i stari 
 
 Greške (sve admin rute): 401 `unauthorized`, 403 `forbidden` (nije admin), 400 `invalid_body` (+ `issues: { path, message }[]`), 404 `not_found`, 503 `read_only`.
 
+## Merch (B10, izlog za partnersku firmu)
+Spec: `docs/merch.md`. Partner (proizvođač garderobe) je **prodavac**: izrađuje, pakuje, fiskalizuje i **naplaćuje** (pouzeće, svoj link za plaćanje, uplata na račun / IPS). Mi smo izlog + prijem porudžbina + konzola + API. Novac za merch ne prolazi kroz nas; **merch nikad ne ide preko Lemon Squeezy-ja** (zabranjuje fizičku robu). Digitalno i merch se nikad ne mešaju u istoj korpi.
+
+Tipovi: `src/types/merch.ts` (izvezeni iz `@/types`): `MerchProduct`, `MerchVariant`, `MerchColor`, `MerchImage`, `MerchSizeChart`, `MerchPartnerPublic`, `MerchQuote`/`MerchQuoteLine`, `MerchOrderRequest`, `MerchCustomer`, `MerchOrderPublic`, `MerchOrderCreated`, `MerchOrder`, `MerchOrderSummary`, `MerchOrderUpdate`, `MerchOrderStatus`, `MerchPaymentMethod`, `PartnerStatus`, `PartnerOrdersResponse`, `MerchProductInput`, `MerchPartnerSettingsView`/`Input`/`Response`, `MerchApiKey`, `MerchApiKeyCreated`, `PartnerKeysResponse`, `MerchSalesOverview`, `MerchWebhookPayload`.
+- Iznosi su u **para** (1/100 RSD), valuta `RSD`; prikaz `formatPrice(cents, "RSD")` → `"2.490 RSD"`.
+- Statusi: `new` Nova · `confirmed` Potvrđena · `awaiting_payment` Čeka uplatu · `in_production` U izradi · `shipped` Poslata (+ broj pošiljke i kurir) · `delivered` Isporučena · `cancelled` Otkazana · `returned` Vraćena. Prelazi: `STATUS_TRANSITIONS` u `@/lib/merch/status` (napred; `cancelled`/`returned` su kraj). Otkazivanje vraća zalihe.
+- Dostupnost varijante: `in_stock` (zalihe > 0) · `made_to_order` (uvek dostupna, isporuka + rok izrade) · `sold_out`. Najviše 10 komada po stavci, 20 stavki.
+- Isporuka: `delivery.priceCents`, besplatna od `delivery.freeOverCents`; rok `delivery.daysMin–daysMax` radnih dana (+ `production` ako ima stavki po porudžbini).
+
+### Funkcije za server komponente (`@/lib/merch/catalog`)
+- `getActiveProducts(): Promise<MerchProduct[]>` (po `sortOrder`), `getProductBySlug(slug)`, `getPartnerPublic(): Promise<MerchPartnerPublic>`.
+- Pomoćnici: `variantAvailability(v)`, `variantMaxQuantity(v)`, `variantPrice(p, v)`, `productSoldOut(p)`, `productFromPrice(p) → { cents, varies }`, `productImageFor(p, colorKey)`.
+- `/merch` i `/merch/[slug]` su ISR (`revalidate = 300`); izmene u konzoli zovu `revalidatePath`. Zalihe na stranici mogu kasniti do 5 min; prava provera je u `/api/merch/quote` i pri porudžbini.
+- `getOrderForBuyer(id, token)` (`@/lib/merch/orders`): za server stranicu `/merch/porudzbina/[id]?t=`.
+
+### Kupac (bez naloga)
+| Metod | Ruta | Opis |
+|---|---|---|
+| POST | `/api/merch/quote` | body `MerchQuoteRequest { items: { variantId, quantity }[] }` → `MerchQuote` (cene i zalihe sa servera, isporuka, `partner`). Stavka koje nema: `quantity: 0` + `issue` (`not_found` \| `sold_out` \| `quantity_reduced`); `ok: false`. 400 `invalid_body`, 429 (60/min). |
+| POST | `/api/merch/orders` | body `MerchOrderRequest` → 201 `MerchOrderCreated { order, token, statusPath }`. Validacija: ime i prezime (2 reči), telefon (8–15 cifara), email opcion, adresa, grad, poštanski broj (5 cifara), napomena ≤ 500, `paymentMethod` mora biti uključen kod partnera, `acceptTerms: true`, `website` (zamka) prazno. `expectedTotalCents` (ukupno koje je kupac video): ako se razlikuje → 409. Greške: 400 `invalid_body` (+ `issues`), 409 `cart_changed` (+ `quote`: novi obračun, prikaži ga), 422 `payment_method_unavailable`, 429 (10 / 10 min po IP-u), 403 `bot_detected`. Posle uspeha: isprazni korpu i idi na `statusPath` (+ `&nova=1` za ekran potvrde). |
+| GET | `/api/merch/orders/[id]?t=` | `MerchOrderPublic` (status, vremenska linija, broj pošiljke, kurir, link za plaćanje, podaci partnera). Pogrešan token i nepostojeća porudžbina → isti 404. `Cache-Control: private, no-store`. |
+
+Token statusa = HMAC-SHA256(`MERCH_SECRET`, id); u bazi samo SHA-256 tokena. Ne ističe.
+
+### Partnerska konzola (`/partner`, sesija)
+Uloga (`PartnerStatus.role`): `partner` = email u `PARTNER_EMAILS` (u demo režimu i test nalog `test`/`test`), menja sve; `admin` = `ADMIN_EMAILS` (art direktor), **samo čita** + pregled prodaje. Ostali 403.
+
+| Metod | Ruta | Opis |
+|---|---|---|
+| GET | `/api/partner/status` | `PartnerStatus { role, writable, email, mode, message }` (i za neprijavljene). |
+| GET | `/api/partner/orders?status=&q=` | `PartnerOrdersResponse { orders: MerchOrderSummary[], counts }` (`counts` bez filtera; `q`: broj, ime, telefon, email, grad, broj pošiljke). |
+| GET | `/api/partner/orders/[id]` | `MerchOrder` (sa `events`). |
+| PATCH | `/api/partner/orders/[id]` | body `MerchOrderUpdate { status?, trackingNumber?, courier?, paymentLink?, note? }` → `MerchOrder`. 409 `invalid_transition`, 400 `tracking_required` (za `shipped`; kurir podrazumevano iz podešavanja), `paymentLink` mora biti `https://`. Kupac dobija mejl kad se promeni status ili stigne link za plaćanje. |
+| GET | `/api/partner/orders/export?status=&q=` | CSV (UTF-8 sa BOM, separator `;`, red po stavci). |
+| GET / POST | `/api/partner/products` | `MerchProduct[]` (i skriveni) / body `MerchProductInput` → 201. 409 `slug_taken`. |
+| GET / PUT / DELETE | `/api/partner/products/[id]` | PUT zamenjuje ceo proizvod (varijante sa `id` se menjaju, bez `id` su nove). DELETE: 409 `has_orders` (sakrij umesto brisanja). Slike: URL-ovi `/images/...` ili `https://`. |
+| GET / PUT | `/api/partner/settings` | `MerchPartnerSettingsResponse { settings, webhookSecret? }`. Tajne se nikad ne vraćaju (`telegramTokenSet`, `secretSet`); `webhook.rotateSecret: true` vraća novu tajnu **jednom**. |
+| GET / POST | `/api/partner/keys` | `PartnerKeysResponse { keys, log }` (poslednjih 50 poziva API-ja) / body `{ name }` → 201 `MerchApiKeyCreated { key, secret }` (`secret` samo sada). |
+| DELETE | `/api/partner/keys/[id]` | Opoziv → `{ ok: true }`. |
+| GET | `/api/partner/overview` | `MerchSalesOverview`. |
+
+Greške: 401 `unauthorized`, 403 `forbidden` / `read_only` (admin pokušava izmenu), 400 `invalid_body` (+ `issues`), 404 `not_found`, 503 `read_only` (nema service role ključa).
+
+### Partner API v1 (Bearer ključ)
+`Authorization: Bearer iap_…` (ključ iz konzole, u bazi samo SHA-256). 120 zahteva/min po ključu (`X-RateLimit-Limit`, `X-RateLimit-Remaining`), 300/min po IP-u, 20 loših ključeva / 10 min po IP-u → 429 `rate_limited` + `Retry-After`. Svaki poziv se beleži (`partner_api_log`: ključ, metod, putanja, status, HMAC IP-a; vidi se u konzoli). Partner-facing opis sa primerima: `docs/partner-api.md`.
+
+| Metod | Ruta | Opis |
+|---|---|---|
+| GET | `/api/partner/v1/orders?status=&since=&limit=` | `{ orders: MerchOrder[] }`, najnovije prve; `since` (ISO) = menjane posle tog trenutka; `limit` ≤ 500 (podrazumevano 100). |
+| GET | `/api/partner/v1/orders/[id]` | `MerchOrder`. |
+| PATCH | `/api/partner/v1/orders/[id]` | kao u konzoli; događaj ima `actor: "api"`. |
+| GET | `/api/partner/v1/products` | `{ products: MerchProduct[] }`. |
+| PUT | `/api/partner/v1/products` | body `{ products: [{ id \| slug, active?, priceCents?, variants?: [{ id \| sku, stock?, madeToOrder?, priceCents?, active? }] }] }` → `{ products }`. |
+
+Greške: 401 `invalid_api_key`, 400 `invalid_body`, 404 `not_found`, 409 `invalid_transition`, 400 `tracking_required`, 429 `rate_limited`.
+
+### Obaveštenja partneru i kupcu
+- Nova porudžbina: mejl kupcu (`merch_order_buyer`, samo ako je ostavio email), mejl partneru (`merch_order_partner`, na `notifications.email` ili prvi iz `PARTNER_EMAILS`), Telegram `sendMessage` (ako su postavljeni bot token i chat id), webhook `order.created`.
+- Promena statusa / nov link za plaćanje: mejl kupcu (`merch_status`); `cancelled` → webhook `order.cancelled`.
+- Webhook: `POST` JSON `MerchWebhookPayload`, zaglavlja `X-IA-Event`, `X-IA-Delivery`, `X-IA-Signature: t=<unix>,v1=<HMAC-SHA256(tajna, "<t>.<telo>")>`; jedan pokušaj, 5 s. Provera: `verifyWebhookSignature` (`@/lib/merch/webhook`).
+- Pregled šablona: `/api/dev/email-preview?kind=merch_order_buyer|merch_order_partner|merch_status`.
+
+### Baza (`0007_merch.sql`) i demo
+Tabele `products`, `product_variants`, `product_images`, `size_charts`, `partner_settings` (jedan red), `merch_orders`, `merch_order_items`, `merch_order_events`, `partner_api_keys`, `partner_api_log`, `merch_staff`. RLS: javno samo aktivni proizvodi; porudžbine i podešavanja samo `is_merch_staff()`; kupac preko RPC `merch_order_by_token(id, token)`. Porudžbina je atomična (RPC `merch_create_order`: zaključava varijante i umanjuje zalihe), otkazivanje vraća zalihe (`merch_restock`). Bez Supabase-a: seed iz `src/lib/merch/seed.ts` (6 primer proizvoda, „Primer Partner d.o.o.") i porudžbine u memoriji servera.
+
+### Env
+`PARTNER_EMAILS` (zarezom odvojeni emailovi partnera), `MERCH_SECRET` (HMAC za token statusa; bez njega se izvodi iz `PROTECTION_SECRET`).
+
 ## SEO (B8)
 - `src/app/sitemap.ts` (`/sitemap.xml`): početna + objavljena putovanja + pravne stranice (`/uslovi`, `/privatnost`, `/povracaj`) (ISR 1 h, admin izmene ga osvežavaju). `src/app/robots.ts`: u demo režimu `Disallow: /` (preview se ne indeksira); inače blokira `/api/`, `/account`, `/login`, `/checkout/`, `/moja-putovanja/`, `/admin`, `/auth/`.
 - `@/lib/seo`:
@@ -212,6 +280,7 @@ Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i
 `TEST_LOGIN_USER`, `TEST_LOGIN_PASSWORD` (test nalog u demo režimu; podrazumevano `test` / `test`),
 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (opciono), `RATE_LIMIT_DISABLED`,
 `ADMIN_EMAILS` (npr. `ana@izazoviavanturu.rs,marko@izazoviavanturu.rs`),
+`PARTNER_EMAILS`, `MERCH_SECRET` (merch, vidi gore),
 `RESEND_API_KEY`, `EMAIL_FROM` (npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>`), `EMAIL_REPLY_TO` (opciono).
 
 ## Tok kupovine (frontend)

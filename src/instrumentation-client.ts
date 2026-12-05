@@ -13,6 +13,7 @@ if (process.env.NEXT_PUBLIC_BOTID_ENABLED === "1") {
       { path: "/api/materials/*/day/*", method: "GET" },
       { path: "/api/materials/*/video/*", method: "GET" },
       { path: "/api/materials/*/pdf", method: "POST" },
+      { path: "/api/merch/orders", method: "POST" },
     ],
   });
 }

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
+  // Poseban izlazni folder (npr. `.next-merch`) kad dva dev servera rade u istom repou (paralelni agenti).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Dev indikator prekriva stat pill-ove na snimcima ekrana.
   devIndicators: false,
   poweredByHeader: false,

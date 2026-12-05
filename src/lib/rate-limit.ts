@@ -28,6 +28,9 @@ export const RULES = {
   magicLinkEmail: { name: "magic-email", limit: 3, windowSec: 600 },
   devLoginIp: { name: "dev-login-ip", limit: 10, windowSec: 60 },
   confirmIp: { name: "confirm-ip", limit: 20, windowSec: 60 },
+  merchOrderIp: { name: "merch-order-ip", limit: 10, windowSec: 600 },
+  merchQuoteIp: { name: "merch-quote-ip", limit: 60, windowSec: 60 },
+  merchStatusIp: { name: "merch-status-ip", limit: 60, windowSec: 60 },
 } satisfies Record<string, RateLimitRule>;
 
 const g = globalThis as typeof globalThis & { __iaRate?: Map<string, { count: number; resetAt: number }> };

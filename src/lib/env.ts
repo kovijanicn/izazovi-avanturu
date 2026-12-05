@@ -53,6 +53,11 @@ const schema = z.object({
   BUNNY_STREAM_TOKEN_KEY: optionalString,
   /** "1" = Vercel BotID na prijavi, checkout-u i materijalima (radi samo na Vercel-u). */
   NEXT_PUBLIC_BOTID_ENABLED: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
+  // ───── merch (docs/merch.md) ─────
+  /** Zarezom odvojeni emailovi partnerske firme (konzola `/partner`). */
+  PARTNER_EMAILS: optionalString,
+  /** HMAC ključ za token statusa porudžbine; bez njega se izvodi iz PROTECTION_SECRET / service role / demo ključa. */
+  MERCH_SECRET: optionalString,
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 
@@ -91,6 +96,8 @@ export const env: Env = schema.parse({
   BUNNY_STREAM_LIBRARY_ID: process.env.BUNNY_STREAM_LIBRARY_ID,
   BUNNY_STREAM_TOKEN_KEY: process.env.BUNNY_STREAM_TOKEN_KEY,
   NEXT_PUBLIC_BOTID_ENABLED: process.env.NEXT_PUBLIC_BOTID_ENABLED,
+  PARTNER_EMAILS: process.env.PARTNER_EMAILS,
+  MERCH_SECRET: process.env.MERCH_SECRET,
   NODE_ENV: process.env.NODE_ENV,
 });
 
@@ -120,6 +127,9 @@ export const demoSecret = (): string => env.DEMO_SECRET ?? DEMO_FALLBACK_SECRET;
  */
 export const protectionSecret = (): string =>
   env.PROTECTION_SECRET ?? (env.SUPABASE_SERVICE_ROLE_KEY ? `ia-protect:${env.SUPABASE_SERVICE_ROLE_KEY}` : `ia-protect:${demoSecret()}`);
+
+/** Ključ za tokene statusa merch porudžbina (link iz mejla, bez naloga). */
+export const merchSecret = (): string => env.MERCH_SECRET ?? `ia-merch:${protectionSecret()}`;
 
 /** Bazni URL sajta: NEXT_PUBLIC_SITE_URL ili origin trenutnog zahteva. Bez završne kose crte. */
 export function siteUrl(requestOrigin?: string): string {

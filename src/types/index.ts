@@ -136,10 +136,24 @@ export interface ApiError {
     | "download_limit"
     | "not_eligible"
     | "refund_failed"
-    | "video_unavailable";
+    | "video_unavailable"
+    | "cart_changed"
+    | "payment_method_unavailable"
+    | "invalid_transition"
+    | "tracking_required"
+    | "invalid_token"
+    | "invalid_api_key";
 }
 
-export type EmailKind = "purchase_confirmation" | "magic_link" | "refund" | "account_locked" | "new_device";
+export type EmailKind =
+  | "purchase_confirmation"
+  | "magic_link"
+  | "refund"
+  | "account_locked"
+  | "new_device"
+  | "merch_order_buyer"
+  | "merch_order_partner"
+  | "merch_status";
 
 /** Mejl iz mock sandučeta (`GET /api/dev/outbox`, samo demo / lokalno). */
 export interface OutboxEmail {
@@ -499,3 +513,5 @@ export interface AdminStatus {
   /** Poruka za prikaz u admin UI (srpski). */
   message: string;
 }
+
+export * from "./merch";

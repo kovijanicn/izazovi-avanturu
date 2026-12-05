@@ -7,7 +7,7 @@ import type { EmailMessage } from "./provider";
  * tamno sivi tekst, zlatno-narandžasto dugme (#f2b35b) sa crnim tekstom, zaobljeni oblici.
  * Tabele i inline stilovi zbog mejl klijenata (Gmail, Outlook).
  */
-const C = {
+export const C = {
   bg: "#f5f5f7",
   card: "#ffffff",
   ink: "#1d1d1f",
@@ -16,14 +16,14 @@ const C = {
   accent: "#f2b35b",
   onAccent: "#000000",
 };
-const FONT = "Onest, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+export const FONT = "Onest, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const BRAND = "Izazovi avanturu";
 
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-interface LayoutInput {
+export interface LayoutInput {
   preheader: string;
   title: string;
   paragraphs: string[]; // već escape-ovan HTML
@@ -32,7 +32,7 @@ interface LayoutInput {
   footnote?: string;
 }
 
-function layout({ preheader, title, paragraphs, button, afterButton = [], footnote }: LayoutInput): string {
+export function layout({ preheader, title, paragraphs, button, afterButton = [], footnote }: LayoutInput): string {
   const p = (html: string) =>
     `<p style="margin:0 0 16px;font-size:17px;line-height:1.47;color:${C.ink}">${html}</p>`;
   const btn = button
@@ -58,7 +58,7 @@ ${afterButton.map((h) => `<p style="margin:0 0 12px;font-size:15px;line-height:1
 </table></td></tr></table></body></html>`;
 }
 
-const linkFallback = (href: string) =>
+export const linkFallback = (href: string) =>
   `Ako dugme ne radi, kopiraj ovaj link u browser:<br><a href="${escapeHtml(href)}" style="color:${C.ink2};word-break:break-all">${escapeHtml(href)}</a>`;
 
 // ───────────────────────── šabloni ─────────────────────────
