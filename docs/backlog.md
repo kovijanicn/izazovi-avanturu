@@ -33,7 +33,7 @@ Odluke iz istraživanja (`docs/research/inspiracija.pdf`, `docs/design/stilovi.p
 - [x] F7. **Deljenje:** OG slike preko `next/og` za početnu i svako putovanje (stil B), favicon/PWA ikone/splash usklađeni.
 - [x] F8. **Admin UI** `/admin` (samo `ADMIN_EMAILS`): lista putovanja, forma za izmenu, materijali po danima, pregled. Jednostavno, isti dizajn sistem.
 - [x] F9. **Analitika bez kolačića:** `@vercel/analytics` + događaji (otvoren trip, klik „Kupi", uplata). Bez cookie banera.
-- [ ] F10. Snimci ekrana svih novih ekrana u obe teme; checklist iz `docs/design/pravila.md`.
+- [x] F10. Snimci ekrana svih novih ekrana u obe teme; checklist iz `docs/design/pravila.md`.
 
 ## Ostaje za art direktora (ne blokira)
 Prave fotografije i tekstovi, logo, cene agencija i vaši budžeti, linkovi epizoda, komentari gledalaca, garancija 14 ili 30 dana, otvaranje naloga (Supabase, Lemon Squeezy, Resend) po `docs/setup-nalozi.md`.

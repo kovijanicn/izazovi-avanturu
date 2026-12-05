@@ -37,7 +37,12 @@ async function settle(page) {
 /** Otvori stranicu; ako dev server vrati prolaznu grešku (HMR), pokušaj ponovo. */
 async function gotoReady(page, url, selector) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    await page.goto(url, { waitUntil: "domcontentloaded" });
+    // Prethodna navigacija (npr. router.replace) može da prekine ovu: tada samo pokušaj ponovo.
+    const loaded = await page
+      .goto(url, { waitUntil: "domcontentloaded" })
+      .then(() => true)
+      .catch(() => false);
+    if (!loaded) continue;
     const ok = await page
       .waitForSelector(selector, { timeout: 10000 })
       .then(() => true)
@@ -128,11 +133,42 @@ async function main() {
           await shot(page, files, tag("checkout"));
         }
 
+        // Stranice bez prijave: prijava, pravne, 404.
+        await gotoReady(page, `${BASE_URL}/login`, "main h1");
+        await shot(page, files, tag("login"));
+        await gotoReady(page, `${BASE_URL}/povracaj`, "main h1");
+        await shot(page, files, tag("legal"));
+        await gotoReady(page, `${BASE_URL}/nema-ove-stranice`, "main h1");
+        await shot(page, files, tag("404"));
+
         // Nalog (prijavljen demo korisnik, bez kupovina)
         await page.request.post(`${BASE_URL}/api/dev-login`, { data: { email: "ti@primer.rs" } }).catch(() => {});
         await gotoReady(page, `${BASE_URL}/account`, "main h1");
         await page.waitForTimeout(600);
         await shot(page, files, tag("account"));
+
+        // Materijali: bez kupovine (403), pa demo kupovina i svi delovi.
+        const MAT = `${BASE_URL}/moja-putovanja/rosa-khutor`;
+        await gotoReady(page, MAT, "main h1");
+        await shot(page, files, tag("materials-403"));
+        const res = await page.request.post(`${BASE_URL}/api/checkout`, { data: { slug: "rosa-khutor" } }).catch(() => null);
+        const body = res && res.ok() ? await res.json() : null;
+        if (body?.checkoutUrl) {
+          await page.goto(body.checkoutUrl).catch(() => {});
+          await page.waitForTimeout(1500);
+        }
+        await gotoReady(page, `${BASE_URL}/account`, "main h1");
+        await page.waitForTimeout(600);
+        await shot(page, files, tag("account-owned"));
+        for (const t of ["days", "map", "videos", "budget", "packing"]) {
+          // Query menja URL, pa je svaki deo novo učitavanje (sama promena hash-a ne bi učitala stranu).
+          await gotoReady(page, t === "days" ? MAT : `${MAT}?deo=${t}#${t}`, "main h1");
+          await shot(page, files, tag(`materials-${t}`));
+        }
+
+        // Admin (u demo režimu svaki prijavljen korisnik)
+        await gotoReady(page, `${BASE_URL}/admin`, "main h1");
+        await shot(page, files, tag("admin"));
 
         await context.close();
       }
