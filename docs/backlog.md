@@ -21,7 +21,7 @@ Odluke iz istraživanja (`docs/research/inspiracija.pdf`, `docs/design/stilovi.p
 - [x] B8. **SEO.** `src/app/sitemap.ts`, `src/app/robots.ts`, metadata helper (`@/lib/seo`), JSON-LD `Product` za stranicu putovanja.
 - [x] B9. **Migracije i seed** usklađeni sa svim gore; `supabase/README.md` kako se pokreću.
 - [x] B10. **Vodič za naloge** `docs/setup-nalozi.md` na srpskom, korak po korak: Supabase (projekat, ključevi, migracije, Auth email + Google, redirect URL-ovi), Lemon Squeezy (prodavnica, proizvod/varijanta, webhook, ključevi), Resend (domen, DNS), Vercel env promenljive, domen. Šta tačno uneti gde.
-- [ ] B11. Testovi za sve nove delove; `load-test/sale.js` proširiti na novi checkout.
+- [x] B11. Testovi za sve nove delove; `load-test/sale.js` proširiti na novi checkout.
 
 ## Frontend (posle stila B + teme)
 - [x] F1. **Kupovina samo sa emailom** u sheet-u: stavka, cena, polje za email, kod za popust (sklopljen link „Imaš kod?"), jedno dugme, garancija u jednoj rečenici, „Demo" oznaka. Uklanja korak prijave pre plaćanja.
