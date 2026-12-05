@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sanitizeNextPath } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { registerDevice } from "@/lib/protection/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,13 @@ export async function GET(req: NextRequest) {
   const next = sanitizeNextPath(req.nextUrl.searchParams.get("next"));
 
   const supabase = await createClient();
+  const res = NextResponse.redirect(new URL(next, req.url));
   if (supabase && code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) return NextResponse.redirect(new URL(`/login?error=auth&next=${encodeURIComponent(next)}`, req.url));
+    if (data.user) {
+      await registerDevice({ id: data.user.id, email: data.user.email ?? "" }, req.headers.get("user-agent"), { origin: req.nextUrl.origin, response: res });
+    }
   }
-  return NextResponse.redirect(new URL(next, req.url));
+  return res;
 }

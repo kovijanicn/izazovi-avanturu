@@ -129,10 +129,17 @@ export interface ApiError {
     | "read_only"
     | "slug_taken"
     | "has_purchases"
-    | "invalid_code";
+    | "invalid_code"
+    | "locked"
+    | "bot_detected"
+    | "token_expired"
+    | "download_limit"
+    | "not_eligible"
+    | "refund_failed"
+    | "video_unavailable";
 }
 
-export type EmailKind = "purchase_confirmation" | "magic_link" | "refund";
+export type EmailKind = "purchase_confirmation" | "magic_link" | "refund" | "account_locked" | "new_device";
 
 /** Mejl iz mock sandučeta (`GET /api/dev/outbox`, samo demo / lokalno). */
 export interface OutboxEmail {
@@ -225,11 +232,14 @@ export interface VideoChapter {
   title: string;
 }
 
+/** Gde živi video: YouTube (besplatno / primeri), Bunny Stream ili Vimeo (privatno, potpisani linkovi). */
+export type VideoProviderName = "youtube" | "vimeo" | "bunny";
+
 export interface TripVideo {
   id: string;
   title: string;
-  provider: "youtube" | "vimeo";
-  /** YouTube/Vimeo id (ne ceo URL). */
+  provider: VideoProviderName;
+  /** YouTube id, Bunny Stream video GUID ili Vimeo id (`123456789` ili `123456789:privatniHash`). Ne ceo URL. */
   videoId: string;
   durationSec: number;
   chapters: VideoChapter[];
@@ -311,6 +321,147 @@ export interface TripMaterialsPreview {
   counts: MaterialsCounts;
   /** Okvir svih tačaka (za zamućen pregled mape), bez samih tačaka. */
   bounds: MapBounds | null;
+}
+
+// ───────────────────────── Materijali dan po dan + zaštita sadržaja ─────────────────────────
+
+/** Dan bez teksta (za trake napretka i listu): opis stiže tek iz `/day/[n]`. */
+export type TripDaySummary = Omit<TripDay, "descriptionMd" | "costNote">;
+
+/** Video bez id-ja: link za plejer se traži posebno (`/video/[id]`), potpisan i kratkog veka. */
+export type TripVideoSummary = Omit<TripVideo, "videoId">;
+
+export interface PdfStatus {
+  /** PDF može da se napravi (putovanje ima bar jedan dan). */
+  available: boolean;
+  /** Koliko preuzimanja je ostalo za ovu kupovinu (od `maxDownloads`). */
+  downloadsLeft: number;
+  maxDownloads: number;
+}
+
+/** `GET /api/materials/[slug]`: pregled kupljenog putovanja BEZ teksta dana. */
+export interface TripMaterialsOverview {
+  tripId: string;
+  slug: string;
+  title: string;
+  isExample: boolean;
+  previewDay: number | null;
+  mapsUrl: string | null;
+  pdf: PdfStatus;
+  days: TripDaySummary[];
+  places: TripPlace[];
+  videos: TripVideoSummary[];
+  budget: TripBudgetItem[];
+  budgetTotalCents: number;
+  packing: TripPackingItem[];
+  counts: MaterialsCounts;
+  bounds: MapBounds | null;
+  /** Vodeni žig sa servera (iz sesije), npr. „Pripremljeno za ana@example.com". */
+  watermark: string;
+}
+
+/** `GET /api/materials/[slug]/day/[n]`: jedan dan (tekst sa nevidljivim otiskom kupca). */
+export interface TripDayContent {
+  day: TripDay;
+  places: TripPlace[];
+  videos: TripVideoSummary[];
+  /** Potpisan URL fotografije dana (ističe za 1 h) ili `null`. */
+  photoUrl: string | null;
+  watermark: string;
+}
+
+/** `GET /api/materials/[slug]/video/[id]`: link za plejer (Bunny/Vimeo potpisan, ističe). */
+export interface VideoEmbed {
+  provider: VideoProviderName;
+  embedUrl: string;
+  /** ISO; `null` = link ne ističe (YouTube). */
+  expiresAt: string | null;
+  watermark: string;
+}
+
+/** `POST /api/materials/[slug]/pdf`: jednokratan link za preuzimanje (10 min). */
+export interface PdfDownloadLink {
+  url: string;
+  expiresAt: string;
+  /** Preostala preuzimanja POSLE ovog. */
+  downloadsLeft: number;
+}
+
+export type LockReason = "rate" | "sharing" | "manual";
+
+/** 423 za zaključan nalog: pristup materijalima je privremeno zatvoren do otključavanja preko mejla. */
+export interface LockedError {
+  error: "locked";
+  reason: LockReason;
+  /** Maskiran email na koji je poslat link, npr. „a••@example.com". */
+  emailHint: string;
+  /** ISO: kad se zaključavanje samo skida. */
+  until: string;
+}
+
+export interface DeviceInfo {
+  id: string;
+  /** Iz user agenta, npr. „iPhone · Safari". */
+  name: string;
+  createdAt: string;
+  lastSeenAt: string;
+  /** Uređaj sa kog stiže zahtev. */
+  current: boolean;
+}
+
+/** `GET /api/account/devices`. */
+export interface DevicesResponse {
+  devices: DeviceInfo[];
+  maxDevices: number;
+}
+
+export type RefundBlockReason = "not_paid" | "expired" | "pdf_downloaded" | "too_many_days";
+
+export interface RefundEligibility {
+  eligible: boolean;
+  reasons: RefundBlockReason[];
+  daysOpened: number;
+  maxDaysOpened: number;
+  pdfDownloads: number;
+  /** ISO: kraj garancije. */
+  guaranteeEndsAt: string;
+}
+
+/** Kupovina u adminu, sa pravilom za povraćaj. */
+export interface AdminPurchase {
+  id: string;
+  tripId: string;
+  tripTitle: string;
+  userId: string;
+  email: string | null;
+  status: PurchaseStatus;
+  createdAt: string;
+  amountCents: number;
+  providerOrderId: string | null;
+  daysOpened: number[];
+  pdfDownloads: number;
+  refund: RefundEligibility;
+  /** Nalog je trenutno zaključan ili označen zbog deljenja. */
+  flagged: boolean;
+}
+
+export interface AdminLock {
+  id: string;
+  userId: string;
+  email: string | null;
+  reason: LockReason;
+  details: string | null;
+  createdAt: string;
+  expiresAt: string;
+  unlockedAt: string | null;
+  active: boolean;
+}
+
+/** `POST /api/admin/fingerprint`: ko je kupac čiji je tekst procureo. */
+export interface FingerprintResult {
+  /** Pronađeni otisci (hex), najčešći prvi. */
+  marks: string[];
+  matches: { userId: string; email: string | null; occurrences: number }[];
 }
 
 // ───────────────────────── Admin (`/api/admin/**`, samo ADMIN_EMAILS) ─────────────────────────

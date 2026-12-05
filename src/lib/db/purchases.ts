@@ -4,6 +4,7 @@ import { decodeDemoPurchases, DEMO_PURCHASES_COOKIE, demoCookieOptions, encodeDe
 import { hasSupabaseAdmin, isDemo } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { PaymentProviderName } from "@/lib/payments/provider";
+import { demoRefundedAt, knownPurchases, rememberPurchases } from "@/lib/protection/registry";
 
 /**
  * Skladište kupovina i pristupa.
@@ -47,7 +48,12 @@ export class NoPurchaseStoreError extends Error {
 const demoPurchaseId = (providerOrderId: string) => stableId("ia-demo-purchase", providerOrderId);
 
 async function readDemo(userId: string): Promise<Purchase[]> {
-  return decodeDemoPurchases((await cookies()).get(DEMO_PURCHASES_COOKIE)?.value, userId);
+  const list = decodeDemoPurchases((await cookies()).get(DEMO_PURCHASES_COOKIE)?.value, userId).map((p) =>
+    // Admin je u demo-u refundirao kupovinu iz tuđeg kolačića: važi registar servera.
+    p.status === "paid" && demoRefundedAt(p.id) ? { ...p, status: "refunded" as const } : p,
+  );
+  rememberPurchases(userId, list);
+  return list;
 }
 
 async function writeDemo(userId: string, purchases: Purchase[]) {
@@ -77,6 +83,7 @@ async function setDemoStatus(input: OrderInput, status: "paid" | "refunded"): Pr
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
   await writeDemo(input.userId, [...list.filter((p) => p.id !== id), purchase]);
+  rememberPurchases(input.userId, [purchase]);
   return { purchase: toStored(purchase), changed: true };
 }
 
@@ -244,4 +251,77 @@ export async function hasAccess(userId: string, tripId: string): Promise<boolean
     .maybeSingle();
   if (error) throw new Error(`access_grants lookup: ${error.message}`);
   return Boolean(data);
+}
+
+/** Kupovina koja daje pristup putovanju (za otvorene dane, PDF i povraćaj). `null` bez pristupa. */
+export async function getAccessPurchase(userId: string, tripId: string): Promise<Purchase | null> {
+  const db = admin();
+  if (!db) {
+    if (!isDemo) return null;
+    const list = (await readDemo(userId)).filter((p) => p.tripId === tripId && p.status === "paid");
+    return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+  }
+  const { data, error } = await db
+    .from("access_grants")
+    .select("purchase_id, purchases ( id, trip_id, status, created_at )")
+    .eq("user_id", userId)
+    .eq("trip_id", tripId)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (error) throw new Error(`access purchase: ${error.message}`);
+  type Row = { id: string; trip_id: string; status: PurchaseStatus; created_at: string };
+  const embed = (data as unknown as { purchases: Row | Row[] | null } | null)?.purchases;
+  const p = Array.isArray(embed) ? embed[0] : embed;
+  return p ? { id: p.id, tripId: p.trip_id, status: p.status, createdAt: new Date(p.created_at).toISOString() } : null;
+}
+
+type ProfileEmbed = { email: string } | { email: string }[] | null;
+const embedEmail = (p: ProfileEmbed) => (Array.isArray(p) ? (p[0]?.email ?? null) : (p?.email ?? null));
+
+export interface AdminPurchaseRow extends StoredPurchase {
+  email: string | null;
+}
+
+/** Sve kupovine za admin (najnovije prve). Demo: one koje je server video (registar u memoriji). */
+export async function listAllPurchases(limit = 500): Promise<AdminPurchaseRow[]> {
+  const db = admin();
+  if (!db) {
+    return knownPurchases()
+      .map((p) => ({
+        ...p,
+        status: p.status === "paid" && demoRefundedAt(p.id) ? ("refunded" as const) : p.status,
+        provider: "mock" as const,
+        providerOrderId: "",
+        amountCents: 0,
+        email: null,
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit);
+  }
+  const { data, error } = await db
+    .from("purchases")
+    .select(`${PURCHASE_COLUMNS}, profiles ( email )`)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`purchases admin: ${error.message}`);
+  return (data as unknown as (PurchaseRow & { profiles: ProfileEmbed })[]).map((r) => ({ ...rowToPurchase(r), email: embedEmail(r.profiles) }));
+}
+
+/** Jedna kupovina po id-u (admin). */
+export async function getPurchaseById(id: string): Promise<AdminPurchaseRow | null> {
+  const db = admin();
+  if (!db) return (await listAllPurchases(50_000)).find((p) => p.id === id) ?? null;
+  const { data, error } = await db.from("purchases").select(`${PURCHASE_COLUMNS}, profiles ( email )`).eq("id", id).maybeSingle();
+  if (error) throw new Error(`purchase: ${error.message}`);
+  if (!data) return null;
+  const r = data as unknown as PurchaseRow & { profiles: ProfileEmbed };
+  return { ...rowToPurchase(r), email: embedEmail(r.profiles) };
+}
+
+/** Upisuje da li je povraćaj (iz webhook-a) bio po pravilu. Samo Supabase. */
+export async function setRefundEligibleAtRefund(purchaseId: string, eligible: boolean): Promise<void> {
+  const db = admin();
+  if (!db) return;
+  const { error } = await db.from("purchases").update({ refund_eligible_at_refund: eligible }).eq("id", purchaseId);
+  if (error) console.error("refund flag failed:", error.message);
 }

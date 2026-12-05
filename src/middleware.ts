@@ -38,5 +38,7 @@ export const config = {
     "/api/checkout",
     "/api/materials/:path*",
     "/api/admin/:path*",
+    "/api/account/:path*",
+    "/api/downloads/:path*",
   ],
 };

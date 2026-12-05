@@ -23,6 +23,7 @@ export function contentSecurityPolicy(dev: boolean): string {
       "https://www.youtube-nocookie.com",
       "https://www.youtube.com",
       "https://player.vimeo.com",
+      "https://iframe.mediadelivery.net",
       "https://*.lemonsqueezy.com",
     ],
     "frame-ancestors": ["'none'"],

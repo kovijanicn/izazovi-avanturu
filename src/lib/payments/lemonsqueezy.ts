@@ -128,6 +128,20 @@ export const lemonSqueezyProvider: PaymentProvider = {
     return { checkoutUrl: json.data.attributes.url, sessionId: json.data.id };
   },
 
+  async refundOrder(providerOrderId: string): Promise<void> {
+    const apiKey = env.LEMONSQUEEZY_API_KEY;
+    if (!apiKey) throw new PaymentConfigError("LEMONSQUEEZY_API_KEY nije postavljen.");
+    if (!/^\d{1,20}$/.test(providerOrderId)) throw new Error("invalid order id");
+    // https://docs.lemonsqueezy.com/api/orders/issue-refund — webhook `order_refunded` zatim zatvara pristup.
+    const res = await fetch(`https://api.lemonsqueezy.com/v1/orders/${providerOrderId}/refund`, {
+      method: "POST",
+      headers: { Accept: "application/vnd.api+json", "Content-Type": "application/vnd.api+json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ data: { type: "orders", id: providerOrderId, attributes: {} } }),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Lemon Squeezy refund failed: HTTP ${res.status}`);
+  },
+
   async verifyWebhook(rawBody: string, headers: Headers): Promise<PaymentEvent> {
     const secret = env.LEMONSQUEEZY_WEBHOOK_SECRET;
     if (!secret) throw new PaymentConfigError("LEMONSQUEEZY_WEBHOOK_SECRET nije postavljen.");

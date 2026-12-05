@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fulfillPaidOrder, fulfillRefund } from "@/lib/fulfillment";
 import { isDemo } from "@/lib/env";
 import { getPaymentProvider, WebhookSignatureError, type PaymentEvent } from "@/lib/payments";
+import { setRefundEligibleAtRefund } from "@/lib/db/purchases";
+import { getRefundEligibility } from "@/lib/protection/refund";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -40,8 +42,20 @@ export async function POST(req: NextRequest) {
 
   try {
     const opts = { email: event.email, origin: req.nextUrl.origin };
-    const result = event.type === "order_paid" ? await fulfillPaidOrder(order, opts) : await fulfillRefund(order, opts);
-    return NextResponse.json({ ok: true, duplicate: !result.changed });
+    if (event.type === "order_paid") {
+      const result = await fulfillPaidOrder(order, opts);
+      return NextResponse.json({ ok: true, duplicate: !result.changed });
+    }
+    const result = await fulfillRefund(order, opts);
+    // Provajder je već vratio novac; beležimo da li je povraćaj bio po pravilu (PDF, ≤ 2 dana, rok).
+    let eligible: boolean | undefined;
+    if (result.changed) {
+      const { refund } = await getRefundEligibility({ ...result.purchase, status: "paid" });
+      eligible = refund.eligible;
+      await setRefundEligibleAtRefund(result.purchase.id, eligible);
+      if (!eligible) console.warn(`refund outside policy: ${refund.reasons.join(",")}`);
+    }
+    return NextResponse.json({ ok: true, duplicate: !result.changed, ...(eligible === undefined ? {} : { eligible }) });
   } catch (err) {
     // 500 => provajder ponavlja isporuku; upis je idempotentan.
     console.error("webhook store failed:", (err as Error).message);

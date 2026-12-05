@@ -8,8 +8,21 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
+  // PDF po kupcu čita font, a proxy potpisanih slika fajlove iz public/ (serverless paket ih inače nema).
+  outputFileTracingIncludes: {
+    "/api/downloads/pdf/[token]": ["./src/assets/fonts/*.ttf"],
+    "/api/assets/[...path]": ["./public/images/**/*"],
+  },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production") }];
+    const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
+    return [
+      { source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production") },
+      // Plaćeni sadržaj se nikad ne indeksira (uz robots.txt i <meta robots>).
+      { source: "/moja-putovanja/:path*", headers: noIndex },
+      { source: "/api/materials/:path*", headers: noIndex },
+      { source: "/api/downloads/:path*", headers: noIndex },
+      { source: "/api/assets/:path*", headers: noIndex },
+    ];
   },
 };
 

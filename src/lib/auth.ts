@@ -2,14 +2,28 @@ import { cookies } from "next/headers";
 import { decodeDemoUser, DEMO_USER_COOKIE, demoUserId } from "@/lib/demo";
 import { hasSupabase, isDemo } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { isDeviceRevoked } from "@/lib/protection/devices";
+import { rememberUser } from "@/lib/protection/registry";
 
 export interface CurrentUser {
   id: string;
   email: string;
 }
 
-/** Trenutno prijavljen korisnik: Supabase sesija ili potpisan demo kolačić. `null` ako nije prijavljen. */
+/**
+ * Trenutno prijavljen korisnik: Supabase sesija ili potpisan demo kolačić. `null` ako nije prijavljen
+ * ili je ovaj uređaj odjavljen (najviše 3 uređaja po nalogu, „Odjavi sve uređaje").
+ */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const user = await sessionUser();
+  if (!user) return null;
+  if (await isDeviceRevoked(user.id)) return null;
+  rememberUser(user.id, user.email);
+  return user;
+}
+
+/** Korisnik iz sesije, bez provere uređaja. */
+export async function sessionUser(): Promise<CurrentUser | null> {
   if (hasSupabase) {
     const supabase = await createClient();
     if (!supabase) return null;

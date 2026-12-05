@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { botGuard } from "@/lib/protection/bot";
 import { z } from "zod";
 import type { MagicLinkResponse } from "@/types";
 import { sanitizeNextPath } from "@/lib/auth";
@@ -16,6 +17,8 @@ const bodySchema = z.object({ email: z.string().max(254), next: z.string().max(5
  * Uvek `{ ok: true }` kad je email ispravan, da se ne otkriva da li nalog postoji.
  */
 export async function POST(req: NextRequest) {
+  const bot = await botGuard();
+  if (bot) return bot;
   const limited = await checkLimits([[RULES.magicLinkIp, clientIp(req.headers)]]);
   if (limited) return limited;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));

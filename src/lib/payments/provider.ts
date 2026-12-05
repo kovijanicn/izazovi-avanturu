@@ -53,6 +53,8 @@ export interface PaymentProvider {
   createCheckout(input: CreateCheckoutInput): Promise<CheckoutSession>;
   /** Proverava potpis i vraća normalizovan događaj. Baca `WebhookSignatureError` ako potpis nije ispravan. */
   verifyWebhook(rawBody: string, headers: Headers): Promise<PaymentEvent>;
+  /** Vraća novac za porudžbinu kod provajdera (admin povraćaj). Mock: ništa. Baca grešku ako provajder odbije. */
+  refundOrder?(providerOrderId: string): Promise<void>;
 }
 
 export class WebhookSignatureError extends Error {

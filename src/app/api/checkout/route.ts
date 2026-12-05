@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { botGuard } from "@/lib/protection/bot";
 import { z } from "zod";
 import type { CheckoutResponse } from "@/types";
 import { ensureUserForEmail } from "@/lib/accounts";
@@ -28,6 +29,8 @@ const json = (body: unknown, status = 200) =>
  * (nalog se pravi tiho, pristup stiže mejlom). Cena se uvek računa na serveru.
  */
 export async function POST(req: NextRequest) {
+  const bot = await botGuard();
+  if (bot) return bot;
   const limited = await checkLimits([[RULES.checkoutIp, clientIp(req.headers)]]);
   if (limited) return limited;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));

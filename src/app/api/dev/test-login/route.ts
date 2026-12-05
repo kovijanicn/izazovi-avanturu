@@ -12,6 +12,8 @@ import {
 } from "@/lib/demo";
 import { isDemo } from "@/lib/env";
 import { checkLimits, clientIp, RULES } from "@/lib/rate-limit";
+import { botGuard } from "@/lib/protection/bot";
+import { registerDevice } from "@/lib/protection/devices";
 import { checkTestLogin, TEST_LOGIN_EMAIL, testLoginPurchases } from "@/lib/test-login";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,8 @@ const bodySchema = z.object({ username: z.string().max(200), password: z.string(
 /** Test nalog (samo demo režim): prijava + sva objavljena putovanja kupljena + admin. */
 export async function POST(req: NextRequest) {
   if (!isDemo) return NextResponse.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
+  const bot = await botGuard();
+  if (bot) return bot;
   const limited = await checkLimits([[RULES.devLoginIp, clientIp(req.headers)]]);
   if (limited) return limited;
 
@@ -38,5 +42,6 @@ export async function POST(req: NextRequest) {
   const res = NextResponse.json(body, { headers: NO_STORE });
   res.cookies.set(DEMO_USER_COOKIE, encodeDemoUser(email), demoCookieOptions());
   res.cookies.set(DEMO_PURCHASES_COOKIE, encodeDemoPurchases(userId, testLoginPurchases(trips.map((t) => t.id))), demoCookieOptions());
+  await registerDevice(body.user, req.headers.get("user-agent"), { origin: req.nextUrl.origin, response: res });
   return res;
 }

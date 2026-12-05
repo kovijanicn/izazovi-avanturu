@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { DEMO_USER_COOKIE, demoCookieOptions, encodeDemoUser } from "@/lib/demo";
+import { DEMO_USER_COOKIE, demoCookieOptions, demoUserId, encodeDemoUser } from "@/lib/demo";
+import { registerDevice } from "@/lib/protection/devices";
 import { getTripById } from "@/lib/db/trips";
 import { env, isDemo } from "@/lib/env";
 import { fulfillPaidOrder } from "@/lib/fulfillment";
@@ -49,6 +50,9 @@ export async function GET(req: NextRequest) {
     new URL(`/account?success=1&trip=${encodeURIComponent(trip.slug)}${guest ? "&check_email=1" : ""}`, req.url),
     { status: 303 },
   );
-  if (guest && isDemo && session.e) res.cookies.set(DEMO_USER_COOKIE, encodeDemoUser(session.e), demoCookieOptions());
+  if (guest && isDemo && session.e) {
+    res.cookies.set(DEMO_USER_COOKIE, encodeDemoUser(session.e), demoCookieOptions());
+    await registerDevice({ id: demoUserId(session.e), email: session.e }, req.headers.get("user-agent"), { origin: req.nextUrl.origin, response: res });
+  }
   return res;
 }

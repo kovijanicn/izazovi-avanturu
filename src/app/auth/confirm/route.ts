@@ -14,6 +14,7 @@ import {
 import { isDemo } from "@/lib/env";
 import { checkLimits, clientIp, RULES } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { registerDevice } from "@/lib/protection/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
     if (!data) return expired();
     const res = NextResponse.redirect(new URL(next, req.url), 303);
     res.cookies.set(DEMO_USER_COOKIE, encodeDemoUser(data.e), demoCookieOptions());
+    await registerDevice({ id: demoUserId(data.e), email: data.e }, req.headers.get("user-agent"), { origin: req.nextUrl.origin, response: res });
     if (data.p) {
       const userId = demoUserId(data.e);
       const list = decodeDemoPurchases(req.cookies.get(DEMO_PURCHASES_COOKIE)?.value, userId);
@@ -52,7 +54,11 @@ export async function GET(req: NextRequest) {
   if (!tokenHash || !type || !OTP_TYPES.includes(type)) return expired();
   const supabase = await createClient();
   if (!supabase) return expired();
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
   if (error) return expired();
-  return NextResponse.redirect(new URL(next, req.url), 303);
+  const res = NextResponse.redirect(new URL(next, req.url), 303);
+  if (data.user) {
+    await registerDevice({ id: data.user.id, email: data.user.email ?? "" }, req.headers.get("user-agent"), { origin: req.nextUrl.origin, response: res });
+  }
+  return res;
 }

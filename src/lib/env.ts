@@ -4,6 +4,7 @@ import { z } from "zod";
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
 const optionalUrl = z.preprocess(emptyToUndefined, z.url().optional());
+const optionalInt = z.preprocess(emptyToUndefined, z.coerce.number().int().positive().optional());
 
 const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
@@ -37,6 +38,21 @@ const schema = z.object({
   EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().default("Izazovi avanturu <onboarding@resend.dev>")),
   /** Opciono: adresa na koju stižu odgovori na mejlove. */
   EMAIL_REPLY_TO: optionalString,
+  // ───── zaštita sadržaja (B9) ─────
+  /** HMAC ključ za otiske u tekstu, potpisane URL-ove, kolačić uređaja i heš IP adrese. */
+  PROTECTION_SECRET: optionalString,
+  MATERIALS_LIMIT_HOUR: optionalInt,
+  MATERIALS_LIMIT_DAYS_PER_MIN: optionalInt,
+  MATERIALS_LIMIT_DAILY: optionalInt,
+  SHARING_MAX_COUNTRIES: optionalInt,
+  SHARING_MAX_IPS: optionalInt,
+  MAX_DEVICES: optionalInt,
+  REFUND_GUARANTEE_DAYS: optionalInt,
+  /** Bunny Stream: id biblioteke i „Token authentication key" (potpisani embed linkovi). */
+  BUNNY_STREAM_LIBRARY_ID: optionalString,
+  BUNNY_STREAM_TOKEN_KEY: optionalString,
+  /** "1" = Vercel BotID na prijavi, checkout-u i materijalima (radi samo na Vercel-u). */
+  NEXT_PUBLIC_BOTID_ENABLED: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 
@@ -64,6 +80,17 @@ export const env: Env = schema.parse({
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
   EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,
+  PROTECTION_SECRET: process.env.PROTECTION_SECRET,
+  MATERIALS_LIMIT_HOUR: process.env.MATERIALS_LIMIT_HOUR,
+  MATERIALS_LIMIT_DAYS_PER_MIN: process.env.MATERIALS_LIMIT_DAYS_PER_MIN,
+  MATERIALS_LIMIT_DAILY: process.env.MATERIALS_LIMIT_DAILY,
+  SHARING_MAX_COUNTRIES: process.env.SHARING_MAX_COUNTRIES,
+  SHARING_MAX_IPS: process.env.SHARING_MAX_IPS,
+  MAX_DEVICES: process.env.MAX_DEVICES,
+  REFUND_GUARANTEE_DAYS: process.env.REFUND_GUARANTEE_DAYS,
+  BUNNY_STREAM_LIBRARY_ID: process.env.BUNNY_STREAM_LIBRARY_ID,
+  BUNNY_STREAM_TOKEN_KEY: process.env.BUNNY_STREAM_TOKEN_KEY,
+  NEXT_PUBLIC_BOTID_ENABLED: process.env.NEXT_PUBLIC_BOTID_ENABLED,
   NODE_ENV: process.env.NODE_ENV,
 });
 
@@ -86,6 +113,13 @@ const DEMO_FALLBACK_SECRET = "izazovi-avanturu-demo-only-not-a-real-secret";
 
 /** Ključ za potpisivanje demo kolačića i mock checkout sesija. */
 export const demoSecret = (): string => env.DEMO_SECRET ?? DEMO_FALLBACK_SECRET;
+
+/**
+ * Ključ za zaštitu sadržaja (otisci, potpisani URL-ovi, kolačić uređaja, heš IP-a).
+ * U produkciji postavi PROTECTION_SECRET; bez njega se izvodi iz service role ključa ili demo ključa.
+ */
+export const protectionSecret = (): string =>
+  env.PROTECTION_SECRET ?? (env.SUPABASE_SERVICE_ROLE_KEY ? `ia-protect:${env.SUPABASE_SERVICE_ROLE_KEY}` : `ia-protect:${demoSecret()}`);
 
 /** Bazni URL sajta: NEXT_PUBLIC_SITE_URL ili origin trenutnog zahteva. Bez završne kose crte. */
 export function siteUrl(requestOrigin?: string): string {

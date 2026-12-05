@@ -86,7 +86,7 @@ export const adminMaterialsSchema = z
         z.object({
           id: optId,
           title: text(200).min(1),
-          provider: z.enum(["youtube", "vimeo"]),
+          provider: z.enum(["youtube", "vimeo", "bunny"]),
           videoId: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
           durationSec: z.number().int().min(0).max(36_000),
           chapters: z.array(z.object({ startSec: z.number().int().min(0), title: text(200).min(1) })).max(100),

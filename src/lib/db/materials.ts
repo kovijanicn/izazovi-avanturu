@@ -1,5 +1,9 @@
 import type {
   MapBounds,
+  Purchase,
+  TripDayContent,
+  TripMaterialsOverview,
+  TripVideo,
   MaterialsCounts,
   TripBudgetItem,
   TripDay,
@@ -7,11 +11,14 @@ import type {
   TripMaterialsPreview,
   TripPackingItem,
   TripPlace,
-  TripVideo,
 } from "@/types";
 import { hasSupabase } from "@/lib/env";
 import { createAdminClient, createClient, createPublicClient } from "@/lib/supabase/server";
-import { hasAccess } from "./purchases";
+import { getAccessPurchase, hasAccess } from "./purchases";
+import { fingerprintMarkdown } from "@/lib/protection/fingerprint";
+import { signAssetUrl } from "@/lib/protection/signed-assets";
+import { protectionConfig } from "@/lib/protection/config";
+import { protectionStore } from "@/lib/protection/store";
 import { demoStore } from "./demo-store";
 import type { SeedMaterials } from "./seed-materials";
 
@@ -297,3 +304,94 @@ export async function getMaterialsPreview(slug: string): Promise<TripMaterialsPr
   const bounds = c && c.north !== null ? { north: c.north, south: c.south!, east: c.east!, west: c.west! } : null;
   return previewFrom(head, (days.data ?? []).map(rowToDay), (places.data ?? []).map(rowToPlace), total, bounds);
 }
+
+// ───────────────────────── dan po dan (B9) ─────────────────────────
+
+type Parts = Omit<SeedMaterials, "tripId" | "slug" | "isExample" | "previewDay" | "mapsUrl" | "pdfPath">;
+
+export type AccessResult =
+  | { status: "ok"; head: TripHead; parts: Parts; purchase: Purchase | null }
+  | { status: "not_found" }
+  | { status: "forbidden" };
+
+/** Putovanje + sadržaj + kupovina koja daje pristup. Zajedničko za pregled, dan, video i PDF. */
+export async function loadMaterialsForUser(slug: string, userId: string): Promise<AccessResult> {
+  if (!hasSupabase) {
+    const found = demoHead(slug);
+    if (!found) return { status: "not_found" };
+    const purchase = await getAccessPurchase(userId, found.head.id);
+    if (!purchase) return { status: "forbidden" };
+    return { status: "ok", head: found.head, parts: found.m ?? EMPTY_PARTS, purchase };
+  }
+  const admin = createAdminClient();
+  if (admin) {
+    const head = await fetchHead(admin, slug);
+    if (!head) return { status: "not_found" };
+    const purchase = await getAccessPurchase(userId, head.id);
+    if (!purchase) return { status: "forbidden" };
+    return { status: "ok", head, parts: await fetchParts(admin, head.id), purchase };
+  }
+  // Bez service role: sesija + RLS; kupovina nije poznata (bez praćenja korišćenja).
+  const db = await createClient();
+  if (!db) return { status: "not_found" };
+  const head = await fetchHead(db, slug);
+  if (!head) return { status: "not_found" };
+  const grant = await db.from("access_grants").select("id").eq("trip_id", head.id).eq("user_id", userId).is("revoked_at", null).maybeSingle();
+  if (grant.error || !grant.data) return { status: "forbidden" };
+  return { status: "ok", head, parts: await fetchParts(db, head.id), purchase: null };
+}
+
+export const watermarkText = (email: string) => `Pripremljeno za ${email}`;
+
+const stripVideoId = ({ videoId: _omit, ...rest }: TripVideo) => rest; // eslint-disable-line @typescript-eslint/no-unused-vars
+
+/** Pregled bez teksta dana (`GET /api/materials/[slug]`). */
+export async function buildOverview(
+  loaded: Extract<AccessResult, { status: "ok" }>,
+  user: { id: string; email: string },
+): Promise<TripMaterialsOverview> {
+  const { head, parts, purchase } = loaded;
+  const full = assemble(head, parts, null);
+  const max = protectionConfig().pdf.maxDownloads;
+  const usage = purchase ? await protectionStore().getUsage(purchase.id).catch(() => null) : null;
+  return {
+    tripId: full.tripId,
+    slug: full.slug,
+    title: full.title,
+    isExample: full.isExample,
+    previewDay: full.previewDay,
+    mapsUrl: full.mapsUrl,
+    pdf: { available: full.days.length > 0 && purchase !== null, downloadsLeft: Math.max(0, max - (usage?.pdfDownloads ?? 0)), maxDownloads: max },
+    days: full.days.map(({ descriptionMd: _d, costNote: _c, ...d }) => d), // eslint-disable-line @typescript-eslint/no-unused-vars
+    places: full.places,
+    videos: full.videos.map(stripVideoId),
+    budget: full.budget,
+    budgetTotalCents: full.budgetTotalCents,
+    packing: full.packing,
+    counts: full.counts,
+    bounds: full.bounds,
+    watermark: watermarkText(user.email),
+  };
+}
+
+/** Jedan dan sa nevidljivim otiskom kupca (`GET /api/materials/[slug]/day/[n]`). `null` = nema tog dana. */
+export async function buildDayContent(
+  loaded: Extract<AccessResult, { status: "ok" }>,
+  user: { id: string; email: string },
+  dayNumber: number,
+  photo: string | null,
+): Promise<TripDayContent | null> {
+  const day = loaded.parts.days.find((d) => d.dayNumber === dayNumber);
+  if (!day) return null;
+  return {
+    day: { ...day, descriptionMd: fingerprintMarkdown(day.descriptionMd, user.id) },
+    places: loaded.parts.places.filter((p) => p.dayNumber === dayNumber),
+    videos: loaded.parts.videos.filter((v) => v.dayNumber === dayNumber).map(stripVideoId),
+    photoUrl: await signAssetUrl(photo),
+    watermark: watermarkText(user.email),
+  };
+}
+
+/** Puni sadržaj za PDF po kupcu (bez otiska: PDF ima vidljiv email i metapodatke). */
+export const assembleLoaded = (loaded: Extract<AccessResult, { status: "ok" }>): TripMaterials =>
+  assemble(loaded.head, loaded.parts, null);

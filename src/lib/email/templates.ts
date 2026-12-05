@@ -175,3 +175,82 @@ export function refundEmail({ to, trip, amountCents }: RefundEmailInput): EmailM
     ].join("\n"),
   };
 }
+
+export interface NewDeviceEmailInput {
+  to: string;
+  deviceName: string;
+  revokedNames: string[];
+  maxDevices: number;
+  accountUrl: string;
+}
+
+/** Nova prijava je odjavila najstariji uređaj (najviše `maxDevices` po nalogu). */
+export function newDeviceEmail({ to, deviceName, revokedNames, maxDevices, accountUrl }: NewDeviceEmailInput): EmailMessage {
+  const revoked = revokedNames.join(", ");
+  return {
+    to,
+    kind: "new_device",
+    subject: `Nova prijava: ${deviceName}`,
+    html: layout({
+      preheader: `Prijavio si se na uređaju ${deviceName}.`,
+      title: "Nova prijava na nalog",
+      paragraphs: [
+        `Prijavio si se na uređaju <strong>${escapeHtml(deviceName)}</strong>.`,
+        `Na nalogu može biti najviše ${maxDevices} prijavljena uređaja, pa smo odjavili: <strong>${escapeHtml(revoked)}</strong>. Tamo se samo prijavi ponovo istim emailom.`,
+      ],
+      button: { label: "Pogledaj uređaje", href: accountUrl },
+      afterButton: ["Ako se nisi ti prijavio, otvori nalog i izaberi „Odjavi sve uređaje“."],
+    }),
+    text: [
+      "Nova prijava na nalog",
+      "",
+      `Prijavio si se na uređaju ${deviceName}.`,
+      `Najviše ${maxDevices} uređaja može biti prijavljeno, pa smo odjavili: ${revoked}.`,
+      "",
+      `Uređaji: ${accountUrl}`,
+      "Ako se nisi ti prijavio, izaberi „Odjavi sve uređaje“.",
+    ].join("\n"),
+  };
+}
+
+export interface AccountLockedEmailInput {
+  to: string;
+  reason: "rate" | "sharing" | "manual";
+  unlockLink: string;
+  hours: number;
+}
+
+/** Privremeno zaključan pristup materijalima, sa linkom za otključavanje. */
+export function accountLockedEmail({ to, reason, unlockLink, hours }: AccountLockedEmailInput): EmailMessage {
+  const why =
+    reason === "sharing"
+      ? "Tvoj nalog je za kratko vreme otvoren sa mnogo različitih mesta, što liči na deljenje naloga."
+      : reason === "rate"
+        ? "Sa tvog naloga je stiglo neuobičajeno mnogo zahteva za materijale, što liči na automatsko preuzimanje."
+        : "Pristup je zaključan ručno.";
+  return {
+    to,
+    kind: "account_locked",
+    subject: "Pristup materijalima je privremeno zaključan",
+    html: layout({
+      preheader: "Otključaj pristup jednim klikom.",
+      title: "Pristup je privremeno zaključan",
+      paragraphs: [
+        escapeHtml(why),
+        `Ako si to bio ti, klikni na dugme i nastavi gde si stao. Bez dugmeta se zaključavanje samo skida za ${hours} h.`,
+      ],
+      button: { label: "Otključaj pristup", href: unlockLink },
+      afterButton: [
+        "Blueprint je licenca za jednu osobu ili jedno društvo na istom putu. Molimo te da ga ne deliš.",
+        linkFallback(unlockLink),
+      ],
+    }),
+    text: [
+      "Pristup je privremeno zaključan",
+      "",
+      why,
+      `Otključaj: ${unlockLink}`,
+      `Bez toga se zaključavanje samo skida za ${hours} h.`,
+    ].join("\n"),
+  };
+}
