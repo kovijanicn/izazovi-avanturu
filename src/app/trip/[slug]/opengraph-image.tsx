@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
       <div style={{ display: "flex", width: "100%", height: "100%", backgroundColor: OG.bg, fontFamily: "Onest", color: OG.ink }}>
         {cover && (
           // Zamućena fotografija kao scena (stil B): umesto blur-a, jako zatamnjena i uvećana.
-          // eslint-disable-next-line @next/next/no-img-element
+           
           <img src={cover} width={1200} height={1600} style={{ position: "absolute", top: -485, left: 0, objectFit: "cover", opacity: 0.28 }} alt="" />
         )}
         <div style={{ position: "absolute", inset: 0, display: "flex", backgroundImage: "linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.6) 60%, rgba(0,0,0,.4) 100%)" }} />

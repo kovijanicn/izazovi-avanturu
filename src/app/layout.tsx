@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/components/ui/Providers";
 import { THEME_COLORS, themeScript } from "@/components/ui/theme";
 import { sr } from "@/i18n/sr";
@@ -55,6 +56,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="min-h-dvh antialiased">
         <Providers>{children}</Providers>
+        {/* Vercel Web Analytics: bez kolačića, pa bez banera. Događaji: components/analytics/track.ts. */}
+        <Analytics />
       </body>
     </html>
   );

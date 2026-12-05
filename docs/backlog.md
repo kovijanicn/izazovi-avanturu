@@ -32,7 +32,7 @@ Odluke iz istraživanja (`docs/research/inspiracija.pdf`, `docs/design/stilovi.p
 - [x] F6. **Stanja:** `error.tsx`, `global-error.tsx`, `loading.tsx` (skeleton istog oblika), 404 u stilu B, toast sistem.
 - [x] F7. **Deljenje:** OG slike preko `next/og` za početnu i svako putovanje (stil B), favicon/PWA ikone/splash usklađeni.
 - [ ] F8. **Admin UI** `/admin` (samo `ADMIN_EMAILS`): lista putovanja, forma za izmenu, materijali po danima, pregled. Jednostavno, isti dizajn sistem.
-- [ ] F9. **Analitika bez kolačića:** `@vercel/analytics` + događaji (otvoren trip, klik „Kupi", uplata). Bez cookie banera.
+- [x] F9. **Analitika bez kolačića:** `@vercel/analytics` + događaji (otvoren trip, klik „Kupi", uplata). Bez cookie banera.
 - [ ] F10. Snimci ekrana svih novih ekrana u obe teme; checklist iz `docs/design/pravila.md`.
 
 ## Ostaje za art direktora (ne blokira)
