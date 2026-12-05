@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { sr } from "@/i18n/sr";
 import { btnPrimary } from "@/components/ui/button";
+import { track } from "@/components/analytics/track";
 import { CheckoutSheet } from "./CheckoutSheet";
 import type { CheckoutTrip, PriceInfo } from "./types";
 
-type Ctx = { openCheckout: () => void; price: PriceInfo };
+type Ctx = { openCheckout: () => void; price: PriceInfo; slug: string };
 
 const PurchaseContext = createContext<Ctx | null>(null);
 
@@ -23,7 +24,7 @@ export function PurchaseProvider({
   const [open, setOpen] = useState(false);
   const openCheckout = useCallback(() => setOpen(true), []);
   const close = useCallback(() => setOpen(false), []);
-  const value = useMemo(() => ({ openCheckout, price }), [openCheckout, price]);
+  const value = useMemo(() => ({ openCheckout, price, slug: trip.slug }), [openCheckout, price, trip.slug]);
 
   return (
     <PurchaseContext.Provider value={value}>
@@ -38,7 +39,10 @@ export function BuyButton({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={ctx?.openCheckout}
+      onClick={() => {
+        track("buy_click", { trip: ctx?.slug ?? null });
+        ctx?.openCheckout();
+      }}
       className={`${btnPrimary} ${className}`}
     >
       {sr.trip.buy}

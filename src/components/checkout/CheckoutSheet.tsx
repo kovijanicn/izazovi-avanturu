@@ -4,19 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "framer-motion";
-import type { CheckoutResponse, MeResponse } from "@/types";
+import type { ApiError, CheckoutResponse, MeResponse } from "@/types";
 import { sr } from "@/i18n/sr";
 import { CheckIcon, CloseIcon, LockIcon } from "@/components/ui/icons";
 import { btnLarge, btnPrimary, btnSecondary } from "@/components/ui/button";
-import { LoginForm } from "./LoginForm";
+import { track } from "@/components/analytics/track";
+import { formatPrice } from "@/lib/pricing";
+import { DiscountField, type DiscountState } from "./DiscountField";
 import type { CheckoutTrip, PriceInfo } from "./types";
 
 type Step =
   | { name: "loading" }
-  | { name: "login" }
-  | { name: "review"; email: string }
-  | { name: "owned" }
-  | { name: "redirecting" };
+  | { name: "form"; email: string | null } // email = prijavljen korisnik; null = gost (polje za email)
+  | { name: "owned"; guest: boolean }
+  | { name: "redirecting"; email: string | null };
 
 type Props = {
   open: boolean;
@@ -24,6 +25,14 @@ type Props = {
   trip: CheckoutTrip;
   price: PriceInfo;
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Kod za popust iz linka (`?code=PRVIH100`), čita se kad se sheet otvori. */
+function codeFromUrl(): string | null {
+  const v = new URLSearchParams(window.location.search).get("code");
+  return v && /^[A-Za-z0-9_-]{2,40}$/.test(v) ? v.toUpperCase() : null;
+}
 
 function useIsDesktop() {
   const [desktop, setDesktop] = useState(false);
@@ -39,15 +48,21 @@ function useIsDesktop() {
 
 /**
  * Checkout: bottom-sheet na mobilnom, centrirani modal na desktopu.
- * Korak 1: prijava (preskače se ako je korisnik već prijavljen). Korak 2: pregled + „Plati".
+ * Kupovina samo sa emailom: gost upiše email i ide na plaćanje (nalog se pravi tiho, pristup stiže mejlom).
+ * Prijavljen korisnik vidi samo „Prijavljen si kao…" i dugme.
  */
 export function CheckoutSheet({ open, onClose, trip, price }: Props) {
   const desktop = useIsDesktop();
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState<Step>({ name: "loading" });
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
   const [demo, setDemo] = useState(false);
+  const [discount, setDiscount] = useState<DiscountState>(null);
+  const [initialCode, setInitialCode] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const dragControls = useDragControls();
   const returnFocus = useRef<HTMLElement | null>(null);
 
@@ -59,18 +74,23 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
       if (!res.ok) throw new Error(String(res.status));
       const me = (await res.json()) as MeResponse;
       setDemo(me.demo);
-      if (!me.user) return setStep({ name: "login" });
+      if (!me.user) return setStep({ name: "form", email: null });
       const owned = me.purchases.some((p) => p.tripId === trip.id && p.status === "paid");
-      setStep(owned ? { name: "owned" } : { name: "review", email: me.user.email });
+      setStep(owned ? { name: "owned", guest: false } : { name: "form", email: me.user.email });
     } catch {
-      setStep({ name: "login" });
-      setError(sr.checkout.error);
+      // Bez /api/me i dalje može kao gost: server proverava sve.
+      setStep({ name: "form", email: null });
     }
   }, [trip.id]);
 
   useEffect(() => {
-    if (open) void loadMe();
+    if (!open) return;
+    setInitialCode(codeFromUrl());
+    void loadMe();
   }, [open, loadMe]);
+
+  const total =
+    discount && discount.quote.discount ? formatPrice(discount.quote.totalCents, discount.quote.price.currency) : price.current;
 
   // Fokus, Esc i zaključavanje skrola dok je otvoren.
   useEffect(() => {
@@ -107,23 +127,53 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
     };
   }, [open, onClose]);
 
-  async function pay() {
+  async function pay(e: React.FormEvent) {
+    e.preventDefault();
+    if (step.name !== "form") return;
+    const signedIn = step.email;
+    const address = email.trim();
+    if (!signedIn && !EMAIL_RE.test(address)) {
+      setEmailError(sr.checkout.invalidEmail);
+      emailRef.current?.focus();
+      return;
+    }
     setError(null);
-    setStep({ name: "redirecting" });
+    setEmailError(null);
+    setStep({ name: "redirecting", email: signedIn });
+    track("checkout_start", { trip: trip.slug, guest: !signedIn });
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: trip.slug }),
+        body: JSON.stringify({
+          slug: trip.slug,
+          ...(signedIn ? {} : { email: address }),
+          ...(discount ? { code: discount.code } : {}),
+        }),
       });
-      if (res.status === 401) return setStep({ name: "login" });
-      if (res.status === 409) return setStep({ name: "owned" });
-      if (!res.ok) throw new Error(String(res.status));
+      if (res.status === 409) return setStep({ name: "owned", guest: !signedIn });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as ApiError | null;
+        setStep({ name: "form", email: signedIn });
+        if (body?.error === "invalid_code") {
+          setDiscount(null);
+          setError(sr.checkout.discountStatus.invalid);
+        } else if (body?.error === "invalid_email") {
+          setEmailError(sr.checkout.invalidEmail);
+          window.setTimeout(() => emailRef.current?.focus(), 0);
+        } else if (body?.error === "unauthorized") {
+          // Sesija je istekla u međuvremenu: nastavi kao gost.
+          setStep({ name: "form", email: null });
+        } else {
+          setError(body?.error === "rate_limited" ? sr.checkout.rateLimited : sr.checkout.error);
+        }
+        return;
+      }
       const { checkoutUrl } = (await res.json()) as CheckoutResponse;
       window.location.href = checkoutUrl;
     } catch {
+      setStep({ name: "form", email: signedIn });
       setError(sr.checkout.error);
-      void loadMe();
     }
   }
 
@@ -219,69 +269,120 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={step.name}
-                className="mt-6 border-t border-hairline pt-6"
+                key={step.name === "redirecting" ? "form" : step.name}
                 initial={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: reduceMotion ? 0 : -16 }}
                 transition={{ duration: 0.2 }}
               >
                 {step.name === "loading" && (
-                  <div className="space-y-4" role="status" aria-label={sr.checkout.loading}>
+                  <div className="mt-6 space-y-4 border-t border-hairline pt-6" role="status" aria-label={sr.checkout.loading}>
                     <div className="h-14 rounded-[var(--radius-inner)] bg-fill" />
                     <div className="h-14 rounded-full bg-fill" />
                   </div>
                 )}
 
-                {step.name === "login" && (
-                  <>
-                    {error && (
-                      <p role="alert" className="mb-4 text-t5 text-danger">
-                        {error}
-                      </p>
-                    )}
-                    <LoginForm next={`/checkout/${trip.slug}`} onSignedIn={loadMe} compact />
-                  </>
-                )}
-
-                {(step.name === "review" || step.name === "redirecting") && (
-                  <div>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-t4 text-ink-2">{sr.checkout.total}</span>
-                      <span className="text-t3 font-semibold tabular-nums">{price.current}</span>
+                {(step.name === "form" || step.name === "redirecting") && (
+                  <form onSubmit={pay} noValidate>
+                    <div className="mt-6 border-t border-hairline pt-4">
+                      {discount?.quote.discount && (
+                        <div className="mb-2 flex items-baseline justify-between gap-4 text-t5 text-ink-2">
+                          <span>{sr.checkout.discountLine(discount.code)}</span>
+                          <span className="tabular-nums">
+                            −{formatPrice(discount.quote.discount.savedCents, discount.quote.price.currency)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-baseline justify-between gap-4">
+                        <span className="text-t4 text-ink-2">{sr.checkout.total}</span>
+                        <span className="text-t3 font-semibold tabular-nums">{total}</span>
+                      </div>
                     </div>
-                    {step.name === "review" && (
-                      <p className="mt-2 text-t5 text-ink-2">{sr.checkout.signedInAs(step.email)}</p>
+
+                    {step.email ? (
+                      <p className="mt-6 text-t5 text-ink-2">{sr.checkout.signedInAs(step.email)}</p>
+                    ) : (
+                      <div className="mt-6">
+                        <label htmlFor="checkout-email" className="mb-2 block text-t5 text-ink-2">
+                          {sr.checkout.guestEmailLabel}
+                        </label>
+                        <input
+                          ref={emailRef}
+                          id="checkout-email"
+                          name="email"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          required
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (emailError) setEmailError(null);
+                          }}
+                          placeholder={sr.checkout.emailPlaceholder}
+                          aria-invalid={Boolean(emailError)}
+                          aria-describedby={emailError ? "checkout-email-error" : "checkout-email-hint"}
+                          disabled={step.name === "redirecting"}
+                          className={`h-14 w-full rounded-[var(--radius-inner)] bg-fill px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none light:bg-bg ${
+                            emailError ? "shadow-[inset_0_0_0_2px_var(--danger)]" : "focus:shadow-[inset_0_0_0_2px_var(--ink)]"
+                          }`}
+                        />
+                        {emailError ? (
+                          <p id="checkout-email-error" role="alert" className="mt-2 text-t5 text-danger">
+                            {emailError}
+                          </p>
+                        ) : (
+                          <p id="checkout-email-hint" className="mt-2 text-t5 text-ink-2">
+                            {sr.checkout.guestEmailHint}
+                          </p>
+                        )}
+                      </div>
                     )}
+
+                    <DiscountField
+                      key={initialCode ?? "none"}
+                      slug={trip.slug}
+                      initialCode={initialCode}
+                      onChange={setDiscount}
+                      disabled={step.name === "redirecting"}
+                    />
+
                     {error && (
                       <p role="alert" className="mt-4 text-t5 text-danger">
                         {error}
                       </p>
                     )}
+
                     <button
-                      type="button"
-                      onClick={pay}
+                      type="submit"
                       disabled={step.name === "redirecting"}
                       className={`${btnPrimary} ${btnLarge} mt-6`}
                     >
-                      {step.name === "redirecting" ? sr.checkout.paying : sr.checkout.pay(price.current)}
+                      {step.name === "redirecting" ? sr.checkout.paying : sr.checkout.pay(total)}
                     </button>
-                    <p className="mt-4 flex items-center justify-center gap-2 text-center text-t6 text-ink-2">
+                    <p className="mt-4 text-center text-t6 text-ink-2">{sr.checkout.guarantee}</p>
+                    <p className="mt-2 flex items-center justify-center gap-2 text-center text-t6 text-ink-2">
                       <LockIcon className="size-4 shrink-0" />
-                      {demo ? sr.demo.payNote : sr.checkout.secure}
+                      {demo ? sr.demo.payNote : sr.checkout.secureGuest}
                     </p>
-                  </div>
+                  </form>
                 )}
 
                 {step.name === "owned" && (
-                  <div className="text-center">
+                  <div className="mt-6 border-t border-hairline pt-6 text-center">
                     <div className="mx-auto grid size-14 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
                       <CheckIcon className="size-7" />
                     </div>
-                    <p className="mt-4 text-t4 font-semibold">{sr.checkout.alreadyOwned}</p>
-                    <Link href="/account" className={`${btnSecondary} ${btnLarge} mt-6`}>
-                      {sr.checkout.openMyTrips}
-                    </Link>
+                    <p className="mt-4 text-t4 font-semibold">
+                      {step.guest ? sr.checkout.alreadyOwnedGuest : sr.checkout.alreadyOwned}
+                    </p>
+                    {!step.guest && (
+                      <Link href={`/moja-putovanja/${trip.slug}`} className={`${btnSecondary} ${btnLarge} mt-6`}>
+                        {sr.checkout.openMaterials}
+                      </Link>
+                    )}
                   </div>
                 )}
               </motion.div>

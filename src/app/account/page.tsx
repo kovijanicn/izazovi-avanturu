@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: sr.account.title, robots: { index: fa
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ success?: string; error?: string }>;
+  searchParams: Promise<{ success?: string; error?: string; check_email?: string; trip?: string }>;
 }) {
-  const { success, error } = await searchParams;
+  const { success, error, check_email: checkEmail, trip } = await searchParams;
   const trips: AccountTrip[] = (await getPublishedTrips()).map((t) => ({
     id: t.id,
     slug: t.slug,
@@ -25,7 +25,13 @@ export default async function AccountPage({
   return (
     <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+48px)]">
       <TopBar />
-      <AccountView trips={trips} success={success === "1"} error={Boolean(error)} />
+      <AccountView
+        trips={trips}
+        success={success === "1"}
+        checkEmail={checkEmail === "1"}
+        purchasedSlug={trip ?? null}
+        error={Boolean(error)}
+      />
     </main>
   );
 }

@@ -11,6 +11,7 @@ import { hasSupabase } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { CheckIcon, ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
 import { btnPrimary, btnSecondary } from "@/components/ui/button";
+import { track } from "@/components/analytics/track";
 
 export type AccountTrip = { id: string; slug: string; title: string; region: string; coverImage: string };
 
@@ -18,7 +19,19 @@ type State = { status: "loading" } | { status: "error" } | { status: "ready"; me
 
 const dateFmt = new Intl.DateTimeFormat("sr-Latn-RS", { day: "numeric", month: "long", year: "numeric" });
 
-export function AccountView({ trips, success, error }: { trips: AccountTrip[]; success: boolean; error: boolean }) {
+export function AccountView({
+  trips,
+  success,
+  checkEmail,
+  purchasedSlug,
+  error,
+}: {
+  trips: AccountTrip[];
+  success: boolean;
+  checkEmail: boolean;
+  purchasedSlug: string | null;
+  error: boolean;
+}) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
   const [toast, setToast] = useState(success);
@@ -41,10 +54,12 @@ export function AccountView({ trips, success, error }: { trips: AccountTrip[]; s
   // Ukloni ?success=1 iz URL-a (da se toast ne ponavlja pri osvežavanju) i sakrij posle 6s.
   useEffect(() => {
     if (!success) return;
+    track("purchase_success", { trip: purchasedSlug, guest: checkEmail });
+    // Gost koji nije prijavljen ostaje na poruci „Proveri mejl" (URL se čisti, poruka ostaje u stanju).
     router.replace("/account", { scroll: false });
     const t = window.setTimeout(() => setToast(false), 6000);
     return () => window.clearTimeout(t);
-  }, [success, router]);
+  }, [success, router, purchasedSlug, checkEmail]);
 
   async function logout() {
     const supabase = hasSupabase ? createClient() : null;
@@ -128,7 +143,21 @@ export function AccountView({ trips, success, error }: { trips: AccountTrip[]; s
         </div>
       )}
 
-      {me && !me.user && (
+      {me && !me.user && success && checkEmail && (
+        <div className="panel mt-6 p-6 text-center md:p-8">
+          <div className="mx-auto grid size-20 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
+            <CheckIcon className="size-9" />
+          </div>
+          <h2 className="mt-6 text-t2 font-semibold">{sr.account.paidTitle}</h2>
+          <p className="mx-auto mt-2 max-w-[400px] text-t4 text-ink-2">{sr.account.checkEmailText}</p>
+          <p className="mt-4 text-t6 text-ink-2">{sr.account.checkEmailHint}</p>
+          <Link href="/" className={`${btnSecondary} mt-6`}>
+            {sr.account.browse}
+          </Link>
+        </div>
+      )}
+
+      {me && !me.user && !(success && checkEmail) && (
         <div className="panel mt-6 p-6">
           <p className="text-t4 font-semibold">{sr.account.notSignedIn}</p>
           <p className="mt-1 text-t5 text-ink-2">{sr.account.notSignedInText}</p>
