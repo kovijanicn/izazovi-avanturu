@@ -1,5 +1,6 @@
 // Generiše supabase/seed.sql iz TypeScript seed podataka (jedan izvor istine).
 // Pokretanje (Node 22.6+): node --experimental-strip-types supabase/generate-seed.mjs
+// (test src/lib/db/seed-sql.test.ts pada ako seed.sql nije regenerisan posle izmene seed podataka)
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { seedTrips } from "../src/lib/db/seed-data.ts";
@@ -16,6 +17,8 @@ const arr = (a) => `array[${a.map(q).join(", ")}]::text[]`;
 const json = (v) => `${q(JSON.stringify(v))}::jsonb`;
 const ts = (v) => (v ? `${q(v)}::timestamptz` : "null");
 
+/** Ceo seed.sql kao string (koristi ga i test da proveri da je fajl usklađen). */
+export function generateSeedSql() {
 const out = [];
 out.push(`-- Seed podaci. GENERISANO iz src/lib/db/seed-data.ts, seed-materials.ts i seed-discounts.ts.
 -- Ne menjaj ručno: izmeni TS fajlove pa pokreni
@@ -110,6 +113,11 @@ on conflict (code) do update set
 `);
 }
 
+  return out.join("\n");
+}
+
 const target = fileURLToPath(new URL("./seed.sql", import.meta.url));
-writeFileSync(target, out.join("\n"));
-console.log(`seed.sql: ${seedTrips.length} putovanja, ${seedMaterials.length} sa materijalima, ${seedDiscounts.length} kodova`);
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  writeFileSync(target, generateSeedSql());
+  console.log(`seed.sql: ${seedTrips.length} putovanja, ${seedMaterials.length} sa materijalima, ${seedDiscounts.length} kodova`);
+}
