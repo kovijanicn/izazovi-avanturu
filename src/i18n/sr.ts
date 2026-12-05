@@ -257,6 +257,13 @@ export const sr = {
     authError: "Prijava nije uspela. Pokušaj ponovo.",
     demoOutbox: "Demo: otvori mejl iz sandučeta",
     demoNote: "Demo: mejl se ne šalje, link je u sandučetu.",
+    testTitle: "Test nalog",
+    testText: "Samo za pregled demo verzije: sva putovanja i admin.",
+    testUsername: "Korisničko ime",
+    testPassword: "Lozinka",
+    testSubmit: "Prijavi se",
+    testBusy: "Prijavljujem…",
+    testWrong: "Pogrešno korisničko ime ili lozinka.",
   },
   account: {
     title: "Moj nalog",

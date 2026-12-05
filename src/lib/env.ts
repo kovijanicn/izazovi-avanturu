@@ -21,6 +21,9 @@ const schema = z.object({
   DEMO_MODE: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
   /** Ključ za potpisivanje demo kolačića. */
   DEMO_SECRET: optionalString,
+  /** Test nalog (`/api/dev/test-login`, samo demo režim). Bez njih u demo režimu: `test` / `test`. */
+  TEST_LOGIN_USER: optionalString,
+  TEST_LOGIN_PASSWORD: optionalString,
   /** Zarezom odvojeni emailovi administratora (`/api/admin/**`). */
   ADMIN_EMAILS: optionalString,
   /** Opciono: Upstash Redis REST za deljeno ograničenje broja zahteva (bez njih: memorija). */
@@ -52,6 +55,8 @@ export const env: Env = schema.parse({
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   DEMO_MODE: process.env.DEMO_MODE,
   DEMO_SECRET: process.env.DEMO_SECRET,
+  TEST_LOGIN_USER: process.env.TEST_LOGIN_USER,
+  TEST_LOGIN_PASSWORD: process.env.TEST_LOGIN_PASSWORD,
   ADMIN_EMAILS: process.env.ADMIN_EMAILS,
   UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,

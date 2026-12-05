@@ -5,6 +5,7 @@ import type { AdminStatus } from "@/types";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { AdminDataError } from "@/lib/db/admin";
 import { env, hasSupabase, hasSupabaseAdmin, isDemo } from "@/lib/env";
+import { TEST_LOGIN_EMAIL } from "@/lib/test-login";
 import { zodIssues } from "@/lib/validation/admin";
 
 /** Emailovi administratora iz `ADMIN_EMAILS` (mala slova). */
@@ -15,11 +16,16 @@ export function adminEmails(raw = env.ADMIN_EMAILS): string[] {
     .filter(Boolean);
 }
 
-/** Admin: email u ADMIN_EMAILS. U demo režimu bez ADMIN_EMAILS svaki prijavljen korisnik (samo memorija). */
-export function isAdminEmail(email: string | null | undefined, list = adminEmails()): boolean {
+/**
+ * Admin: email u ADMIN_EMAILS. U demo režimu bez ADMIN_EMAILS svaki prijavljen korisnik (samo memorija),
+ * a test nalog (`TEST_LOGIN_EMAIL`) je u demo režimu uvek admin.
+ */
+export function isAdminEmail(email: string | null | undefined, list = adminEmails(), demo = isDemo): boolean {
   if (!email) return false;
-  if (list.length === 0) return isDemo;
-  return list.includes(email.trim().toLowerCase());
+  const normalized = email.trim().toLowerCase();
+  if (demo && normalized === TEST_LOGIN_EMAIL) return true;
+  if (list.length === 0) return demo;
+  return list.includes(normalized);
 }
 
 export type AdminMode = AdminStatus["mode"];

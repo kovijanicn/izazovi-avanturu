@@ -115,6 +115,7 @@ export interface ApiError {
     | "invalid_body"
     | "invalid_email"
     | "not_found"
+    | "invalid_credentials"
     | "already_owned"
     | "checkout_failed"
     | "invalid_signature"
@@ -158,6 +159,16 @@ export interface MagicLinkRequest {
 }
 
 export interface DevLoginResponse {
+  user: { id: string; email: string };
+}
+
+/** `POST /api/dev/test-login` (samo demo režim): test nalog sa svim putovanjima i admin pravima. */
+export interface TestLoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface TestLoginResponse {
   user: { id: string; email: string };
 }
 

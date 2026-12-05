@@ -87,6 +87,7 @@ Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.
 | GET | `/api/dev/outbox/[id]` | – | HTML jednog mejla (`latest` = poslednji). Isti uslovi kao gore. |
 | GET | `/api/dev/email-preview?kind=` | – | Pregled šablona sa primer podacima: `purchase_confirmation`, `magic_link`, `already_owned`, `refund`. Samo demo / lokalno. |
 | POST | `/api/dev-login` | – | body `{ email }` → `{ user: { id, email } }` + kolačić `ia_demo_user`. Radi samo u demo režimu (i u produkciji); inače 404. 429 `rate_limited`. |
+| POST | `/api/dev/test-login` | – | **Test nalog za art direktora, samo demo režim** (inače 404). body `TestLoginRequest { username, password }` → `TestLoginResponse { user: { id, email } }`. Kredencijali iz `TEST_LOGIN_USER` / `TEST_LOGIN_PASSWORD`; bez njih u demo režimu `test` / `test`. Poređenje `timingSafeEqual`. Uspeh postavlja kolačić `ia_demo_user` za `test@izazoviavanturu.test` i `ia_demo_purchases` sa **svim objavljenim putovanjima** (`paid`), pa se otvaraju materijali svih putovanja; taj email je u demo režimu i admin. 400 `invalid_body`, 401 `invalid_credentials`, 429 `rate_limited` (deli limit sa `/api/dev-login`, 10/min po IP-u). |
 | POST | `/api/dev-logout` | – | briše demo kolačić korisnika → `{ ok: true }`. Samo u demo režimu. |
 | GET | `/auth/callback?code=...&next=/putanja` | – | Supabase razmena koda za sesiju; `next` mora biti relativna putanja (inače `/`). Greška → `/login?error=auth&next=...` |
 
@@ -108,7 +109,7 @@ Posle uspešne uplate Lemon Squeezy vraća na `/account?success=1&trip=<slug>`.
 - Frontend: pročitaj `?code=` sa stranice putovanja i prosledi ga u quote i checkout.
 
 ## Admin (B5)
-Admin je korisnik čiji je email u `ADMIN_EMAILS` (zarezom odvojeni, mala/velika slova nebitna). U demo režimu bez `ADMIN_EMAILS` admin je **svaki prijavljen demo korisnik**, a izmene žive samo u memoriji servera (nestaju posle restarta; na Vercel-u nisu deljene između instanci). Sa Supabase-om bez `SUPABASE_SERVICE_ROLE_KEY` admin je samo za čitanje.
+Admin je korisnik čiji je email u `ADMIN_EMAILS` (zarezom odvojeni, mala/velika slova nebitna). U demo režimu je `test@izazoviavanturu.test` (test nalog, `/api/dev/test-login`) uvek admin, pored `ADMIN_EMAILS`. U demo režimu bez `ADMIN_EMAILS` admin je **svaki prijavljen demo korisnik**, a izmene žive samo u memoriji servera (nestaju posle restarta; na Vercel-u nisu deljene između instanci). Sa Supabase-om bez `SUPABASE_SERVICE_ROLE_KEY` admin je samo za čitanje.
 Posle svake izmene server zove `revalidatePath` za `/`, `/trip/<slug>` (i stari slug) i `/api/materials/<slug>/preview`.
 
 | Metod | Ruta | Opis |
@@ -148,6 +149,7 @@ Supabase magic link važi koliko je podešeno u Supabase-u (podrazumevano 1 h) i
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `PAYMENT_PROVIDER` (`mock` | `lemonsqueezy`, podrazumevano `mock`), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `NEXT_PUBLIC_SITE_URL`,
 `DEMO_MODE` (`1` | `0`; bez Supabase-a podrazumevano uključen), `DEMO_SECRET` (ključ za potpis demo kolačića; bez njega se koristi javno poznat demo ključ),
+`TEST_LOGIN_USER`, `TEST_LOGIN_PASSWORD` (test nalog u demo režimu; podrazumevano `test` / `test`),
 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (opciono), `RATE_LIMIT_DISABLED`,
 `ADMIN_EMAILS` (npr. `ana@izazoviavanturu.rs,marko@izazoviavanturu.rs`),
 `RESEND_API_KEY`, `EMAIL_FROM` (npr. `Izazovi avanturu <kupovina@izazoviavanturu.rs>`), `EMAIL_REPLY_TO` (opciono).
