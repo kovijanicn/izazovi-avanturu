@@ -159,6 +159,7 @@ Opciono, da i Supabase-ovi mejlovi (npr. Google prijava ne šalje mejl, ali potv
 | `NEXT_PUBLIC_SITE_URL` | `https://izazoviavanturu.rs` (bez `/` na kraju) | 4 | samo Production |
 | `ADMIN_EMAILS` | tvoj email, više njih odvojeno zarezom | – | oba |
 | `DEMO_SECRET` | nasumičan niz od bar 32 znaka (drugačiji od webhook tajne) | – | oba |
+| `PROTECTION_SECRET` | nasumičan niz od bar 32 znaka (treći, drugačiji); **ne menjaj ga posle**, jer od njega zavise otisci u tekstu | 7.1 | oba |
 
 3. Posle unosa: **Deployments** → poslednji deploy → **⋯** → **Redeploy**. Vrednosti počinju da važe tek posle novog deploy-a.
 
@@ -193,3 +194,42 @@ Ako sve prođe, pređi na prava plaćanja (2.6).
 | Klik na **Kupi** javlja grešku | Proveri `LEMONSQUEEZY_STORE_ID` (samo cifre) i `LEMONSQUEEZY_VARIANT_ID`, i da je proizvod objavljen. |
 | Admin javlja „Samo čitanje" | Nedostaje `SUPABASE_SERVICE_ROLE_KEY`. |
 | Admin javlja „nemaš pristup" | Tvoj email nije u `ADMIN_EMAILS` (ili se razlikuje u pisanju). |
+
+---
+
+## 7. Zaštita sadržaja (vodeni žig, video, PDF, botovi)
+Sve iz `docs/zastita-sadrzaja.md` već radi bez novih naloga: vodeni žig sa emailom kupca, najviše 3 uređaja, ograničenja i zaključavanje sa otključavanjem preko mejla, PDF po kupcu, nevidljivi otisak u tekstu i pravilo za povraćaj. Za Supabase pokreni i migraciju `supabase/migrations/0006_content_protection.sql` (isto kao 0001–0005, SQL Editor → Run).
+Ovo ispod je **opciono**, kad odlučiš da video premestiš sa YouTube-a ili uključiš zaštitu od botova.
+
+### 7.1 Tajni ključ zaštite
+`PROTECTION_SECRET`: napravi nasumičan niz (npr. menadžer lozinki → „generate", 40 znakova) i upiši ga u Vercel (tabela u koraku 5). Koristi se za nevidljivi otisak kupca u tekstu, potpisane linkove i kolačić uređaja. Ako se promeni, stari otisci se više ne prepoznaju.
+
+### 7.2 Bunny Stream (privatni video, preporuka)
+1. https://bunny.net → **Sign up** → **Stream** → **Add Video Library** (ime: `izazovi-avanturu`, region Evropa).
+2. Otpremi snimak (**Upload**). Kad se obradi, kopiraj **Video ID** (GUID, npr. `3f2a…`).
+3. Biblioteka → **API**: zapiši **Library ID** (broj).
+4. Biblioteka → **Security**:
+   - **Enable Token Authentication** → uključi. Ispod se vidi **Token Authentication Key**: zapiši ga.
+   - **Allowed Domains**: dodaj `izazoviavanturu.rs` (i Vercel preview domen ako želiš da radi i tamo).
+   - **Block direct url file access** → uključi.
+5. Vercel promenljive: `BUNNY_STREAM_LIBRARY_ID` = broj iz koraka 3, `BUNNY_STREAM_TOKEN_KEY` = ključ iz koraka 4 (oba za Production i Preview). Redeploy.
+6. U adminu, u JSON-u materijala, za taj video upiši `"provider": "bunny"` i `"videoId": "<GUID>"`.
+
+Sajt tada pravi link za plejer koji važi 1 sat i radi samo za prijavljenog kupca; preko plejera luta email kupca. Bez ključeva video sa `provider: "bunny"` javlja „Video trenutno nije dostupan".
+
+### 7.3 Vimeo (alternativa)
+1. Vimeo plan koji dozvoljava privatne snimke (Starter ili jači).
+2. Snimak → **Privacy** → **Unlisted** (ili „Hide from Vimeo") i **Embed: Specific domains** → `izazoviavanturu.rs`.
+3. Iz linka za deljenje `https://vimeo.com/123456789/abcdef1234` uzmi id i hash, pa u JSON materijala upiši `"provider": "vimeo"`, `"videoId": "123456789:abcdef1234"`.
+Vimeo nema linkove koji ističu; zaštitu daju zabrana na drugim domenima i privatni hash. Nisu potrebne promenljive u Vercel-u.
+
+### 7.4 YouTube
+Ostaje za besplatne epizode i primere (`"provider": "youtube"`). Nemoj stavljati plaćene lekcije kao „unlisted" na YouTube: link može da otvori svako.
+
+### 7.5 Vercel BotID (zaštita od botova)
+1. Vercel → projekat → **Firewall** → **Rules** → uključi **Vercel BotID** (Deep Analysis je jači, ali se naplaćuje po proveri; osnovni nivo je dovoljan za početak).
+2. Vercel promenljiva `NEXT_PUBLIC_BOTID_ENABLED` = `1` (Production), pa Redeploy.
+Štiti prijavu, checkout i materijale; bot dobija „pristup odbijen". Lokalno i bez ove promenljive ne radi ništa. Proveri na produkciji: obična kupovina i prijava moraju da rade kao pre.
+
+### 7.6 Limiti (po potrebi)
+Podrazumevano: 300 zahteva za materijale na sat, 20 dana na minut, 1000 dnevno, najviše 3 države ili 10 IP adresa za 24 h, 3 uređaja, garancija 14 dana. Menjaju se promenljivama `MATERIALS_LIMIT_HOUR`, `MATERIALS_LIMIT_DAYS_PER_MIN`, `MATERIALS_LIMIT_DAILY`, `SHARING_MAX_COUNTRIES`, `SHARING_MAX_IPS`, `MAX_DEVICES`, `REFUND_GUARANTEE_DAYS`. Za deljene limite preko svih Vercel instanci preporučen je Upstash (korak 5).
