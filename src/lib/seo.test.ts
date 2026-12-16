@@ -4,7 +4,7 @@ import { buildMetadata, jsonLdScript, tripJsonLd, tripMetadata } from "./seo";
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 
-const rosa = seedTrips[0];
+const rosa = seedTrips.find((t) => t.slug === "rosa-khutor")!;
 
 describe("seo", () => {
   it("Product JSON-LD uses the server sale price and no fake ratings", () => {

@@ -3,13 +3,52 @@
 --   node --experimental-strip-types supabase/generate-seed.mjs
 -- Pokretanje: supabase db reset (lokalno) ili SQL Editor u Supabase-u (vidi supabase/README.md).
 -- Materijali za rosa-khutor i stara-planina su PRIMER SADRŽAJA (materials_example = true).
+-- offroad-bih je pravi sadržaj (moduli + preuzimanja); PDF-ove posebno postaviti u bucket materials
+-- (putanje iz trip_downloads.storage_path, lokalne kopije u content/materials/).
 
 insert into public.trips (
   id, slug, title, region, country, date_label, cover_image, gallery,
   summary, description_md, includes, agency_price_cents, diy_budget_cents, price_cents,
   sale_price_cents, sale_ends_at, currency, stats, youtube_url, sort_order, published,
-  preview_day, maps_url, pdf_path, materials_example
+  preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md
 ) values
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006',
+    'offroad-bih',
+    'Offroad BiH',
+    'Sarajevo → Mostar',
+    'Bosna i Hercegovina',
+    '6–8 dana · 530 km',
+    '/images/trips/offroad-bih/cover.jpg',
+    array['/images/trips/offroad-bih/gallery-1.jpg', '/images/trips/offroad-bih/gallery-2.jpg', '/images/trips/offroad-bih/gallery-3.jpg']::text[],
+    '530 km od Sarajeva do Mostara, 70% makadamom. Laka ruta za početnike sa 4×4 vozilom, bez blokada diferencijala.',
+    '## Sarajevo → Mostar, van asfalta
+
+Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodna za početnike; potrebno je 4×4 vozilo, blokade diferencijala nisu potrebne. Našim tempom traje 8 dana, a može i za 6.
+
+### Šta je u blueprintu
+- **Pripreme**: osnovne informacije, vozilo i mehanika, odeća i oprema za kampovanje, kuhinja, hrana i voda, bezbednost na ruti.
+- **Ruta dan po dan**: Dan 1 (Sarajevo – Igman – Bjelašnica) i Dan 2 (Bjelašnica – Lukomir – Čuhovići – Blace).
+- **Preuzimanja**: kompletan vodič, checklista za pakovanje i PDF za Dan 1 i Dan 2.
+
+### Uskoro
+Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu kao dopuna ovog vodiča.',
+    array['9 videa: uvod, 6 poglavlja i Dan 1–2', '4 PDF-a za preuzimanje i štampu', 'GPX fajlovi rute', 'Spisak preporučene opreme', 'Dani 3–8 stižu kao dopuna']::text[],
+    0,
+    0,
+    3900,
+    null,
+    null,
+    'EUR',
+    '[{"icon":"distance","value":"530 km","label":"Ukupna dužina"},{"icon":"terrain","value":"70% van asfalta","label":"Van asfalta"},{"icon":"days","value":"6–8 dana","label":"Trajanje"},{"icon":"vehicle","value":"4×4","label":"Vozilo"}]'::jsonb,
+    null,
+    0,
+    true,
+    null,
+    null,
+    null,
+    false,
+    '[{"title":"Ukupna dužina","value":"530 km","note":"Sarajevo → Mostar"},{"title":"Van asfalta","value":"70%","note":"makadam, bez skretanja sa puta"},{"title":"Trajanje","value":"6–8 dana","note":"našim tempom: 8 dana"},{"title":"Težina","value":"Laka","note":"pogodna za početnike"},{"title":"Vozilo","value":"4×4","note":"blokade diferencijala nisu potrebne"},{"title":"Sezona","value":"maj – sept.","note":"najstabilnije: jun – avgust"}]'::jsonb,
+    'Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu uskoro, kao dopuna ovog vodiča.'),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001',
     'rosa-khutor',
     'Rosa Khutor',
@@ -45,7 +84,9 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     1,
     'https://www.google.com/maps/dir/Sochi+International+Airport/Esto-Sadok/Rosa+Khutor/',
     null,
-    true),
+    true,
+    '[]'::jsonb,
+    null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000002',
     'stara-planina',
     'Stara planina',
@@ -78,7 +119,9 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     1,
     'https://www.google.com/maps/dir/Beograd/Pirot/Dojkinci/Babin+Zub/',
     null,
-    true),
+    true,
+    '[]'::jsonb,
+    null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000003',
     'balkanski-road-trip',
     'Durmitor i Sutjeska',
@@ -111,7 +154,9 @@ Devet dana, 1.240 km i dve granice. Krećemo iz Beograda preko Višegrada, kroz 
     null,
     null,
     null,
-    false),
+    false,
+    '[]'::jsonb,
+    null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000004',
     'gruzija-kazbegi',
     'Kazbegi i Svaneti',
@@ -144,7 +189,9 @@ Dvanaest dana od Tbilisija preko Gruzijskog vojnog puta do Kazbegija, pa noćnim
     null,
     null,
     null,
-    false),
+    false,
+    '[]'::jsonb,
+    null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000005',
     'kirgistan-pamir',
     'Son-Kul i Pamir',
@@ -177,7 +224,9 @@ Dvanaest dana od Tbilisija preko Gruzijskog vojnog puta do Kazbegija, pa noćnim
     null,
     null,
     null,
-    false)
+    false,
+    '[]'::jsonb,
+    null)
 on conflict (slug) do update set
   title = excluded.title, region = excluded.region, country = excluded.country,
   date_label = excluded.date_label, cover_image = excluded.cover_image, gallery = excluded.gallery,
@@ -187,13 +236,15 @@ on conflict (slug) do update set
   sale_ends_at = excluded.sale_ends_at, stats = excluded.stats, youtube_url = excluded.youtube_url,
   sort_order = excluded.sort_order, published = excluded.published,
   preview_day = excluded.preview_day, maps_url = excluded.maps_url, pdf_path = excluded.pdf_path,
-  materials_example = excluded.materials_example;
+  materials_example = excluded.materials_example, facts = excluded.facts, coming_soon_md = excluded.coming_soon_md;
 
-delete from public.trip_days where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002');
-delete from public.trip_places where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002');
-delete from public.trip_videos where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002');
-delete from public.trip_budget_items where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002');
-delete from public.trip_packing_items where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002');
+delete from public.trip_days where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
+delete from public.trip_places where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
+delete from public.trip_videos where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
+delete from public.trip_budget_items where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
+delete from public.trip_packing_items where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
+delete from public.trip_modules where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
+delete from public.trip_downloads where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
 
 -- rosa-khutor
 insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md) values
@@ -365,6 +416,28 @@ insert into public.trip_packing_items (id, trip_id, category, label, essential, 
   ('7b1e9f3a-9ac4-4002-8008-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'tech', 'Offline mapa (preuzeta pre puta)', true, 'Signal je slab posle Pirota.', 7),
   ('7b1e9f3a-9ac4-4002-8009-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'health', 'Krema za sunce i komarce', false, null, 8),
   ('7b1e9f3a-9ac4-4002-8010-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'health', 'Mala apoteka (flasteri za žuljeve)', true, null, 9);
+
+-- offroad-bih
+insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md) values
+  ('7b1e9f3a-da70-4006-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 1, 'Sarajevo – Igman – Bjelašnica', 'Sarajevo', 'Bjelašnica', array['car']::text[], 'Start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 0, null, 52, null, null),
+  ('7b1e9f3a-da70-4006-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 2, 'Bjelašnica – Lukomir – Čuhovići – Blace', 'Bjelašnica', 'Blace', array['car']::text[], 'Vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 0, null, 87, null, null);
+
+insert into public.trip_modules (trip_id, module_key, number, label, title, description_md, group_key, video_provider, video_id, video_duration_sec, attachment_id, links, free_preview, day_number, sort_order) values
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '00_uvod', '00', 'Uvod', 'Dobrodošli', 'Ko smo, šta je ova tura i kako da koristite vodič.', 'prep', 'youtube', null, 49, null, '[]'::jsonb, true, null, 0),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '01_osnovne_informacije', '01', 'Poglavlje 1', 'Osnovne informacije', 'Dužina, trajanje, težina, potrebno vozilo i najbolji period. Ispod videa: GPX cele rute.', 'prep', 'bunny', null, 180, null, '[{"kind":"gpx","title":"GPX cele rute","url":null}]'::jsonb, false, null, 1),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '02_vozilo', '02', 'Poglavlje 2', 'Vozilo i mehanika', 'Šta vozilo mora da ima i šta da proverite pre polaska.', 'prep', 'bunny', null, 445, null, '[{"kind":"gear","title":"Preporučena oprema za vozilo","url":null}]'::jsonb, false, null, 2),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '03_odeca_i_kamp_oprema', '03', 'Poglavlje 3', 'Odeća i oprema za kampovanje', 'Slojevi odeće, obuća, šator, vreća, lampa i drva.', 'prep', 'bunny', null, 517, 'checklista', '[{"kind":"gear","title":"Preporučena kamp oprema","url":null}]'::jsonb, false, null, 3),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '04_kuhinja_hrana_voda', '04', 'Poglavlje 4', 'Kuhinja, hrana i voda', 'Minimalna kuhinja, gas, voda, snabdevanje i pravila za vatru.', 'prep', 'bunny', null, 297, null, '[]'::jsonb, false, null, 4),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '05_bezbednost', '05', 'Poglavlje 5', 'Bezbednost na ruti', 'Lekovi i prva pomoć, higijena, komunikacija, offline mape, mine i divljina.', 'prep', 'bunny', null, 361, null, '[]'::jsonb, false, null, 5),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_ruta_uvod', '06', 'Poglavlje 6', 'Ruta dan po dan', 'Kako su organizovani dani i GPX fajlovi za svaki dan.', 'route', 'bunny', null, 51, null, '[]'::jsonb, false, null, 6),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_dan_1', '06.1', 'Dan 1', 'Sarajevo – Igman – Bjelašnica', '52 km · start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 'route', 'bunny', null, 162, 'dan-1', '[{"kind":"gpx","title":"GPX – Dan 1","url":null}]'::jsonb, false, 1, 7),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_dan_2', '06.2', 'Dan 2', 'Bjelašnica – Lukomir – Čuhovići – Blace', '87 km · vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 'route', 'bunny', null, 390, 'dan-2', '[{"kind":"gpx","title":"GPX – Dan 2","url":null}]'::jsonb, false, 2, 8);
+
+insert into public.trip_downloads (trip_id, file_key, title, file_name, storage_path, size_bytes, sort_order) values
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 'vodic', 'Kompletan vodič', 'Blueprint - Offroad BiH - kompletan vodic.pdf', 'offroad-bih/kompletan-vodic.pdf', null, 0),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 'checklista', 'Checklista za pakovanje', 'Checklista za pakovanje.pdf', 'offroad-bih/checklista-za-pakovanje.pdf', null, 1),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 'dan-1', 'Dan 1: Sarajevo – Igman – Bjelašnica', 'Dan 1 - Sarajevo - Igman - Bjelašnica.pdf', 'offroad-bih/dan-1.pdf', null, 2),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 'dan-2', 'Dan 2: Bjelašnica – Lukomir – Čuhovići – Blace', 'Dan 2 - Bjelašnica - Lukomir - Čuhovići - Blace.pdf', 'offroad-bih/dan-2.pdf', null, 3);
 
 insert into public.discount_codes (code, percent_off, amount_off_cents, trip_id, starts_at, ends_at, max_redemptions, active, note) values
   ('PRVIH100', 20, null, null, null, '2027-03-01T00:00:00.000Z'::timestamptz, 100, true, 'Primer: prvih 100 kupaca, −20 % na sve.'),

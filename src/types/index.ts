@@ -9,7 +9,9 @@ export type TripStatIcon =
   | "budget"
   | "days"
   | "countries"
-  | "snow";
+  | "snow"
+  | "terrain"
+  | "vehicle";
 
 export interface TripStat {
   icon: TripStatIcon;
@@ -142,7 +144,8 @@ export interface ApiError {
     | "invalid_transition"
     | "tracking_required"
     | "invalid_token"
-    | "invalid_api_key";
+    | "invalid_api_key"
+    | "video_coming_soon";
 }
 
 export type EmailKind =
@@ -303,6 +306,107 @@ export interface MapBounds {
   west: number;
 }
 
+// ───────────────────────── Moduli (blueprint sa poglavljima, npr. offroad-bih) ─────────────────────────
+
+/** Ključna činjenica putovanja („Ukupna dužina", „530 km", „Sarajevo → Mostar"). */
+export interface TripFact {
+  title: string;
+  value: string;
+  note: string | null;
+}
+
+/** Link ispod videa modula. `url: null` = još ne postoji; kupcu se takav link ne šalje. */
+export interface TripModuleLink {
+  kind: "gpx" | "gear" | "link";
+  title: string;
+  url: string | null;
+}
+
+/** Video modula. `videoId: null` = video stiže uskoro (prikaži „Video stiže uskoro", ne grešku). */
+export interface TripModuleVideo {
+  provider: VideoProviderName;
+  videoId: string | null;
+  durationSec: number;
+}
+
+/** Grupa u levoj koloni: „Pripreme" ili „Ruta dan po dan". */
+export type TripModuleGroup = "prep" | "route";
+
+/**
+ * Modul blueprinta: poglavlje (Uvod, Poglavlje 1…) ili dan rute (Dan 1…). Putovanja sa modulima
+ * (`modules.length > 0`) se prikazuju kao niz modula; putovanja bez njih rade kao do sada (priprema, dani, ruta).
+ * Novi moduli (npr. dani 3–8) se samo dodaju u niz, bez izmena koda.
+ */
+export interface TripModule {
+  /** Stabilan ASCII ključ, npr. „00_uvod", „06_dan_1" (deo URL-a i id koraka `modul-<id>`). */
+  id: string;
+  /** „00", „06.1". */
+  number: string;
+  /** „Uvod", „Poglavlje 1", „Dan 1". */
+  label: string;
+  title: string;
+  descriptionMd: string;
+  group: TripModuleGroup;
+  video: TripModuleVideo | null;
+  /** Id preuzimanja (`TripDownload.id`) koje ide uz modul, ili `null`. */
+  attachmentId: string | null;
+  links: TripModuleLink[];
+  /** Besplatan pregled na prodajnoj stranici. */
+  freePreview: boolean;
+  /** Za dane: veza sa `TripDay` (polazak, dolazak, km) za „Šta danas radiš". */
+  dayNumber: number | null;
+  sortOrder: number;
+}
+
+/** Modul bez teksta, video id-ja i linkova (pregled; sadržaj stiže iz `/module/[id]`). */
+export interface TripModuleSummary {
+  id: string;
+  number: string;
+  label: string;
+  title: string;
+  group: TripModuleGroup;
+  /** `ready: false` → „Video stiže uskoro". */
+  video: { provider: VideoProviderName; durationSec: number; ready: boolean } | null;
+  attachmentId: string | null;
+  freePreview: boolean;
+  dayNumber: number | null;
+  sortOrder: number;
+}
+
+/** PDF za preuzimanje (fajl se pečatira emailom kupca u trenutku preuzimanja). */
+export interface TripDownload {
+  /** Stabilan ASCII id: „vodic", „checklista", „dan-1". */
+  id: string;
+  title: string;
+  /** Ime fajla pri preuzimanju (sme da ima č, ć, š, ž). */
+  fileName: string;
+  /** Veličina originala u bajtovima (`null` = nepoznato). */
+  sizeBytes: number | null;
+}
+
+/** Preuzimanje u pregledu kupca: koliko je preuzimanja ostalo za ovaj fajl. */
+export interface TripDownloadStatus extends TripDownload {
+  downloadsLeft: number;
+  maxDownloads: number;
+}
+
+/** `GET /api/materials/[slug]/module/[id]`: jedan modul sa nevidljivim otiskom kupca. */
+export interface TripModuleContent {
+  module: TripModuleSummary & {
+    descriptionMd: string;
+    /** Samo linkovi koji imaju URL. */
+    links: (TripModuleLink & { url: string })[];
+  };
+  watermark: string;
+}
+
+/** Besplatni modul na prodajnoj stranici (javno, bez otiska). */
+export interface TripModulePreview extends TripModuleSummary {
+  descriptionMd: string;
+  /** YouTube id besplatnog videa, ili `null` (→ „Video stiže uskoro"). */
+  youtubeId: string | null;
+}
+
 /** Puni materijali (`GET /api/materials/[slug]`, samo uz pristup). */
 export interface TripMaterials {
   tripId: string;
@@ -325,6 +429,13 @@ export interface TripMaterials {
   packing: TripPackingItem[];
   counts: MaterialsCounts;
   bounds: MapBounds | null;
+  /** Moduli (sortirano po `sortOrder`); prazno = staro putovanje (priprema, dani, ruta). */
+  modules: TripModule[];
+  downloads: TripDownload[];
+  /** Tekst „Uskoro" (markdown) ili `null`. */
+  comingSoonMd: string | null;
+  /** Ključne činjenice (hero prodajne stranice); prazno = nema ih. */
+  facts: TripFact[];
 }
 
 /** Javni pregled (`GET /api/materials/[slug]/preview`): samo besplatni dan + brojevi. */
@@ -339,6 +450,13 @@ export interface TripMaterialsPreview {
   counts: MaterialsCounts;
   /** Okvir svih tačaka (za zamućen pregled mape), bez samih tačaka. */
   bounds: MapBounds | null;
+  /** Spisak modula (zaključani, bez sadržaja); prazno = staro putovanje. */
+  modules: TripModuleSummary[];
+  /** Besplatni modul (tekst + YouTube id ako postoji) ili `null`. */
+  previewModule: TripModulePreview | null;
+  downloads: TripDownload[];
+  comingSoonMd: string | null;
+  facts: TripFact[];
 }
 
 // ───────────────────────── Materijali dan po dan + zaštita sadržaja ─────────────────────────
@@ -376,6 +494,12 @@ export interface TripMaterialsOverview {
   bounds: MapBounds | null;
   /** Vodeni žig sa servera (iz sesije), npr. „Pripremljeno za ana@example.com". */
   watermark: string;
+  /** Moduli bez teksta (prazno = staro putovanje: priprema, dani, ruta). */
+  modules: TripModuleSummary[];
+  /** PDF-ovi za preuzimanje sa brojem preostalih preuzimanja po fajlu. */
+  downloads: TripDownloadStatus[];
+  comingSoonMd: string | null;
+  facts: TripFact[];
 }
 
 /** `GET /api/materials/[slug]/day/[n]`: jedan dan (tekst sa nevidljivim otiskom kupca). */
@@ -397,8 +521,11 @@ export interface VideoEmbed {
   watermark: string;
 }
 
-/** Id koraka materijala: „Pre puta", „Cela ruta" ili dan (`dan-3`). */
-export type MaterialsStepId = "priprema" | "ruta" | `dan-${number}`;
+/**
+ * Id koraka materijala: „Pre puta", „Cela ruta", dan (`dan-3`), modul (`modul-00_uvod`) ili „Preuzimanja".
+ * Putovanja sa modulima imaju samo `modul-*` i `preuzimanja`.
+ */
+export type MaterialsStepId = "priprema" | "ruta" | "preuzimanja" | `dan-${number}` | `modul-${string}`;
 
 /** `GET/PUT /api/materials/[slug]/progress`: pređeni koraci i poslednji otvoren korak, po korisniku i putovanju. */
 export interface MaterialsProgress {
@@ -408,7 +535,7 @@ export interface MaterialsProgress {
   updatedAt: string | null;
 }
 
-/** `POST /api/materials/[slug]/pdf`: jednokratan link za preuzimanje (10 min). */
+/** `POST /api/materials/[slug]/pdf` i `POST /api/materials/[slug]/download/[fileId]`: jednokratan link za preuzimanje (10 min). */
 export interface PdfDownloadLink {
   url: string;
   expiresAt: string;

@@ -8,12 +8,23 @@ import type {
   TransportMode,
   TripBudgetItem,
   TripDay,
+  TripDownload,
+  TripFact,
+  TripModule,
   TripPackingItem,
   TripPlace,
   TripVideo,
 } from "@/types";
 
 export const EXAMPLE_NOTE = "Primer sadržaja: izmišljeni podaci za demo, zameniti pravim materijalima.";
+
+/**
+ * PDF za preuzimanje sa putanjom fajla. `storagePath` je ista u privatnom Supabase bucket-u `materials`
+ * i lokalno ispod `content/materials/` (npr. `offroad-bih/kompletan-vodic.pdf`). Kupcu se ne šalje.
+ */
+export interface StoredDownload extends TripDownload {
+  storagePath: string;
+}
 
 export interface SeedMaterials {
   tripId: string;
@@ -27,7 +38,18 @@ export interface SeedMaterials {
   videos: TripVideo[];
   budget: TripBudgetItem[];
   packing: TripPackingItem[];
+  /** Moduli (prazno = staro putovanje: priprema, dani, ruta). */
+  modules: TripModule[];
+  downloads: StoredDownload[];
+  comingSoonMd: string | null;
+  facts: TripFact[];
 }
+
+/** Polja koja stara putovanja (bez modula) imaju prazna. */
+export const NO_MODULES = { modules: [], downloads: [], comingSoonMd: null, facts: [] } satisfies Pick<
+  SeedMaterials,
+  "modules" | "downloads" | "comingSoonMd" | "facts"
+>;
 
 /** Stabilan UUID za seed redove: tip (4 hex), redni broj putovanja i stavke. */
 const sid = (kind: string, trip: number, n: number) =>
@@ -43,7 +65,7 @@ type PackIn = [category: PackingCategory, label: string, essential: boolean, not
 
 function build(
   trip: number,
-  base: Omit<SeedMaterials, "days" | "places" | "videos" | "budget" | "packing">,
+  base: Omit<SeedMaterials, "days" | "places" | "videos" | "budget" | "packing" | "modules" | "downloads" | "comingSoonMd" | "facts">,
   days: DayIn[],
   places: PlaceIn[],
   videos: Omit<TripVideo, "id">[],
@@ -52,6 +74,7 @@ function build(
 ): SeedMaterials {
   return {
     ...base,
+    ...NO_MODULES,
     days: days.map(([title, routeFrom, routeTo, transport, eur, distanceKm, descriptionMd, costNote], i) => ({
       id: sid("da70", trip, i + 1),
       dayNumber: i + 1,
@@ -506,4 +529,143 @@ const staraPlanina = withDayExtras(staraPlaninaBase, [
   ],
 ]);
 
-export const seedMaterials: SeedMaterials[] = [rosa, staraPlanina];
+
+
+// ───────────────────────── Offroad BiH (Sarajevo → Mostar), PRAVI SADRŽAJ ─────────────────────────
+// Struktura i tekstovi iz sesije za sadržaj. Moduli 00–06.2; dani 3–8 stižu kasnije (samo novi moduli u nizu).
+//
+// GDE SE UNOSI ŠTA KAD STIGNE:
+// - Video: `video.videoId` modula (Bunny Stream GUID; za besplatni modul 00 YouTube id). `null` = „Video stiže uskoro".
+// - GPX / oprema: `links[].url` (`null` = link se kupcu ne prikazuje).
+// - PDF: fajl na `content/materials/<storagePath>` (lokalno) i u Supabase bucket-u `materials/<storagePath>`.
+//   Placeholder-i: `node scripts/generate-material-placeholders.mjs`. Ime pri preuzimanju je `fileName`.
+
+const OFFROAD_ID = "7b1e9f3a-1c2d-4e5f-8a9b-000000000006";
+
+/** „7:25" → 445 sekundi. */
+const mmss = (s: string) => {
+  const [m, sec] = s.split(":").map(Number);
+  return m * 60 + sec;
+};
+
+const offroadDownloads: StoredDownload[] = [
+  { id: "vodic", title: "Kompletan vodič", fileName: "Blueprint - Offroad BiH - kompletan vodic.pdf", storagePath: "offroad-bih/kompletan-vodic.pdf", sizeBytes: null },
+  { id: "checklista", title: "Checklista za pakovanje", fileName: "Checklista za pakovanje.pdf", storagePath: "offroad-bih/checklista-za-pakovanje.pdf", sizeBytes: null },
+  { id: "dan-1", title: "Dan 1: Sarajevo – Igman – Bjelašnica", fileName: "Dan 1 - Sarajevo - Igman - Bjelašnica.pdf", storagePath: "offroad-bih/dan-1.pdf", sizeBytes: null },
+  {
+    id: "dan-2",
+    title: "Dan 2: Bjelašnica – Lukomir – Čuhovići – Blace",
+    fileName: "Dan 2 - Bjelašnica - Lukomir - Čuhovići - Blace.pdf",
+    storagePath: "offroad-bih/dan-2.pdf",
+    sizeBytes: null,
+  },
+];
+
+type ModuleIn = Omit<TripModule, "sortOrder" | "video" | "descriptionMd"> & { duration: string; md: string; provider?: "youtube" | "bunny" };
+
+const offroadModules: TripModule[] = (
+  [
+    { id: "00_uvod", number: "00", label: "Uvod", title: "Dobrodošli", md: "Ko smo, šta je ova tura i kako da koristite vodič.", group: "prep", duration: "0:49", attachmentId: null, links: [], freePreview: true, dayNumber: null, provider: "youtube" },
+    {
+      id: "01_osnovne_informacije", number: "01", label: "Poglavlje 1", title: "Osnovne informacije",
+      md: "Dužina, trajanje, težina, potrebno vozilo i najbolji period. Ispod videa: GPX cele rute.",
+      group: "prep", duration: "3:00", attachmentId: null, links: [{ kind: "gpx", title: "GPX cele rute", url: null }], freePreview: false, dayNumber: null,
+    },
+    {
+      id: "02_vozilo", number: "02", label: "Poglavlje 2", title: "Vozilo i mehanika",
+      md: "Šta vozilo mora da ima i šta da proverite pre polaska.",
+      group: "prep", duration: "7:25", attachmentId: null, links: [{ kind: "gear", title: "Preporučena oprema za vozilo", url: null }], freePreview: false, dayNumber: null,
+    },
+    {
+      id: "03_odeca_i_kamp_oprema", number: "03", label: "Poglavlje 3", title: "Odeća i oprema za kampovanje",
+      md: "Slojevi odeće, obuća, šator, vreća, lampa i drva.",
+      group: "prep", duration: "8:37", attachmentId: "checklista", links: [{ kind: "gear", title: "Preporučena kamp oprema", url: null }], freePreview: false, dayNumber: null,
+    },
+    {
+      id: "04_kuhinja_hrana_voda", number: "04", label: "Poglavlje 4", title: "Kuhinja, hrana i voda",
+      md: "Minimalna kuhinja, gas, voda, snabdevanje i pravila za vatru.",
+      group: "prep", duration: "4:57", attachmentId: null, links: [], freePreview: false, dayNumber: null,
+    },
+    {
+      id: "05_bezbednost", number: "05", label: "Poglavlje 5", title: "Bezbednost na ruti",
+      md: "Lekovi i prva pomoć, higijena, komunikacija, offline mape, mine i divljina.",
+      group: "prep", duration: "6:01", attachmentId: null, links: [], freePreview: false, dayNumber: null,
+    },
+    {
+      id: "06_ruta_uvod", number: "06", label: "Poglavlje 6", title: "Ruta dan po dan",
+      md: "Kako su organizovani dani i GPX fajlovi za svaki dan.",
+      group: "route", duration: "0:51", attachmentId: null, links: [], freePreview: false, dayNumber: null,
+    },
+    {
+      id: "06_dan_1", number: "06.1", label: "Dan 1", title: "Sarajevo – Igman – Bjelašnica",
+      md: "52 km · start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.",
+      group: "route", duration: "2:42", attachmentId: "dan-1", links: [{ kind: "gpx", title: "GPX – Dan 1", url: null }], freePreview: false, dayNumber: 1,
+    },
+    {
+      id: "06_dan_2", number: "06.2", label: "Dan 2", title: "Bjelašnica – Lukomir – Čuhovići – Blace",
+      md: "87 km · vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.",
+      group: "route", duration: "6:30", attachmentId: "dan-2", links: [{ kind: "gpx", title: "GPX – Dan 2", url: null }], freePreview: false, dayNumber: 2,
+    },
+  ] satisfies ModuleIn[]
+).map(({ duration, md, provider, ...m }, i) => ({
+  ...m,
+  descriptionMd: md,
+  video: { provider: provider ?? "bunny", videoId: null, durationSec: mmss(duration) },
+  sortOrder: i,
+}));
+
+const offroad: SeedMaterials = {
+  tripId: OFFROAD_ID,
+  slug: "offroad-bih",
+  isExample: false,
+  previewDay: null,
+  mapsUrl: null,
+  pdfPath: null,
+  days: [
+    {
+      id: sid("da70", 6, 1),
+      dayNumber: 1,
+      title: "Sarajevo – Igman – Bjelašnica",
+      routeFrom: "Sarajevo",
+      routeTo: "Bjelašnica",
+      transport: ["car"],
+      descriptionMd: "Start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.",
+      costCents: 0,
+      costNote: null,
+      distanceKm: 52,
+      durationMin: null,
+      tipsMd: null,
+    },
+    {
+      id: sid("da70", 6, 2),
+      dayNumber: 2,
+      title: "Bjelašnica – Lukomir – Čuhovići – Blace",
+      routeFrom: "Bjelašnica",
+      routeTo: "Blace",
+      transport: ["car"],
+      descriptionMd: "Vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.",
+      costCents: 0,
+      costNote: null,
+      distanceKm: 87,
+      durationMin: null,
+      tipsMd: null,
+    },
+  ],
+  places: [],
+  videos: [],
+  budget: [],
+  packing: [],
+  modules: offroadModules,
+  downloads: offroadDownloads,
+  comingSoonMd: "Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu uskoro, kao dopuna ovog vodiča.",
+  facts: [
+    { title: "Ukupna dužina", value: "530 km", note: "Sarajevo → Mostar" },
+    { title: "Van asfalta", value: "70%", note: "makadam, bez skretanja sa puta" },
+    { title: "Trajanje", value: "6–8 dana", note: "našim tempom: 8 dana" },
+    { title: "Težina", value: "Laka", note: "pogodna za početnike" },
+    { title: "Vozilo", value: "4×4", note: "blokade diferencijala nisu potrebne" },
+    { title: "Sezona", value: "maj – sept.", note: "najstabilnije: jun – avgust" },
+  ],
+};
+
+export const seedMaterials: SeedMaterials[] = [rosa, staraPlanina, offroad];

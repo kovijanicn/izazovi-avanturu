@@ -53,7 +53,7 @@ describe("text fingerprint", () => {
 describe("refund eligibility", () => {
   const base = { status: "paid" as const, createdAt: "2026-12-01T10:00:00Z" };
   const now = new Date("2026-12-05T10:00:00Z");
-  const usage = (days: number[], pdf = 0) => ({ daysOpened: days, pdfDownloads: pdf, pdfFirstAt: null });
+  const usage = (days: number[], pdf = 0) => ({ daysOpened: days, pdfDownloads: pdf, pdfFirstAt: null, fileDownloads: {} });
 
   it("eligible within guarantee, no PDF, at most 2 days", () => {
     const r = refundEligibility(base, usage([1, 2]), { now, guaranteeDays: 14 });

@@ -10,7 +10,9 @@ Korak po korak za otvaranje naloga i ključeve: `docs/setup-nalozi.md`.
 | `0003_materials.sql` | materijali (`trip_days`, `trip_places`, `trip_videos`, `trip_budget_items`, `trip_packing_items`), kolone `trips.preview_day/maps_url/pdf_path/materials_example`, RLS (samo uz pristup, osim besplatnog dana), `trip_materials_counts()`, privatni Storage bucket `materials` |
 | `0004_admin.sql` | `admin_replace_materials()` (atomična zamena materijala, samo service role) |
 | `0005_discounts.sql` | `discount_codes`, `purchases.discount_code`, `redeem_discount_code()` |
-| `seed.sql` | 5 putovanja, materijali za `rosa-khutor` i `stara-planina` (**primer sadržaja**), 3 primer koda za popust |
+| `0006`–`0008` | zaštita sadržaja, merch, napredak kupca |
+| `0009_modules.sql` | moduli (`trip_modules`), preuzimanja (`trip_downloads`), `trips.facts/coming_soon_md`, preuzimanja po fajlu (`purchases.file_downloads`, `download_tokens.file_id`, `record_file_download()`), `trip_materials_outline()`, koraci modula u napretku |
+| `seed.sql` | 6 putovanja, materijali za `rosa-khutor` i `stara-planina` (**primer sadržaja**) i `offroad-bih` (pravi moduli), 3 primer koda za popust |
 
 ## Pokretanje
 
@@ -37,6 +39,11 @@ Lokalno (Docker): `npx supabase start` pa `npx supabase db reset` (migracije + `
 node --experimental-strip-types supabase/generate-seed.mjs   # Node 22.6+
 ```
 Test `src/lib/db/seed-sql.test.ts` pada ako `seed.sql` nije regenerisan posle izmene seed podataka.
+
+### PDF-ovi za preuzimanje (bucket `materials`)
+Seed upisuje samo spisak (`trip_downloads.storage_path`). Same fajlove postavi u privatni bucket `materials`
+na istu putanju (npr. `offroad-bih/kompletan-vodic.pdf`); izvor su `content/materials/` u repozitorijumu.
+Dok fajla nema u bucket-u, server čita lokalnu kopiju iz `content/materials/`.
 
 Prave podatke (putovanja, materijale) posle prvog seed-a menjaj kroz admin (`/admin`, `/api/admin/**`), ne kroz `seed.sql`: ponovno pokretanje seed-a vraća primer materijale za ta dva putovanja.
 

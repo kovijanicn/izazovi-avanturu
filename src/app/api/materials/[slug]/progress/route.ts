@@ -40,6 +40,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   const known = knownSteps(
     parts.days.map((d) => d.dayNumber),
     parts.places.length > 0,
+    { moduleIds: parts.modules.map((m) => m.id), hasDownloads: parts.downloads.length > 0 },
   );
   const checked = validateProgress(body, known);
   if (!checked.ok) return jsonError("invalid_body", 400);

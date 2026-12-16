@@ -46,8 +46,11 @@ export interface AccessEntry {
 
 export interface PurchaseUsage {
   daysOpened: number[];
+  /** Sva preuzimanja PDF-a (generisan blueprint + fajlovi modula); > 0 gasi garanciju povraćaja. */
   pdfDownloads: number;
   pdfFirstAt: string | null;
+  /** Preuzimanja po fajlu modula (`TripDownload.id` → broj). */
+  fileDownloads: Record<string, number>;
 }
 
 export interface DownloadTokenRecord {
@@ -55,6 +58,8 @@ export interface DownloadTokenRecord {
   purchaseId: string;
   userId: string;
   slug: string;
+  /** Fajl modula (`TripDownload.id`); `null` = generisan PDF blueprinta. */
+  fileId: string | null;
   expiresAt: string;
   usedAt: string | null;
 }
@@ -86,6 +91,8 @@ export interface ProtectionStore {
   markDayOpened(purchaseId: string, day: number): Promise<void>;
   /** Atomično +1 preuzimanje; `null` kad je dostignut `max`. */
   incrementPdfDownloads(purchaseId: string, max: number, at: string): Promise<number | null>;
+  /** Atomično +1 preuzimanje jednog fajla (najviše `max` po fajlu); broji se i u `pdfDownloads`. `null` kad je dostignut `max`. */
+  incrementFileDownloads(purchaseId: string, fileId: string, max: number, at: string): Promise<number | null>;
 
   insertDownloadToken(rec: DownloadTokenRecord): Promise<void>;
   /** Jednokratno: označava token iskorišćenim ako postoji, nije iskorišćen i nije istekao. */
@@ -189,20 +196,30 @@ export const memoryStore: ProtectionStore = {
 
   async getUsage(purchaseId) {
     const u = mem().usage.get(purchaseId);
-    return u ? { ...u, daysOpened: [...u.daysOpened] } : { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null };
+    return u ? { ...u, daysOpened: [...u.daysOpened], fileDownloads: { ...u.fileDownloads } } : { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null, fileDownloads: {} };
   },
   async markDayOpened(purchaseId, day) {
-    const u = mem().usage.get(purchaseId) ?? { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null };
+    const u = mem().usage.get(purchaseId) ?? { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null, fileDownloads: {} };
     if (!u.daysOpened.includes(day)) u.daysOpened = [...u.daysOpened, day].sort((a, b) => a - b);
     mem().usage.set(purchaseId, u);
   },
   async incrementPdfDownloads(purchaseId, max, at) {
-    const u = mem().usage.get(purchaseId) ?? { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null };
+    const u = mem().usage.get(purchaseId) ?? { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null, fileDownloads: {} };
     if (u.pdfDownloads >= max) return null;
     u.pdfDownloads += 1;
     u.pdfFirstAt ??= at;
     mem().usage.set(purchaseId, u);
     return u.pdfDownloads;
+  },
+  async incrementFileDownloads(purchaseId, fileId, max, at) {
+    const u = mem().usage.get(purchaseId) ?? { daysOpened: [], pdfDownloads: 0, pdfFirstAt: null, fileDownloads: {} };
+    const n = u.fileDownloads[fileId] ?? 0;
+    if (n >= max) return null;
+    u.fileDownloads = { ...u.fileDownloads, [fileId]: n + 1 };
+    u.pdfDownloads += 1;
+    u.pdfFirstAt ??= at;
+    mem().usage.set(purchaseId, u);
+    return n + 1;
   },
 
   async insertDownloadToken(rec) {
@@ -254,6 +271,7 @@ const rowToToken = (r: any): DownloadTokenRecord => ({
   purchaseId: r.purchase_id,
   userId: r.user_id,
   slug: r.slug,
+  fileId: r.file_id ?? null,
   expiresAt: new Date(r.expires_at).toISOString(),
   usedAt: r.used_at ? new Date(r.used_at).toISOString() : null,
 });
@@ -420,14 +438,22 @@ function supabaseStore(): ProtectionStore {
 
     async getUsage(purchaseId) {
       const r = check(
-        await db().from("purchases").select("days_opened, pdf_downloads, pdf_first_downloaded_at").eq("id", purchaseId).maybeSingle(),
+        await db().from("purchases").select("days_opened, pdf_downloads, pdf_first_downloaded_at, file_downloads").eq("id", purchaseId).maybeSingle(),
         "usage",
       );
-      const row = r.data as { days_opened: number[] | null; pdf_downloads: number | null; pdf_first_downloaded_at: string | null } | null;
+      const row = r.data as {
+        days_opened: number[] | null;
+        pdf_downloads: number | null;
+        pdf_first_downloaded_at: string | null;
+        file_downloads: Record<string, number> | null;
+      } | null;
+      const files: Record<string, number> = {};
+      for (const [k, v] of Object.entries(row?.file_downloads ?? {})) if (typeof v === "number") files[k] = v;
       return {
         daysOpened: row?.days_opened ?? [],
         pdfDownloads: row?.pdf_downloads ?? 0,
         pdfFirstAt: row?.pdf_first_downloaded_at ? new Date(row.pdf_first_downloaded_at).toISOString() : null,
+        fileDownloads: files,
       };
     },
     async markDayOpened(purchaseId, day) {
@@ -435,6 +461,11 @@ function supabaseStore(): ProtectionStore {
     },
     async incrementPdfDownloads(purchaseId, max) {
       const r = check(await db().rpc("record_pdf_download", { p_purchase: purchaseId, p_max: max }), "pdf download");
+      const n = Number(r.data);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    },
+    async incrementFileDownloads(purchaseId, fileId, max) {
+      const r = check(await db().rpc("record_file_download", { p_purchase: purchaseId, p_file: fileId, p_max: max }), "file download");
       const n = Number(r.data);
       return Number.isFinite(n) && n > 0 ? n : null;
     },
@@ -446,6 +477,7 @@ function supabaseStore(): ProtectionStore {
           purchase_id: rec.purchaseId,
           user_id: rec.userId,
           slug: rec.slug,
+          file_id: rec.fileId,
           expires_at: rec.expiresAt,
         }),
         "token insert",

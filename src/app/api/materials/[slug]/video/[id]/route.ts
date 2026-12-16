@@ -13,8 +13,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   const opened = await openMaterials(req, slug, "video");
   if ("response" in opened) return opened.response;
 
-  const video = opened.loaded.parts.videos.find((v) => v.id === id);
-  if (!video) return jsonError("not_found", 404);
+  // Video lekcija (stara putovanja) ili video modula (id modula, npr. „02_vozilo").
+  const lesson = opened.loaded.parts.videos.find((v) => v.id === id);
+  const mod = lesson ? null : opened.loaded.parts.modules.find((m) => m.id === id);
+  if (!lesson && !mod?.video) return jsonError("not_found", 404);
+  // Modul bez video id-ja: „Video stiže uskoro" (klijent ga ne traži; ovo nije greška sadržaja).
+  if (mod?.video && !mod.video.videoId) return jsonError("video_coming_soon", 409);
+  const video = lesson ?? { provider: mod!.video!.provider, videoId: mod!.video!.videoId! };
   const start = Number(req.nextUrl.searchParams.get("start") ?? 0);
   try {
     const embed = buildVideoEmbed(video, {

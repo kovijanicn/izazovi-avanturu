@@ -11,6 +11,13 @@ import type {
   TripMaterialsPreview,
   TripPackingItem,
   TripPlace,
+  TripDownload,
+  TripDownloadStatus,
+  TripFact,
+  TripModule,
+  TripModuleContent,
+  TripModulePreview,
+  TripModuleSummary,
 } from "@/types";
 import { hasSupabase } from "@/lib/env";
 import { createAdminClient, createClient, createPublicClient } from "@/lib/supabase/server";
@@ -20,7 +27,8 @@ import { signAssetUrl } from "@/lib/protection/signed-assets";
 import { protectionConfig } from "@/lib/protection/config";
 import { protectionStore } from "@/lib/protection/store";
 import { demoStore } from "./demo-store";
-import type { SeedMaterials } from "./seed-materials";
+import type { SeedMaterials, StoredDownload } from "./seed-materials";
+import { localMaterialSize } from "@/lib/materials/files";
 
 /**
  * Materijali posle kupovine.
@@ -64,9 +72,39 @@ interface TripHead {
   mapsUrl: string | null;
   pdfPath: string | null;
   isExample: boolean;
+  facts: TripFact[];
+  comingSoonMd: string | null;
 }
 
-function assemble(head: TripHead, parts: Omit<SeedMaterials, "tripId" | "slug" | "isExample" | "previewDay" | "mapsUrl" | "pdfPath">, pdfUrl: string | null): TripMaterials {
+type HeadFields = "tripId" | "slug" | "isExample" | "previewDay" | "mapsUrl" | "pdfPath" | "comingSoonMd" | "facts";
+
+/** Preuzimanje bez putanje fajla (kupcu se ne šalje). */
+const publicDownload = ({ storagePath: _p, ...d }: StoredDownload): TripDownload => d; // eslint-disable-line @typescript-eslint/no-unused-vars
+
+const sortModules = (modules: TripModule[]) => [...modules].sort((a, b) => a.sortOrder - b.sortOrder);
+
+/** Modul bez teksta, video id-ja i linkova. */
+export function moduleSummary(m: TripModule): TripModuleSummary {
+  return {
+    id: m.id,
+    number: m.number,
+    label: m.label,
+    title: m.title,
+    group: m.group,
+    video: m.video ? { provider: m.video.provider, durationSec: m.video.durationSec, ready: Boolean(m.video.videoId) } : null,
+    attachmentId: m.attachmentId,
+    freePreview: m.freePreview,
+    dayNumber: m.dayNumber,
+    sortOrder: m.sortOrder,
+  };
+}
+
+/** Veličina: iz baze/seed-a, a kad je nema, iz lokalne kopije fajla. */
+async function withSizes(downloads: StoredDownload[]): Promise<StoredDownload[]> {
+  return Promise.all(downloads.map(async (d) => (d.sizeBytes !== null ? d : { ...d, sizeBytes: await localMaterialSize(d.storagePath) })));
+}
+
+function assemble(head: TripHead, parts: Omit<SeedMaterials, HeadFields>, pdfUrl: string | null): TripMaterials {
   const days = [...parts.days].sort((a, b) => a.dayNumber - b.dayNumber);
   return {
     tripId: head.id,
@@ -84,10 +122,36 @@ function assemble(head: TripHead, parts: Omit<SeedMaterials, "tripId" | "slug" |
     packing: parts.packing,
     counts: computeCounts(parts),
     bounds: computeBounds(parts.places),
+    modules: sortModules(parts.modules),
+    downloads: parts.downloads.map(publicDownload),
+    comingSoonMd: head.comingSoonMd,
+    facts: head.facts,
   };
 }
 
-function previewFrom(head: TripHead, days: TripDay[], places: TripPlace[], counts: MaterialsCounts, bounds: MapBounds | null): TripMaterialsPreview {
+interface PreviewModules {
+  modules: TripModuleSummary[];
+  /** Puni besplatni modul(i), za tekst i YouTube id. */
+  free: TripModule[];
+  downloads: TripDownload[];
+}
+const NO_PREVIEW_MODULES: PreviewModules = { modules: [], free: [], downloads: [] };
+
+function previewModuleFrom(pm: PreviewModules): TripModulePreview | null {
+  const free = sortModules(pm.free).find((m) => m.freePreview);
+  if (!free) return null;
+  const youtubeId = free.video?.provider === "youtube" && free.video.videoId ? free.video.videoId : null;
+  return { ...moduleSummary(free), descriptionMd: free.descriptionMd, youtubeId };
+}
+
+function previewFrom(
+  head: TripHead,
+  days: TripDay[],
+  places: TripPlace[],
+  counts: MaterialsCounts,
+  bounds: MapBounds | null,
+  pm: PreviewModules = NO_PREVIEW_MODULES,
+): TripMaterialsPreview {
   const day = head.previewDay === null ? null : (days.find((d) => d.dayNumber === head.previewDay) ?? null);
   return {
     slug: head.slug,
@@ -97,6 +161,11 @@ function previewFrom(head: TripHead, days: TripDay[], places: TripPlace[], count
     dayPlaces: day ? places.filter((p) => p.dayNumber === day.dayNumber) : [],
     counts,
     bounds,
+    modules: [...pm.modules].sort((a, b) => a.sortOrder - b.sortOrder),
+    previewModule: previewModuleFrom(pm),
+    downloads: pm.downloads,
+    comingSoonMd: head.comingSoonMd,
+    facts: head.facts,
   };
 }
 
@@ -115,12 +184,14 @@ function demoHead(slug: string): { head: TripHead; m: SeedMaterials | null } | n
       mapsUrl: m?.mapsUrl ?? null,
       pdfPath: m?.pdfPath ?? null,
       isExample: m?.isExample ?? false,
+      facts: m?.facts ?? [],
+      comingSoonMd: m?.comingSoonMd ?? null,
     },
     m,
   };
 }
 
-const EMPTY_PARTS = { days: [], places: [], videos: [], budget: [], packing: [] };
+const EMPTY_PARTS: Parts = { days: [], places: [], videos: [], budget: [], packing: [], modules: [], downloads: [] };
 
 // ───────────────────────── Supabase ─────────────────────────
 
@@ -132,8 +203,10 @@ interface HeadRow {
   maps_url: string | null;
   pdf_path: string | null;
   materials_example: boolean;
+  facts: TripFact[] | null;
+  coming_soon_md: string | null;
 }
-const HEAD_COLUMNS = "id, slug, title, preview_day, maps_url, pdf_path, materials_example";
+const HEAD_COLUMNS = "id, slug, title, preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md";
 const toHead = (r: HeadRow): TripHead => ({
   id: r.id,
   slug: r.slug,
@@ -142,6 +215,8 @@ const toHead = (r: HeadRow): TripHead => ({
   mapsUrl: r.maps_url,
   pdfPath: r.pdf_path,
   isExample: r.materials_example,
+  facts: Array.isArray(r.facts) ? r.facts.map((f) => ({ title: f.title, value: f.value, note: f.note ?? null })) : [],
+  comingSoonMd: r.coming_soon_md ?? null,
 });
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -193,6 +268,27 @@ export const rowToPacking = (r: any): TripPackingItem => ({
   essential: r.essential,
   note: r.note,
 });
+export const rowToModule = (r: any): TripModule => ({
+  id: r.module_key,
+  number: r.number,
+  label: r.label,
+  title: r.title,
+  descriptionMd: r.description_md ?? "",
+  group: r.group_key,
+  video: r.video_provider ? { provider: r.video_provider, videoId: r.video_id ?? null, durationSec: r.video_duration_sec ?? 0 } : null,
+  attachmentId: r.attachment_id ?? null,
+  links: Array.isArray(r.links) ? r.links.map((l: any) => ({ kind: l.kind, title: l.title, url: l.url ?? null })) : [],
+  freePreview: Boolean(r.free_preview),
+  dayNumber: r.day_number ?? null,
+  sortOrder: r.sort_order ?? 0,
+});
+export const rowToDownload = (r: any): StoredDownload => ({
+  id: r.file_key,
+  title: r.title,
+  fileName: r.file_name,
+  storagePath: r.storage_path,
+  sizeBytes: r.size_bytes === null || r.size_bytes === undefined ? null : Number(r.size_bytes),
+});
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 type Db = NonNullable<ReturnType<typeof createPublicClient>>;
@@ -205,20 +301,24 @@ async function fetchHead(db: Db, slug: string): Promise<TripHead | null> {
 
 async function fetchParts(db: Db, tripId: string) {
   const q = (table: string, order: string) => db.from(table).select("*").eq("trip_id", tripId).order(order, { ascending: true });
-  const [days, places, videos, budget, packing] = await Promise.all([
+  const [days, places, videos, budget, packing, modules, downloads] = await Promise.all([
     q("trip_days", "day_number"),
     q("trip_places", "sort_order"),
     q("trip_videos", "sort_order"),
     q("trip_budget_items", "sort_order"),
     q("trip_packing_items", "sort_order"),
+    q("trip_modules", "sort_order"),
+    q("trip_downloads", "sort_order"),
   ]);
-  for (const r of [days, places, videos, budget, packing]) if (r.error) throw new Error(`materials: ${r.error.message}`);
+  for (const r of [days, places, videos, budget, packing, modules, downloads]) if (r.error) throw new Error(`materials: ${r.error.message}`);
   return {
     days: (days.data ?? []).map(rowToDay),
     places: (places.data ?? []).map(rowToPlace),
     videos: (videos.data ?? []).map(rowToVideo),
     budget: (budget.data ?? []).map(rowToBudget),
     packing: (packing.data ?? []).map(rowToPacking),
+    modules: (modules.data ?? []).map(rowToModule),
+    downloads: (downloads.data ?? []).map(rowToDownload),
   };
 }
 
@@ -279,7 +379,12 @@ export async function getMaterialsPreview(slug: string): Promise<TripMaterialsPr
     if (!found) return null;
     const m = found.m;
     if (!m) return previewFrom(found.head, [], [], EMPTY_COUNTS, null);
-    return previewFrom(found.head, m.days, m.places, computeCounts(m), computeBounds(m.places));
+    const downloads = (await withSizes(m.downloads)).map(publicDownload);
+    return previewFrom(found.head, m.days, m.places, computeCounts(m), computeBounds(m.places), {
+      modules: m.modules.map(moduleSummary),
+      free: m.modules.filter((x) => x.freePreview),
+      downloads,
+    });
   }
 
   const db = createPublicClient();
@@ -287,15 +392,24 @@ export async function getMaterialsPreview(slug: string): Promise<TripMaterialsPr
   const head = await fetchHead(db, slug);
   if (!head) return null;
   // RLS anon klijentu vraća samo besplatni dan i njegove tačke.
-  const [parts, counts] = await Promise.all([
+  // RLS anon klijentu vraća i samo besplatne module; spisak svih modula i preuzimanja (bez sadržaja) daje RPC.
+  const [parts, counts, outline] = await Promise.all([
     Promise.all([
       db.from("trip_days").select("*").eq("trip_id", head.id),
       db.from("trip_places").select("*").eq("trip_id", head.id).order("sort_order"),
+      db.from("trip_modules").select("*").eq("trip_id", head.id).eq("free_preview", true).order("sort_order"),
     ]),
     db.rpc("trip_materials_counts", { p_slug: slug }).maybeSingle(),
+    db.rpc("trip_materials_outline", { p_slug: slug }),
   ]);
-  const [days, places] = parts;
+  const [days, places, freeModules] = parts;
   if (days.error || places.error) throw new Error(`materials preview: ${(days.error ?? places.error)!.message}`);
+  const o = (outline.data ?? null) as { modules?: TripModuleSummary[]; downloads?: TripDownload[] } | null;
+  const pm: PreviewModules = {
+    modules: Array.isArray(o?.modules) ? o.modules : [],
+    free: (freeModules.data ?? []).map(rowToModule),
+    downloads: Array.isArray(o?.downloads) ? o.downloads : [],
+  };
   const c = counts.data as {
     days: number; places: number; videos: number; video_seconds: number; budget_items: number; packing_items: number;
     north: number | null; south: number | null; east: number | null; west: number | null;
@@ -304,12 +418,12 @@ export async function getMaterialsPreview(slug: string): Promise<TripMaterialsPr
     ? { days: c.days, places: c.places, videos: c.videos, videoMinutes: Math.round(c.video_seconds / 60), budgetItems: c.budget_items, packingItems: c.packing_items }
     : EMPTY_COUNTS;
   const bounds = c && c.north !== null ? { north: c.north, south: c.south!, east: c.east!, west: c.west! } : null;
-  return previewFrom(head, (days.data ?? []).map(rowToDay), (places.data ?? []).map(rowToPlace), total, bounds);
+  return previewFrom(head, (days.data ?? []).map(rowToDay), (places.data ?? []).map(rowToPlace), total, bounds, pm);
 }
 
 // ───────────────────────── dan po dan (B9) ─────────────────────────
 
-type Parts = Omit<SeedMaterials, "tripId" | "slug" | "isExample" | "previewDay" | "mapsUrl" | "pdfPath">;
+type Parts = Omit<SeedMaterials, HeadFields>;
 
 export type AccessResult =
   | { status: "ok"; head: TripHead; parts: Parts; purchase: Purchase | null }
@@ -356,6 +470,12 @@ export async function buildOverview(
   const full = assemble(head, parts, null);
   const max = protectionConfig().pdf.maxDownloads;
   const usage = purchase ? await protectionStore().getUsage(purchase.id).catch(() => null) : null;
+  const hasModules = full.modules.length > 0;
+  const downloads: TripDownloadStatus[] = (await withSizes(parts.downloads)).map((d) => ({
+    ...publicDownload(d),
+    downloadsLeft: purchase ? Math.max(0, max - (usage?.fileDownloads[d.id] ?? 0)) : 0,
+    maxDownloads: max,
+  }));
   return {
     tripId: full.tripId,
     slug: full.slug,
@@ -363,7 +483,7 @@ export async function buildOverview(
     isExample: full.isExample,
     previewDay: full.previewDay,
     mapsUrl: full.mapsUrl,
-    pdf: { available: full.days.length > 0 && purchase !== null, downloadsLeft: Math.max(0, max - (usage?.pdfDownloads ?? 0)), maxDownloads: max },
+    pdf: { available: !hasModules && full.days.length > 0 && purchase !== null, downloadsLeft: Math.max(0, max - (usage?.pdfDownloads ?? 0)), maxDownloads: max },
     days: full.days.map(({ descriptionMd: _d, costNote: _c, tipsMd: _t, ...d }) => ({ ...d, durationMin: d.durationMin ?? null })), // eslint-disable-line @typescript-eslint/no-unused-vars
     places: full.places,
     videos: full.videos.map(stripVideoId),
@@ -372,6 +492,31 @@ export async function buildOverview(
     packing: full.packing,
     counts: full.counts,
     bounds: full.bounds,
+    watermark: watermarkText(user.email),
+    modules: full.modules.map(moduleSummary),
+    downloads,
+    comingSoonMd: full.comingSoonMd,
+    facts: full.facts,
+  };
+}
+
+/**
+ * Jedan modul sa nevidljivim otiskom kupca (`GET /api/materials/[slug]/module/[id]`). `null` = nema modula.
+ * Linkovi bez URL-a (GPX/oprema koji još ne postoje) se ne šalju; modul bez video id-ja ima `video.ready: false`.
+ */
+export function buildModuleContent(
+  loaded: Extract<AccessResult, { status: "ok" }>,
+  user: { id: string; email: string },
+  moduleId: string,
+): TripModuleContent | null {
+  const mod = loaded.parts.modules.find((x) => x.id === moduleId);
+  if (!mod) return null;
+  return {
+    module: {
+      ...moduleSummary(mod),
+      descriptionMd: fingerprintMarkdown(mod.descriptionMd, user.id),
+      links: mod.links.filter((l): l is typeof l & { url: string } => typeof l.url === "string" && /^https:\/\//.test(l.url)),
+    },
     watermark: watermarkText(user.email),
   };
 }

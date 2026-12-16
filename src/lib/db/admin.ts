@@ -180,7 +180,13 @@ export async function replaceAdminMaterials(tripId: string, input: AdminMaterial
   if (!hasSupabase) {
     const store = demoStore();
     const withIds = <T extends object>(items: T[]) => items.map((x) => ({ ...x, id: randomUUID() }));
+    const prev = store.materials.find((m) => m.tripId === tripId);
     const next = {
+      // Moduli, preuzimanja, činjenice i „Uskoro" se ne menjaju iz admina (unose se u seed / bazu).
+      modules: prev?.modules ?? [],
+      downloads: prev?.downloads ?? [],
+      comingSoonMd: prev?.comingSoonMd ?? null,
+      facts: prev?.facts ?? [],
       tripId,
       slug: trip.slug,
       previewDay: input.previewDay,

@@ -1,6 +1,6 @@
 // Generiše placeholder fotografije (cover 1200x1600 + 3 galerije 1600x1000) za seed putovanja.
 // Slojevite SVG siluete planina sa gradijentom neba, u paleti po putovanju.
-// Pokretanje: node scripts/generate-placeholders.mjs
+// Pokretanje: node scripts/generate-placeholders.mjs [slug …]  (bez argumenata: sva putovanja)
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -55,6 +55,15 @@ const palettes = {
     snow: "#f3e2e0",
     water: "#6d4a63",
     stars: true,
+  },
+  "offroad-bih": {
+    // bosanske planine posle kiše: šume, makadam i topla svetlost kasnog popodneva
+    sky: ["#3b5566", "#7f9a9c", "#d8c39a", "#efd9ae"],
+    layers: ["#8c9c8a", "#6b8065", "#4d6447", "#34492f", "#1f2e1b"],
+    sun: "#fff0c8",
+    snow: null,
+    water: null,
+    stars: false,
   },
 };
 
@@ -197,7 +206,8 @@ async function render(svg, out) {
     .toFile(out);
 }
 
-for (const slug of Object.keys(palettes)) {
+const only = process.argv.slice(2);
+for (const slug of Object.keys(palettes).filter((s) => only.length === 0 || only.includes(s))) {
   const dir = path.join(root, "public", "images", "trips", slug);
   await mkdir(dir, { recursive: true });
   await render(scene(slug, "cover", 1200, 1600), path.join(dir, "cover.jpg"));

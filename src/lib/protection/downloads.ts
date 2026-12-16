@@ -13,16 +13,22 @@ const tokenSchema = z.object({ t: z.string().uuid(), x: z.number().int() });
 
 export type DownloadError = "token_expired" | "download_limit" | "forbidden";
 
-export async function createDownloadToken(input: { purchaseId: string; userId: string; slug: string; now?: Date }) {
+/**
+ * `fileId` = fajl modula (`TripDownload.id`, limit po fajlu); bez njega generisan PDF blueprinta (limit po kupovini).
+ */
+export async function createDownloadToken(input: { purchaseId: string; userId: string; slug: string; fileId?: string | null; now?: Date }) {
   const now = input.now ?? new Date();
   const cfg = protectionConfig().pdf;
+  const fileId = input.fileId ?? null;
   const usage = await protectionStore().getUsage(input.purchaseId);
-  if (usage.pdfDownloads >= cfg.maxDownloads) return { error: "download_limit" as const };
+  const used = fileId ? (usage.fileDownloads[fileId] ?? 0) : usage.pdfDownloads;
+  if (used >= cfg.maxDownloads) return { error: "download_limit" as const };
   const rec: DownloadTokenRecord = {
     id: randomUUID(),
     purchaseId: input.purchaseId,
     userId: input.userId,
     slug: input.slug,
+    fileId,
     expiresAt: new Date(now.getTime() + cfg.tokenTtlMs).toISOString(),
     usedAt: null,
   };
@@ -32,7 +38,7 @@ export async function createDownloadToken(input: { purchaseId: string; userId: s
     token,
     expiresAt: rec.expiresAt,
     // Posle ovog preuzimanja.
-    downloadsLeft: Math.max(0, cfg.maxDownloads - usage.pdfDownloads - 1),
+    downloadsLeft: Math.max(0, cfg.maxDownloads - used - 1),
   };
 }
 
@@ -51,7 +57,10 @@ export async function consumeDownloadToken(
   const rec = await store.consumeDownloadToken(data.t, now);
   if (!rec) return { ok: false, error: "token_expired" };
   if (rec.userId !== userId) return { ok: false, error: "forbidden" };
-  const count = await store.incrementPdfDownloads(rec.purchaseId, protectionConfig().pdf.maxDownloads, now.toISOString());
+  const max = protectionConfig().pdf.maxDownloads;
+  const count = rec.fileId
+    ? await store.incrementFileDownloads(rec.purchaseId, rec.fileId, max, now.toISOString())
+    : await store.incrementPdfDownloads(rec.purchaseId, max, now.toISOString());
   if (count === null) return { ok: false, error: "download_limit" };
   return { ok: true, rec, count };
 }

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { TripMaterials } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatPrice } from "@/lib/pricing";
@@ -200,5 +200,80 @@ export async function buildBuyerPdf({ materials: m, region, email, orderId, now 
     p.drawText(num, { x: M + width - font.widthOfTextAtSize(num, 8), y: M - 18, size: 8, font, color: INK2 });
   });
 
+  return pdf.save();
+}
+
+// ───────────────────────── pečat na gotovom PDF-u (preuzimanja modula) ─────────────────────────
+
+export interface StampInput {
+  /** Originalni PDF (iz bucket-a ili `content/materials`). */
+  bytes: Uint8Array;
+  email: string;
+  orderId: string;
+  /** Naslov za metapodatke kad ga PDF nema (npr. „Checklista za pakovanje"). */
+  title: string;
+  slug: string;
+  now?: Date;
+}
+
+/** Tekst podnožja na svakoj strani (isti kao u generisanom PDF-u). */
+export const stampFooterText = (email: string, orderId: string) =>
+  `Pripremljeno za ${email} · porudžbina ${orderId} · lična licenca, deljenje zabranjeno`;
+
+/**
+ * Pečatira gotov PDF za kupca u trenutku preuzimanja: na dnu svake strane „Pripremljeno za <email> ·
+ * porudžbina …" (na beloj traci, da se čita i preko fotografije), a email i porudžbina i u metapodacima.
+ * Font Onest (č, ć, š, ž, đ). Rotirane strane: tekst ide uz donju ivicu kako se strana vidi.
+ */
+export async function stampBuyerPdf({ bytes, email, orderId, title, slug, now = new Date() }: StampInput): Promise<Uint8Array> {
+  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  pdf.registerFontkit(fontkit);
+  const [regBytes] = await loadFonts();
+  const font = await pdf.embedFont(regBytes, { subset: true });
+
+  const license = `Licenca: ${email} · porudžbina ${orderId}`;
+  if (!pdf.getTitle()) pdf.setTitle(title);
+  pdf.setSubject(license);
+  pdf.setKeywords([email, `order:${orderId}`, slug]);
+  pdf.setModificationDate(now);
+
+  const text = clean(stampFooterText(email, orderId), font);
+  for (const page of pdf.getPages()) {
+    const box = page.getCropBox();
+    const rotation = ((page.getRotation().angle % 360) + 360) % 360;
+    // Širina vidljive donje ivice (rotirana strana: visina kutije).
+    const sideways = rotation === 90 || rotation === 270;
+    const edge = sideways ? box.height : box.width;
+    let size = 8;
+    while (size > 5 && font.widthOfTextAtSize(text, size) > edge - 32) size -= 0.5;
+    const tw = Math.min(font.widthOfTextAtSize(text, size), edge - 32);
+    const band = size + 8;
+    // Koordinate u sistemu vidljive strane → u sistem kutije.
+    const place = (x: number, y: number) => {
+      switch (rotation) {
+        case 90:
+          return { x: box.x + box.width - y, y: box.y + x, rotate: 90 };
+        case 180:
+          return { x: box.x + box.width - x, y: box.y + box.height - y, rotate: 180 };
+        case 270:
+          return { x: box.x + y, y: box.y + box.height - x, rotate: 270 };
+        default:
+          return { x: box.x + x, y: box.y + y, rotate: 0 };
+      }
+    };
+    const x0 = (edge - tw) / 2 - 6;
+    const r = place(x0, 4);
+    page.drawRectangle({
+      x: r.x,
+      y: r.y,
+      width: tw + 12,
+      height: band,
+      rotate: degrees(r.rotate),
+      color: rgb(1, 1, 1),
+      opacity: 0.85,
+    });
+    const t = place(x0 + 6, 4 + (band - size) / 2 + size * 0.2);
+    page.drawText(text, { x: t.x, y: t.y, size, font, color: INK2, rotate: degrees(t.rotate), maxWidth: edge - 32 });
+  }
   return pdf.save();
 }

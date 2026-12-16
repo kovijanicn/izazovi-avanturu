@@ -8,7 +8,7 @@ const day = z.number().int().min(1).max(60);
 const url = z.string().trim().max(2000).refine((v) => /^https?:\/\//.test(v) || v.startsWith("/"), "URL mora početi sa http(s):// ili /");
 
 export const tripStatSchema = z.object({
-  icon: z.enum(["distance", "altitude", "temperature", "budget", "days", "countries", "snow"]),
+  icon: z.enum(["distance", "altitude", "temperature", "budget", "days", "countries", "snow", "terrain", "vehicle"]),
   value: text(40).min(1),
   label: text(80).min(1),
 });

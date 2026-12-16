@@ -10,14 +10,14 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
  * - Demo: memorija servera (po instanci, kao ostala demo skladišta zaštite).
  */
 
-export const STEP_ID_RE = /^(priprema|ruta|dan-[1-9]\d?)$/;
+export const STEP_ID_RE = /^(priprema|ruta|preuzimanja|dan-[1-9]\d?|modul-[a-z0-9_]{1,40})$/;
 /** Najveće telo PUT zahteva (bajtova). */
 export const MAX_PROGRESS_BODY = 4096;
 const MAX_STEPS = 64;
 
 export const EMPTY_PROGRESS: MaterialsProgress = { completed: [], lastStep: null, updatedAt: null };
 
-const stepId = z.string().max(8).regex(STEP_ID_RE) as unknown as z.ZodType<MaterialsStepId>;
+const stepId = z.string().max(46).regex(STEP_ID_RE) as unknown as z.ZodType<MaterialsStepId>;
 
 export const progressBodySchema = z
   .object({
@@ -28,8 +28,20 @@ export const progressBodySchema = z
 
 export type ProgressInput = z.infer<typeof progressBodySchema>;
 
-/** Id-jevi koraka koji postoje za dato putovanje: „Pre puta", dani 1..N i „Cela ruta" (kad ima tačaka). */
-export function knownSteps(dayNumbers: number[], hasRoute: boolean): Set<MaterialsStepId> {
+/**
+ * Id-jevi koraka koji postoje za dato putovanje: „Pre puta", dani 1..N i „Cela ruta" (kad ima tačaka).
+ * Putovanje sa modulima: samo `modul-<id>` i „Preuzimanja" (kad ima fajlova).
+ */
+export function knownSteps(
+  dayNumbers: number[],
+  hasRoute: boolean,
+  modules: { moduleIds: string[]; hasDownloads: boolean } | null = null,
+): Set<MaterialsStepId> {
+  if (modules && modules.moduleIds.length > 0) {
+    const ids = new Set<MaterialsStepId>(modules.moduleIds.map((id) => `modul-${id}` as const));
+    if (modules.hasDownloads) ids.add("preuzimanja");
+    return ids;
+  }
   const ids = new Set<MaterialsStepId>(["priprema"]);
   for (const n of dayNumbers) ids.add(`dan-${n}`);
   if (hasRoute) ids.add("ruta");

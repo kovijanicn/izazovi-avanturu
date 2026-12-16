@@ -25,6 +25,8 @@ out.push(`-- Seed podaci. GENERISANO iz src/lib/db/seed-data.ts, seed-materials.
 --   node --experimental-strip-types supabase/generate-seed.mjs
 -- Pokretanje: supabase db reset (lokalno) ili SQL Editor u Supabase-u (vidi supabase/README.md).
 -- Materijali za rosa-khutor i stara-planina su PRIMER SADRŽAJA (materials_example = true).
+-- offroad-bih je pravi sadržaj (moduli + preuzimanja); PDF-ove posebno postaviti u bucket materials
+-- (putanje iz trip_downloads.storage_path, lokalne kopije u content/materials/).
 `);
 
 // ───────────── trips ─────────────
@@ -33,7 +35,7 @@ out.push(`insert into public.trips (
   id, slug, title, region, country, date_label, cover_image, gallery,
   summary, description_md, includes, agency_price_cents, diy_budget_cents, price_cents,
   sale_price_cents, sale_ends_at, currency, stats, youtube_url, sort_order, published,
-  preview_day, maps_url, pdf_path, materials_example
+  preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md
 ) values`);
 out.push(
   seedTrips
@@ -44,6 +46,7 @@ out.push(
         q(t.summary), q(t.descriptionMd), arr(t.includes), q(t.agencyPriceCents), q(t.diyBudgetCents), q(t.priceCents),
         q(t.salePriceCents), ts(t.saleEndsAt), q(t.currency), json(t.stats), q(t.youtubeUrl), q(t.sortOrder), "true",
         q(m?.previewDay ?? null), q(m?.mapsUrl ?? null), q(m?.pdfPath ?? null), q(m?.isExample ?? false),
+        json(m?.facts ?? []), q(m?.comingSoonMd ?? null),
       ].join(",\n    ")})`;
     })
     .join(",\n"),
@@ -57,11 +60,11 @@ out.push(`on conflict (slug) do update set
   sale_ends_at = excluded.sale_ends_at, stats = excluded.stats, youtube_url = excluded.youtube_url,
   sort_order = excluded.sort_order, published = excluded.published,
   preview_day = excluded.preview_day, maps_url = excluded.maps_url, pdf_path = excluded.pdf_path,
-  materials_example = excluded.materials_example;
+  materials_example = excluded.materials_example, facts = excluded.facts, coming_soon_md = excluded.coming_soon_md;
 `);
 
 // ───────────── materijali ─────────────
-const tables = ["trip_days", "trip_places", "trip_videos", "trip_budget_items", "trip_packing_items"];
+const tables = ["trip_days", "trip_places", "trip_videos", "trip_budget_items", "trip_packing_items", "trip_modules", "trip_downloads"];
 const ids = seedMaterials.map((m) => q(m.tripId)).join(", ");
 for (const t of tables) out.push(`delete from public.${t} where trip_id in (${ids});`);
 out.push("");
@@ -97,6 +100,20 @@ for (const m of seedMaterials) {
     "trip_packing_items",
     ["id", "trip_id", "category", "label", "essential", "note", "sort_order"],
     m.packing.map((p, i) => [q(p.id), q(m.tripId), q(p.category), q(p.label), q(p.essential), q(p.note), q(i)]),
+  );
+  insert(
+    "trip_modules",
+    ["trip_id", "module_key", "number", "label", "title", "description_md", "group_key", "video_provider", "video_id", "video_duration_sec", "attachment_id", "links", "free_preview", "day_number", "sort_order"],
+    m.modules.map((x) => [
+      q(m.tripId), q(x.id), q(x.number), q(x.label), q(x.title), q(x.descriptionMd), q(x.group),
+      q(x.video?.provider ?? null), q(x.video?.videoId ?? null), q(x.video?.durationSec ?? null),
+      q(x.attachmentId), json(x.links), q(x.freePreview), q(x.dayNumber), q(x.sortOrder),
+    ]),
+  );
+  insert(
+    "trip_downloads",
+    ["trip_id", "file_key", "title", "file_name", "storage_path", "size_bytes", "sort_order"],
+    m.downloads.map((d, i) => [q(m.tripId), q(d.id), q(d.title), q(d.fileName), q(d.storagePath), q(d.sizeBytes), q(i)]),
   );
 }
 
