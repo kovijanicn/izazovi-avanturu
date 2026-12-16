@@ -91,3 +91,15 @@ export function formatDateTime(value: string | Date): string {
   const time = new Intl.DateTimeFormat("sr-RS", { timeZone: "Europe/Belgrade", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
   return `${formatDateLong(d, false)} u${NBSP}${time}`;
 }
+
+/** Veličina fajla: „12 KB", „3,4 MB". */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}${NBSP}KB`;
+  return `${new Intl.NumberFormat("sr-RS", { maximumFractionDigits: 1 }).format(bytes / (1024 * 1024))}${NBSP}MB`;
+}
+
+/** Trajanje videa kao „8:37". */
+export function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}

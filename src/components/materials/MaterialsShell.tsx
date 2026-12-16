@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { LockedError, MaterialsProgress, TripDayContent, TripMaterialsOverview } from "@/types";
+import type { LockedError, MaterialsProgress, TripDayContent, TripMaterialsOverview, TripModuleContent } from "@/types";
 import { sr } from "@/i18n/sr";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon } from "@/components/ui/icons";
@@ -19,11 +19,13 @@ import { PdfDownload } from "./PdfDownload";
 import { Watermark } from "./Watermark";
 import { RouteMap } from "./RouteMap";
 import { StepVideo } from "./StepVideo";
-import { DayInfo, PrepInfo, RouteInfo } from "./StepInfo";
+import { DayInfo, DownloadsInfo, ModuleInfo, PrepInfo, RouteInfo } from "./StepInfo";
 import { StepsList, StepsSheet, stepName } from "./StepsList";
+import { DownloadList, ModuleResources, ModuleVideo } from "./ModuleParts";
 import { materialsFetch } from "./api";
 import {
   buildSteps,
+  comingSoonLabel,
   countDone,
   materialsBase,
   mergeProgress,
@@ -49,6 +51,7 @@ export type MaterialsTrip = {
 };
 
 type DayState = { status: "loading" } | { status: "error" } | { status: "ready"; content: TripDayContent };
+type ModuleState = { status: "loading" } | { status: "error" } | { status: "ready"; content: TripModuleContent };
 
 /** Saveti stižu sa tekstom dana (`/day/[n]`), ne iz pregleda. */
 const dayTips = (state: DayState | undefined) => (state?.status === "ready" ? (state.content.day.tipsMd ?? null) : null);
@@ -88,7 +91,14 @@ export function MaterialsShell({
   const onLocked = useCallback((l: LockedError) => setLock(l), []);
   const m = materials;
   const isEmpty =
-    !m || (m.days.length === 0 && m.places.length === 0 && m.videos.length === 0 && m.budget.length === 0 && m.packing.length === 0);
+    !m ||
+    (m.days.length === 0 &&
+      m.places.length === 0 &&
+      m.videos.length === 0 &&
+      m.budget.length === 0 &&
+      m.packing.length === 0 &&
+      m.modules.length === 0 &&
+      m.downloads.length === 0);
 
   if (lock || !m || isEmpty) {
     return (
@@ -180,7 +190,11 @@ function Steps({
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
-  const steps = useMemo(() => buildSteps(m.slug, m.days, m.places.length > 0), [m.slug, m.days, m.places.length]);
+  const steps = useMemo(
+    () => buildSteps(m.slug, m.days, m.places.length > 0, m.modules, m.downloads.length > 0),
+    [m.slug, m.days, m.places.length, m.modules, m.downloads.length],
+  );
+  const comingSoon = comingSoonLabel(m.comingSoonMd);
   const found = stepFromPath(pathname, m.slug, steps);
   const step = found && found !== "unknown" ? found : null;
   const index = step ? steps.indexOf(step) : -1;
@@ -281,16 +295,16 @@ function Steps({
     };
   }, [payload, progressUrl]);
 
-  // Koren → poslednji korak („Nastavljaš gde si stao") ili „Pre puta". Nepostojeći korak → „Pre puta".
+  // Koren → poslednji korak („Nastavljaš gde si stao") ili prvi korak. Nepostojeći korak → prvi korak.
   // Koren čeka spojen napredak (ili istek čekanja), da „Nastavi gde si stao" važi i sa drugog uređaja.
   useEffect(() => {
     if (!progress) return;
     if (found === "unknown") {
-      router.replace(`${materialsBase(m.slug)}/priprema`, { scroll: false });
+      router.replace(steps[0]?.href ?? `${materialsBase(m.slug)}/priprema`, { scroll: false });
     } else if (found === null) {
       if (!synced) return;
       const last = steps.find((s) => s.id === progress.last);
-      if (last && last.kind !== "prep") setResumed(stepName(last));
+      if (last && last !== steps[0]) setResumed(stepName(last));
       router.replace((last ?? steps[0]).href, { scroll: false });
     }
   }, [found, progress, synced, steps, router, m.slug]);
@@ -338,7 +352,44 @@ function Steps({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `days` namerno nije zavisnost (keš)
   }, [dayNumber, m.slug, attempt, onLocked]);
 
+  // Tekst modula: isto, tek kad se modul otvori (`/module/[id]`), keš u memoriji stranice.
+  const [mods, setMods] = useState<Record<string, ModuleState>>({});
+  const moduleId = step?.kind === "module" ? step.module.id : null;
+  useEffect(() => {
+    if (moduleId === null) return;
+    if (mods[moduleId] && mods[moduleId].status !== "loading") return;
+    let alive = true;
+    setMods((prev) => ({ ...prev, [moduleId]: { status: "loading" } }));
+    void materialsFetch<TripModuleContent>(
+      `/api/materials/${encodeURIComponent(m.slug)}/module/${encodeURIComponent(moduleId)}`,
+    ).then((r) => {
+      if (!alive) return;
+      if (r.ok) setMods((prev) => ({ ...prev, [moduleId]: { status: "ready", content: r.data } }));
+      else if ("locked" in r) onLocked(r.locked);
+      else setMods((prev) => ({ ...prev, [moduleId]: { status: "error" } }));
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mods` namerno nije zavisnost (keš)
+  }, [moduleId, m.slug, attempt, onLocked]);
+
+  // Preostala preuzimanja po fajlu (dugmad ispod videa i korak „Preuzimanja" dele isto stanje).
+  const [left, setLeftState] = useState<Record<string, number>>(() =>
+    Object.fromEntries(m.downloads.map((d) => [d.id, d.downloadsLeft])),
+  );
+  const setLeft = useCallback((id: string, n: number) => setLeftState((prev) => ({ ...prev, [id]: n })), []);
+
   const retry = () => {
+    if (moduleId !== null) {
+      setMods((prev) => {
+        const copy = { ...prev };
+        delete copy[moduleId];
+        return copy;
+      });
+      setAttempt((a) => a + 1);
+      return;
+    }
     if (dayNumber === null) return;
     setDays((prev) => {
       const copy = { ...prev };
@@ -378,20 +429,76 @@ function Steps({
   }
 
   const label =
-    step.kind === "day" ? sr.materials.stepDayOf(step.day.dayNumber, m.days.length) : step.kind === "prep" ? sr.materials.stepPrep : sr.materials.stepRoute;
-  const title = step.kind === "day" ? step.day.title : step.kind === "prep" ? sr.materials.stepPrepTitle : sr.materials.stepRouteTitle;
-  const dayPlaces = step.kind === "day" ? m.places.filter((p) => p.dayNumber === step.day.dayNumber) : [];
+    step.kind === "day"
+      ? sr.materials.stepDayOf(step.day.dayNumber, m.days.length)
+      : step.kind === "prep"
+        ? sr.materials.stepPrep
+        : step.kind === "module"
+          ? step.module.label
+          : step.kind === "downloads"
+            ? sr.materials.stepDownloadsLabel
+            : sr.materials.stepRoute;
+  const title =
+    step.kind === "day"
+      ? step.day.title
+      : step.kind === "prep"
+        ? sr.materials.stepPrepTitle
+        : step.kind === "module"
+          ? step.module.title
+          : step.kind === "downloads"
+            ? sr.materials.stepDownloadsTitle
+            : sr.materials.stepRouteTitle;
+  const stepDayNumber = step.kind === "day" ? step.day.dayNumber : step.kind === "module" ? step.module.dayNumber : null;
+  const dayPlaces = stepDayNumber !== null ? m.places.filter((p) => p.dayNumber === stepDayNumber) : [];
+  const moduleDay = step.kind === "module" && stepDayNumber !== null ? m.days.find((d) => d.dayNumber === stepDayNumber) : undefined;
+  // PDF-ovi uz modul: dodatak modula, pa kompletan vodič (prvi fajl u preuzimanjima).
+  const moduleFiles =
+    step.kind === "module"
+      ? [...new Set([step.module.attachmentId, m.downloads[0]?.id].filter((x): x is string => Boolean(x)))]
+          .map((id) => m.downloads.find((d) => d.id === id))
+          .filter((d): d is (typeof m.downloads)[number] => Boolean(d))
+      : [];
   const info =
     step.kind === "day" ? (
       <DayInfo day={step.day} places={dayPlaces} tipsMd={dayTips(days[step.day.dayNumber])} />
-    ) : step.kind === "prep" ? <PrepInfo m={m} /> : <RouteInfo steps={steps} />;
+    ) : step.kind === "module" ? (
+      moduleDay ? <DayInfo day={moduleDay} places={dayPlaces} /> : <ModuleInfo module={step.module} files={moduleFiles} />
+    ) : step.kind === "downloads" ? (
+      <DownloadsInfo files={m.downloads} />
+    ) : step.kind === "prep" ? (
+      <PrepInfo m={m} />
+    ) : (
+      <RouteInfo steps={steps} />
+    );
   const markLabel = isDone
     ? [sr.materials.marked, sr.materials.markedShort]
     : step.kind === "day"
       ? [sr.materials.markDay, sr.materials.markDayShort]
       : step.kind === "prep"
         ? [sr.materials.markPrep, sr.materials.markPrepShort]
-        : [sr.materials.markRoute, sr.materials.markRouteShort];
+        : step.kind === "module"
+          ? [sr.materials.markModule, sr.materials.markModuleShort]
+          : step.kind === "downloads"
+            ? [sr.materials.markDownloads, sr.materials.markDownloadsShort]
+            : [sr.materials.markRoute, sr.materials.markRouteShort];
+  const isModules = step.kind === "module" || step.kind === "downloads";
+  const prevLabel = isModules ? sr.materials.prev : prev ? stepName(prev) : "";
+  const nextLabel = !next ? "" : isModules ? (next.kind === "downloads" ? stepName(next) : sr.materials.nextModule) : stepName(next);
+
+  const heading = (
+    <div>
+      <p className="text-t5 font-semibold tracking-wide text-ink-2 uppercase tabular-nums">{label}</p>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-t2 font-semibold text-balance outline-none md:text-d2">
+        {title}
+      </h1>
+      {step.kind === "day" && (
+        <p className="mt-2 text-t4 text-ink-2">
+          {step.day.routeFrom} → {step.day.routeTo}
+        </p>
+      )}
+      {m.isExample && <p className="mt-3 text-t5 text-ink-2">{sr.materials.exampleNote}</p>}
+    </div>
+  );
   const markTone = isDone ? toneFill : toneAccent;
 
   return (
@@ -404,7 +511,7 @@ function Steps({
           <div className="sticky top-[calc(var(--safe-top)+104px)] max-h-[calc(100dvh-var(--safe-top)-128px)] overflow-y-auto overscroll-contain pb-4">
             <p className="px-3 text-t5 font-semibold text-ink-2">{sr.materials.stepsLabel}</p>
             <div className="mt-2">
-              <StepsList steps={steps} currentId={step.id} done={done} />
+              <StepsList steps={steps} currentId={step.id} done={done} comingSoon={comingSoon} downloadsCount={m.downloads.length} />
             </div>
             <p className="mt-4 px-3 text-t5 text-ink-2">{sr.materials.savedHere}</p>
           </div>
@@ -436,20 +543,28 @@ function Steps({
             </div>
           )}
 
-          <div className="mt-8 lg:mt-0">
-            <p className="text-t5 font-semibold tracking-wide text-ink-2 uppercase tabular-nums">{label}</p>
-            <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-t2 font-semibold text-balance outline-none md:text-d2">
-              {title}
-            </h1>
-            {step.kind === "day" && (
-              <p className="mt-2 text-t4 text-ink-2">
-                {step.day.routeFrom} → {step.day.routeTo}
-              </p>
-            )}
-            {m.isExample && <p className="mt-3 text-t5 text-ink-2">{sr.materials.exampleNote}</p>}
-          </div>
+          {step.kind !== "module" && <div className="mt-8 lg:mt-0">{heading}</div>}
 
-          <div className="mt-8">
+          <div className={step.kind === "module" ? "mt-6 lg:mt-0" : "mt-8"}>
+            {step.kind === "module" && (
+              <ModuleBody
+                m={m}
+                trip={trip}
+                index={index}
+                state={mods[step.module.id] ?? { status: "loading" }}
+                files={moduleFiles}
+                heading={heading}
+                info={info}
+                left={left}
+                onLeft={setLeft}
+                onRetry={retry}
+                onLocked={onLocked}
+                moduleStep={step}
+              />
+            )}
+            {step.kind === "downloads" && (
+              <DownloadsBody m={m} info={info} left={left} onLeft={setLeft} onLocked={onLocked} />
+            )}
             {step.kind === "day" && (
               <DayBody
                 m={m}
@@ -472,7 +587,7 @@ function Steps({
               {prev && (
                 <Link href={prev.href} scroll={false} className={`${navBase} ${toneFill} h-12 gap-2 pr-6 pl-4 text-t4`}>
                   <ChevronLeftIcon className="size-5" />
-                  {stepName(prev)}
+                  {prevLabel}
                 </Link>
               )}
             </div>
@@ -483,7 +598,7 @@ function Steps({
             <div className="text-right">
               {next && (
                 <Link href={next.href} scroll={false} className={`${navBase} ${toneFill} h-12 gap-2 pr-4 pl-6 text-t4`}>
-                  {stepName(next)}
+                  {nextLabel}
                   <ChevronRightIcon className="size-5" />
                 </Link>
               )}
@@ -523,7 +638,14 @@ function Steps({
       </nav>
 
       <StepsSheet open={sheet} onClose={closeSheet}>
-        <StepsList steps={steps} currentId={step.id} done={done} onNavigate={closeSheet} />
+        <StepsList
+          steps={steps}
+          currentId={step.id}
+          done={done}
+          onNavigate={closeSheet}
+          comingSoon={comingSoon}
+          downloadsCount={m.downloads.length}
+        />
         <p className="mt-4 px-3 text-t5 text-ink-2">{sr.materials.savedHere}</p>
       </StepsSheet>
       {children}
@@ -713,6 +835,110 @@ function PrepBody({
           <PdfDownload slug={m.slug} pdf={m.pdf} onLocked={onLocked} />
         </section>
       )}
+    </>
+  );
+}
+
+/**
+ * Modul: video, odmah ispod linkovi i PDF-ovi (video na kraju kaže da su ispod), pa oznaka, naslov i opis.
+ */
+function ModuleBody({
+  m,
+  trip,
+  index,
+  state,
+  files,
+  heading,
+  info,
+  left,
+  onLeft,
+  onRetry,
+  onLocked,
+  moduleStep,
+}: {
+  m: TripMaterialsOverview;
+  trip: MaterialsTrip;
+  index: number;
+  state: ModuleState;
+  files: TripMaterialsOverview["downloads"];
+  heading: React.ReactNode;
+  info: React.ReactNode;
+  left: Record<string, number>;
+  onLeft: (id: string, n: number) => void;
+  onRetry: () => void;
+  onLocked: (l: LockedError) => void;
+  moduleStep: { module: TripMaterialsOverview["modules"][number] };
+}) {
+  const mod = moduleStep.module;
+  const poster = index === 0 || trip.gallery.length === 0 ? trip.coverImage : trip.gallery[(index - 1) % trip.gallery.length];
+  return (
+    <>
+      <ModuleVideo slug={m.slug} module={mod} poster={poster} watermark={m.watermark} onLocked={onLocked} />
+      <ModuleResources
+        slug={m.slug}
+        links={state.status === "ready" ? state.content.module.links : []}
+        files={files}
+        left={left}
+        onLeft={onLeft}
+        onLocked={onLocked}
+      />
+      <div className="mt-8">{heading}</div>
+      <div className="mt-6">
+        {state.status === "ready" ? (
+          <>
+            <Markdown source={state.content.module.descriptionMd} />
+            <Watermark text={state.content.watermark} className="mt-8 border-t border-hairline pt-4" />
+          </>
+        ) : state.status === "error" ? (
+          <div role="alert" className="border-y border-hairline py-6">
+            <p className="text-t4">{sr.materials.moduleError}</p>
+            <button type="button" onClick={onRetry} className={`${btnSecondary} mt-4`}>
+              {sr.materials.dayRetry}
+            </button>
+          </div>
+        ) : (
+          <div role="status" aria-label={sr.materials.moduleLoading} className="max-w-[640px] space-y-3">
+            <div className="h-4 w-full rounded-full bg-fill" />
+            <div className="h-4 w-4/5 rounded-full bg-fill" />
+          </div>
+        )}
+      </div>
+      <InlineInfo>{info}</InlineInfo>
+    </>
+  );
+}
+
+/** „Preuzimanja": svi PDF-ovi sa brojem preostalih preuzimanja, pa „Uskoro". */
+function DownloadsBody({
+  m,
+  info,
+  left,
+  onLeft,
+  onLocked,
+}: {
+  m: TripMaterialsOverview;
+  info: React.ReactNode;
+  left: Record<string, number>;
+  onLeft: (id: string, n: number) => void;
+  onLocked: (l: LockedError) => void;
+}) {
+  return (
+    <>
+      <p className="max-w-[640px] text-t4">{sr.materials.downloadsIntro}</p>
+      <div className="mt-6 border-y border-hairline">
+        <DownloadList slug={m.slug} files={m.downloads} left={left} onLeft={onLeft} onLocked={onLocked} />
+      </div>
+      <p className="mt-3 text-t5 text-ink-2">{sr.materials.pdfRefundNote}</p>
+      {m.comingSoonMd && (
+        <section className="mt-12 border-t border-hairline pt-8">
+          <SectionTitle>{sr.trip.comingSoonTitle}</SectionTitle>
+          <div className="mt-4">
+            <Markdown source={m.comingSoonMd} />
+          </div>
+        </section>
+      )}
+      <Watermark text={m.watermark} className="mt-8" />
+      <InlineInfo>{info}</InlineInfo>
     </>
   );
 }

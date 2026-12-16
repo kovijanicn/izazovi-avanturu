@@ -24,6 +24,7 @@ export function StepVideo({
   isExample,
   watermark,
   onLocked,
+  showMeta = true,
 }: {
   slug: string;
   videos: TripVideoSummary[];
@@ -31,6 +32,8 @@ export function StepVideo({
   isExample: boolean;
   watermark: string;
   onLocked: (lock: LockedError) => void;
+  /** Naslov i trajanje ispod plejera (moduli ih prikazuju sami, ispod linkova). */
+  showMeta?: boolean;
 }) {
   const [current, setCurrent] = useState(0);
   const [player, setPlayer] = useState<Player>({ status: "idle" });
@@ -111,10 +114,12 @@ export function StepVideo({
         )}
       </div>
 
-      <div className="mt-3 flex items-baseline justify-between gap-4">
-        <p className="text-t4 font-semibold">{v.title}</p>
-        <p className="shrink-0 text-t5 text-ink-2 tabular-nums">{formatMinutes(v.durationSec)}</p>
-      </div>
+      {showMeta && (
+        <div className="mt-3 flex items-baseline justify-between gap-4">
+          <p className="text-t4 font-semibold">{v.title}</p>
+          <p className="shrink-0 text-t5 text-ink-2 tabular-nums">{formatMinutes(v.durationSec)}</p>
+        </div>
+      )}
 
       {v.chapters.length > 0 && (
         <ol aria-label={sr.materials.chapters} className="mt-2 divide-y divide-hairline border-y border-hairline">

@@ -22,15 +22,7 @@ export const seedTrips: Trip[] = [
       "530 km od Sarajeva do Mostara, 70% makadamom. Laka ruta za početnike sa 4×4 vozilom, bez blokada diferencijala.",
     descriptionMd: `## Sarajevo → Mostar, van asfalta
 
-Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodna za početnike; potrebno je 4×4 vozilo, blokade diferencijala nisu potrebne. Našim tempom traje 8 dana, a može i za 6.
-
-### Šta je u blueprintu
-- **Pripreme**: osnovne informacije, vozilo i mehanika, odeća i oprema za kampovanje, kuhinja, hrana i voda, bezbednost na ruti.
-- **Ruta dan po dan**: Dan 1 (Sarajevo – Igman – Bjelašnica) i Dan 2 (Bjelašnica – Lukomir – Čuhovići – Blace).
-- **Preuzimanja**: kompletan vodič, checklista za pakovanje i PDF za Dan 1 i Dan 2.
-
-### Uskoro
-Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu kao dopuna ovog vodiča.`,
+Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodna za početnike; potrebno je 4×4 vozilo, blokade diferencijala nisu potrebne. Našim tempom traje 8 dana, a može i za 6.`,
     includes: [
       "9 videa: uvod, 6 poglavlja i Dan 1–2",
       "4 PDF-a za preuzimanje i štampu",

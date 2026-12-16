@@ -1,10 +1,10 @@
 import Link from "next/link";
-import type { TripDaySummary, TripMaterialsOverview, TripPlace } from "@/types";
+import type { TripDaySummary, TripDownloadStatus, TripMaterialsOverview, TripModuleSummary, TripPlace } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatPrice } from "@/lib/pricing";
-import { countLabel, formatDuration, formatKm } from "@/components/ui/format";
+import { countLabel, formatClock, formatDuration, formatKm } from "@/components/ui/format";
 import { Markdown } from "@/components/trip/Markdown";
-import { ExternalIcon, MapPinIcon } from "@/components/ui/icons";
+import { DocIcon, ExternalIcon, MapPinIcon } from "@/components/ui/icons";
 import { btnSecondary } from "@/components/ui/button";
 import { RouteMap } from "./RouteMap";
 import type { Step } from "./steps";
@@ -169,6 +169,53 @@ export function RouteInfo({ steps }: { steps: Step[] }) {
           ) : null,
         )}
       </ol>
+    </div>
+  );
+}
+
+/** Desna kolona za poglavlje: trajanje videa i šta je uz modul za preuzimanje. */
+export function ModuleInfo({ module, files }: { module: TripModuleSummary; files: TripDownloadStatus[] }) {
+  const rows: [string, React.ReactNode][] = [];
+  if (module.video)
+    rows.push([sr.materials.videoLength, module.video.ready ? formatClock(module.video.durationSec) : `${formatClock(module.video.durationSec)} · ${sr.materials.videoLengthSoon}`]);
+  return (
+    <div>
+      <PanelTitle>{sr.materials.inThisModule}</PanelTitle>
+      {rows.length > 0 && (
+        <div className="mt-2">
+          <Rows rows={rows} />
+        </div>
+      )}
+      {files.length > 0 && (
+        <>
+          <SubTitle>{sr.materials.forDownload}</SubTitle>
+          <ul className="mt-2 divide-y divide-hairline">
+            {files.map((f) => (
+              <li key={f.id} className="flex gap-3 py-3 text-t5">
+                <DocIcon className="size-5 shrink-0 text-ink-2" />
+                {f.title}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Desna kolona za „Preuzimanja". */
+export function DownloadsInfo({ files }: { files: TripDownloadStatus[] }) {
+  const rows: [string, React.ReactNode][] = [
+    [sr.materials.downloadsFiles, files.length],
+    [sr.materials.downloadsPerFile, files[0]?.maxDownloads ?? 0],
+  ];
+  return (
+    <div>
+      <PanelTitle>{sr.materials.downloadsInfo}</PanelTitle>
+      <div className="mt-2">
+        <Rows rows={rows} />
+      </div>
+      <p className="mt-4 text-t5 text-ink-2">{sr.materials.pdfRefundNote}</p>
     </div>
   );
 }

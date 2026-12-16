@@ -168,6 +168,24 @@ export function StatIcon({ icon, className }: IconProps & { icon: TripStatIcon }
           <path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z" />
         </svg>
       );
+    case "terrain":
+      // makadam: put koji vijuga ka horizontu
+      return (
+        <svg {...base} className={className}>
+          <path d="M3.5 19.5c3-1.2 5.2-3.2 5.6-5.6.4-2.3 2.3-3.6 4.4-4.2 1.8-.5 3-1.6 3.4-3.2" />
+          <path d="M9.5 20.5c2.4-1.6 3.8-3.6 4.3-5.8.4-1.8 1.7-3 3.6-3.6M3.5 6.5l3-2 3 2.5" />
+        </svg>
+      );
+    case "vehicle":
+      // terensko vozilo
+      return (
+        <svg {...base} className={className}>
+          <path d="M3.5 15.5V12l2-4.5h9l2.5 4.5h1.5a2 2 0 0 1 2 2v1.5h-2" />
+          <path d="M5.5 15.5h-2M14.5 15.5h-5M5.5 12h11.5M10.5 7.5V12" />
+          <circle cx="7.5" cy="16" r="2" />
+          <circle cx="16.5" cy="16" r="2" />
+        </svg>
+      );
     default:
       return null;
   }

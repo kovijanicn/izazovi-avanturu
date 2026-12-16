@@ -22,6 +22,7 @@ import { IncludesList } from "@/components/trip/IncludesList";
 import { MapPreview } from "@/components/trip/MapPreview";
 import { TripOpenTracker } from "@/components/trip/TripOpenTracker";
 import { DayCard } from "@/components/materials/DayCard";
+import { FactsGrid, FreeModule, ModuleOutline } from "@/components/trip/ModuleOutline";
 
 export const revalidate = 300;
 
@@ -58,6 +59,10 @@ export default async function TripPage({ params }: Params) {
   const factor = savingsFactor(trip);
 
   const diyShare = trip.agencyPriceCents > 0 ? Math.min(100, (diyTotal / trip.agencyPriceCents) * 100) : 100;
+  // Blueprint sa modulima (poglavlja + dani): činjenice, besplatni modul i spisak modula umesto starih delova.
+  const modules = preview?.modules ?? [];
+  const hasModules = modules.length > 0;
+  const facts = preview?.facts ?? [];
 
   return (
     <PurchaseProvider
@@ -104,18 +109,24 @@ export default async function TripPage({ params }: Params) {
 
         <div className="mx-auto mt-4 grid max-w-[1240px] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
           <div className="min-w-0 space-y-3 lg:space-y-4">
-            <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 lg:px-0" aria-label={sr.home.statsLabel}>
-              {trip.stats.map((s, i) => (
-                <li
-                  key={`${s.icon}-${i}`}
-                  aria-label={`${s.label}: ${s.value}`}
-                  className="panel flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-t5 tabular-nums"
-                >
-                  <StatIcon icon={s.icon} className="size-[18px]" />
-                  {s.value}
-                </li>
-              ))}
-            </ul>
+            {facts.length > 0 ? (
+              <div className="px-4 lg:px-0">
+                <FactsGrid facts={facts} />
+              </div>
+            ) : (
+              <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 lg:px-0" aria-label={sr.home.statsLabel}>
+                {trip.stats.map((s, i) => (
+                  <li
+                    key={`${s.icon}-${i}`}
+                    aria-label={`${s.label}: ${s.value}`}
+                    className="panel flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-t5 tabular-nums"
+                  >
+                    <StatIcon icon={s.icon} className="size-[18px]" />
+                    {s.value}
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <div className="space-y-3 px-4 lg:space-y-4 lg:px-0">
               <p className="max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
@@ -126,28 +137,42 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              <Panel title={sr.trip.compareTitle} id="compare">
-                <div className="flex items-baseline justify-between gap-4 text-t5">
-                  <span className="text-ink-2">{sr.trip.agency}</span>
-                  <span className="tabular-nums">{formatPrice(trip.agencyPriceCents, trip.currency)}</span>
-                </div>
-                <div className="mt-2 mb-4 h-2 rounded-full bg-fill-2" />
-                <div className="flex items-baseline justify-between gap-4 text-t5">
-                  <span className="text-ink-2">{sr.trip.diy}</span>
-                  <span className="tabular-nums">{formatPrice(diyTotal, trip.currency)}</span>
-                </div>
-                <div className="mt-2 mb-4 h-2 rounded-full bg-fill">
-                  <div className="h-full rounded-full bg-ink" style={{ width: `${diyShare}%` }} />
-                </div>
-                <p className="text-t6 text-ink-2 tabular-nums">
-                  {sr.trip.diyHint(formatPrice(trip.diyBudgetCents, trip.currency), price.current)}
-                </p>
-                <p className="mt-4 text-t4 font-semibold tabular-nums">{sr.trip.savings(formatPrice(savings, trip.currency))}</p>
-                <p className="text-t5 text-ink-2">{sr.trip.factor(factor)}</p>
-              </Panel>
+              {preview?.previewModule && (
+                <Panel title={sr.trip.freeModuleTitle} id="free-module">
+                  <FreeModule module={preview.previewModule} poster={trip.coverImage} tripTitle={trip.title} />
+                </Panel>
+              )}
+
+              {hasModules && (
+                <Panel title={sr.trip.modulesTitle} id="modules">
+                  <ModuleOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} />
+                </Panel>
+              )}
+
+              {trip.agencyPriceCents > 0 && (
+                <Panel title={sr.trip.compareTitle} id="compare">
+                  <div className="flex items-baseline justify-between gap-4 text-t5">
+                    <span className="text-ink-2">{sr.trip.agency}</span>
+                    <span className="tabular-nums">{formatPrice(trip.agencyPriceCents, trip.currency)}</span>
+                  </div>
+                  <div className="mt-2 mb-4 h-2 rounded-full bg-fill-2" />
+                  <div className="flex items-baseline justify-between gap-4 text-t5">
+                    <span className="text-ink-2">{sr.trip.diy}</span>
+                    <span className="tabular-nums">{formatPrice(diyTotal, trip.currency)}</span>
+                  </div>
+                  <div className="mt-2 mb-4 h-2 rounded-full bg-fill">
+                    <div className="h-full rounded-full bg-ink" style={{ width: `${diyShare}%` }} />
+                  </div>
+                  <p className="text-t6 text-ink-2 tabular-nums">
+                    {sr.trip.diyHint(formatPrice(trip.diyBudgetCents, trip.currency), price.current)}
+                  </p>
+                  <p className="mt-4 text-t4 font-semibold tabular-nums">{sr.trip.savings(formatPrice(savings, trip.currency))}</p>
+                  <p className="text-t5 text-ink-2">{sr.trip.factor(factor)}</p>
+                </Panel>
+              )}
 
               <Panel title={sr.trip.includesTitle} id="includes">
-                <IncludesList includes={trip.includes} counts={preview?.counts ?? null} />
+                <IncludesList includes={trip.includes} counts={hasModules ? null : (preview?.counts ?? null)} />
               </Panel>
 
               {preview?.day && (

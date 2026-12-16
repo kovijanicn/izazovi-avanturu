@@ -1,22 +1,38 @@
-import type { MaterialsProgress, TripDaySummary } from "@/types";
+import type { MaterialsProgress, TripDaySummary, TripModuleSummary } from "@/types";
 
 /**
  * Koraci blueprinta: „Pre puta", „Dan 1 … Dan N", „Cela ruta". Svaki korak ima svoj URL:
- * /moja-putovanja/[slug]/priprema, /dan/[n], /ruta. Napredak (pređeni koraci + poslednji otvoren)
+ * /moja-putovanja/[slug]/priprema, /dan/[n], /ruta.
+ * Putovanje sa modulima: moduli redom (/modul/[id]) pa „Preuzimanja" (/preuzimanja). Napredak (pređeni koraci + poslednji otvoren)
  * čuva se na serveru (`/api/materials/[slug]/progress`) i u localStorage po korisniku i putovanju (rezerva).
  */
 
-export type StepId = "priprema" | "ruta" | `dan-${number}`;
+export type StepId = "priprema" | "ruta" | "preuzimanja" | `dan-${number}` | `modul-${string}`;
 
 export type Step =
   | { id: "priprema"; kind: "prep"; href: string }
   | { id: `dan-${number}`; kind: "day"; href: string; day: TripDaySummary }
-  | { id: "ruta"; kind: "route"; href: string };
+  | { id: "ruta"; kind: "route"; href: string }
+  | { id: `modul-${string}`; kind: "module"; href: string; module: TripModuleSummary }
+  | { id: "preuzimanja"; kind: "downloads"; href: string };
 
 export const materialsBase = (slug: string) => `/moja-putovanja/${encodeURIComponent(slug)}`;
 
-export function buildSteps(slug: string, days: TripDaySummary[], hasRoute: boolean): Step[] {
+export function buildSteps(
+  slug: string,
+  days: TripDaySummary[],
+  hasRoute: boolean,
+  modules: TripModuleSummary[] = [],
+  hasDownloads = false,
+): Step[] {
   const base = materialsBase(slug);
+  if (modules.length > 0) {
+    const steps: Step[] = [...modules]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((module) => ({ id: `modul-${module.id}` as const, kind: "module" as const, href: `${base}/modul/${encodeURIComponent(module.id)}`, module }));
+    if (hasDownloads) steps.push({ id: "preuzimanja", kind: "downloads", href: `${base}/preuzimanja` });
+    return steps;
+  }
   const steps: Step[] = [{ id: "priprema", kind: "prep", href: `${base}/priprema` }];
   for (const day of days) steps.push({ id: `dan-${day.dayNumber}`, kind: "day", href: `${base}/dan/${day.dayNumber}`, day });
   if (hasRoute) steps.push({ id: "ruta", kind: "route", href: `${base}/ruta` });
@@ -43,7 +59,7 @@ const EMPTY: Progress = { done: [], last: null };
 export const progressKey = (userId: string, slug: string) => `ia_progress_${userId}_${slug}`;
 
 function isStepId(v: unknown): v is StepId {
-  return typeof v === "string" && /^(priprema|ruta|dan-\d+)$/.test(v);
+  return typeof v === "string" && /^(priprema|ruta|preuzimanja|dan-\d+|modul-[a-z0-9_]{1,40})$/.test(v);
 }
 
 /** Čita napredak; oštećen zapis → prazan. Stari zapis (`ia_day_<slug>`, indeks dana) postaje poslednji korak. */
@@ -101,4 +117,11 @@ export function progressPayload(progress: Progress, steps: Step[]): { completed:
     completed: progress.done.filter((id) => ids.has(id)),
     lastStep: progress.last && ids.has(progress.last) ? progress.last : null,
   };
+}
+
+/** Kratak naziv dela koji stiže („Dani 3–8") iz teksta „Uskoro": deo pre zagrade ili dvotačke. */
+export function comingSoonLabel(md: string | null): string | null {
+  if (!md) return null;
+  const head = md.split(/[(:\n]/)[0].replace(/[*_#]/g, "").trim();
+  return head && head.length <= 40 ? head : null;
 }
