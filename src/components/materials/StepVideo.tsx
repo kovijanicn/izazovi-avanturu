@@ -28,6 +28,7 @@ export function StepVideo({
 }: {
   slug: string;
   videos: TripVideoSummary[];
+  /** Rezervna slika kad video nema svoju sličicu (`posterUrl`). */
   poster: string;
   isExample: boolean;
   watermark: string;
@@ -39,6 +40,8 @@ export function StepVideo({
   const [player, setPlayer] = useState<Player>({ status: "idle" });
   const [chapter, setChapter] = useState(0);
   const v = videos[Math.min(current, videos.length - 1)];
+  // Sličica videa (potpisana, sa servera), a bez nje fotografija dana / putovanja.
+  const posterSrc = v.posterUrl || poster;
 
   async function play(start = 0) {
     if (isExample) return;
@@ -79,7 +82,16 @@ export function StepVideo({
           </>
         ) : (
           <>
-            <Image src={poster} alt="" fill priority sizes="(max-width: 1023px) 100vw, 720px" className="object-cover" />
+            <Image
+              key={posterSrc}
+              src={posterSrc}
+              alt=""
+              fill
+              priority
+              unoptimized={posterSrc.includes("?")}
+              sizes="(max-width: 1023px) 100vw, 720px"
+              className="object-cover"
+            />
             <div className="absolute inset-0 bg-photo-shade/40" />
             {isExample ? (
               <>
