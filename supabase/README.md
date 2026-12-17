@@ -12,6 +12,7 @@ Korak po korak za otvaranje naloga i ključeve: `docs/setup-nalozi.md`.
 | `0005_discounts.sql` | `discount_codes`, `purchases.discount_code`, `redeem_discount_code()` |
 | `0006`–`0008` | zaštita sadržaja, merch, napredak kupca |
 | `0009_modules.sql` | moduli (`trip_modules`), preuzimanja (`trip_downloads`), `trips.facts/coming_soon_md`, preuzimanja po fajlu (`purchases.file_downloads`, `download_tokens.file_id`, `record_file_download()`), `trip_materials_outline()`, koraci modula u napretku |
+| `0010_day_images.sql` | opcione slike dana (`trip_days.image_url`) i sličice videa (`trip_videos.poster_url`), `admin_replace_materials()` ih čuva |
 | `seed.sql` | 6 putovanja, materijali za `rosa-khutor` i `stara-planina` (**primer sadržaja**) i `offroad-bih` (pravi moduli), 3 primer koda za popust |
 
 ## Pokretanje

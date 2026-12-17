@@ -72,6 +72,20 @@ describe("materials day by day", () => {
     expect((await dayRoute(req("/x"), dayCtx("stara-planina", 99))).status).toBe(404);
   });
 
+  it("day image and video posters are only sent signed, never as raw paths", async () => {
+    await loginAndBuy();
+    const o = await (await overview(req("/api/materials/stara-planina"), slugCtx("stara-planina"))).json();
+    expect(o.days[0]).not.toHaveProperty("imageUrl");
+    expect(o.videos[0].posterUrl).toMatch(/^\/api\/assets\/images\/trips\/stara-planina\/video-1\.jpg\?exp=\d+&sig=/);
+
+    const d = await (await dayRoute(req("/x"), dayCtx("stara-planina", 2))).json();
+    expect(d.day).not.toHaveProperty("imageUrl");
+    expect(d.photoUrl).toMatch(/^\/api\/assets\/images\/trips\/stara-planina\/dan-2\.jpg\?exp=\d+&sig=/);
+    const d3 = await (await dayRoute(req("/x"), dayCtx("stara-planina", 3))).json();
+    expect(d3.videos[0].posterUrl).toMatch(/video-1\.jpg\?exp=\d+&sig=/);
+    expect(JSON.stringify([o, d, d3])).not.toMatch(/"\/images\/trips\/stara-planina\/(dan|video)-/);
+  });
+
   it("day endpoint requires login and purchase", async () => {
     expect((await dayRoute(req("/x"), dayCtx("stara-planina", 1))).status).toBe(401);
     jar.set(DEMO_USER_COOKIE, encodeDemoUser("drugi@example.com"));

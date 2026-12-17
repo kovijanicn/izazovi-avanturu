@@ -1,6 +1,7 @@
 // Generiše placeholder fotografije (cover 1200x1600 + 3 galerije 1600x1000) za seed putovanja.
 // Slojevite SVG siluete planina sa gradijentom neba, u paleti po putovanju.
 // Pokretanje: node scripts/generate-placeholders.mjs [slug …]  (bez argumenata: sva putovanja)
+// Slike dana i sličice videa za materijale: node scripts/generate-placeholders.mjs --materials [slug …]
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -206,13 +207,35 @@ async function render(svg, out) {
     .toFile(out);
 }
 
-const only = process.argv.slice(2);
-for (const slug of Object.keys(palettes).filter((s) => only.length === 0 || only.includes(s))) {
-  const dir = path.join(root, "public", "images", "trips", slug);
-  await mkdir(dir, { recursive: true });
-  await render(scene(slug, "cover", 1200, 1600), path.join(dir, "cover.jpg"));
-  for (const n of [1, 2, 3]) {
-    await render(scene(slug, `g${n}`, 1600, 1000), path.join(dir, `gallery-${n}.jpg`));
+/**
+ * Slike dana (`dan-N.jpg`) i sličice videa (`video-N.jpg`) za materijale, 1600x900 (16:9 kao plejer).
+ * Brojevi moraju da prate seed (`src/lib/db/seed-materials.ts`: `TripDay.imageUrl`, `TripVideo.posterUrl`).
+ */
+const materials = {
+  "rosa-khutor": { days: 8, videos: 3 },
+  "stara-planina": { days: 4, videos: 2 },
+};
+
+const args = process.argv.slice(2);
+const materialsMode = args.includes("--materials");
+const only = args.filter((a) => !a.startsWith("--"));
+
+if (materialsMode) {
+  for (const [slug, { days, videos }] of Object.entries(materials).filter(([s]) => only.length === 0 || only.includes(s))) {
+    const dir = path.join(root, "public", "images", "trips", slug);
+    await mkdir(dir, { recursive: true });
+    for (let n = 1; n <= days; n++) await render(scene(slug, `dan-${n}`, 1600, 900), path.join(dir, `dan-${n}.jpg`));
+    for (let n = 1; n <= videos; n++) await render(scene(slug, `video-${n}`, 1600, 900), path.join(dir, `video-${n}.jpg`));
+    console.log(`✓ ${slug}: ${days} dana, ${videos} videa`);
   }
-  console.log(`✓ ${slug}`);
+} else {
+  for (const slug of Object.keys(palettes).filter((s) => only.length === 0 || only.includes(s))) {
+    const dir = path.join(root, "public", "images", "trips", slug);
+    await mkdir(dir, { recursive: true });
+    await render(scene(slug, "cover", 1200, 1600), path.join(dir, "cover.jpg"));
+    for (const n of [1, 2, 3]) {
+      await render(scene(slug, `g${n}`, 1600, 1000), path.join(dir, `gallery-${n}.jpg`));
+    }
+    console.log(`✓ ${slug}`);
+  }
 }

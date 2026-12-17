@@ -4,6 +4,7 @@ import type {
   TripDayContent,
   TripMaterialsOverview,
   TripVideo,
+  TripVideoSummary,
   MaterialsCounts,
   TripBudgetItem,
   TripDay,
@@ -152,7 +153,9 @@ function previewFrom(
   bounds: MapBounds | null,
   pm: PreviewModules = NO_PREVIEW_MODULES,
 ): TripMaterialsPreview {
-  const day = head.previewDay === null ? null : (days.find((d) => d.dayNumber === head.previewDay) ?? null);
+  const found = head.previewDay === null ? null : (days.find((d) => d.dayNumber === head.previewDay) ?? null);
+  // Sirova putanja slike dana se ne šalje (javni pregled); slike materijala idu samo potpisane.
+  const day = found ? { ...found, imageUrl: null } : null;
   return {
     slug: head.slug,
     isExample: head.isExample,
@@ -233,6 +236,7 @@ export const rowToDay = (r: any): TripDay => ({
   distanceKm: r.distance_km === null ? null : Number(r.distance_km),
   durationMin: r.duration_min ?? null,
   tipsMd: r.tips_md ?? null,
+  imageUrl: r.image_url ?? null,
 });
 export const rowToPlace = (r: any): TripPlace => ({
   id: r.id,
@@ -252,6 +256,7 @@ export const rowToVideo = (r: any): TripVideo => ({
   durationSec: r.duration_sec,
   chapters: r.chapters ?? [],
   dayNumber: r.day_number,
+  posterUrl: r.poster_url ?? null,
 });
 export const rowToBudget = (r: any): TripBudgetItem => ({
   id: r.id,
@@ -459,7 +464,12 @@ export async function loadMaterialsForUser(slug: string, userId: string): Promis
 
 export const watermarkText = (email: string) => `Pripremljeno za ${email}`;
 
-const stripVideoId = ({ videoId: _omit, ...rest }: TripVideo) => rest; // eslint-disable-line @typescript-eslint/no-unused-vars
+/** Video za kupca: bez id-ja (link stiže iz `/video/[id]`), sa potpisanom sličicom. */
+const videoSummary = async ({ videoId: _omit, posterUrl, ...rest }: TripVideo): Promise<TripVideoSummary> => ({ // eslint-disable-line @typescript-eslint/no-unused-vars
+  ...rest,
+  posterUrl: await signAssetUrl(posterUrl),
+});
+const videoSummaries = (videos: TripVideo[]) => Promise.all(videos.map(videoSummary));
 
 /** Pregled bez teksta dana (`GET /api/materials/[slug]`). */
 export async function buildOverview(
@@ -484,9 +494,9 @@ export async function buildOverview(
     previewDay: full.previewDay,
     mapsUrl: full.mapsUrl,
     pdf: { available: !hasModules && full.days.length > 0 && purchase !== null, downloadsLeft: Math.max(0, max - (usage?.pdfDownloads ?? 0)), maxDownloads: max },
-    days: full.days.map(({ descriptionMd: _d, costNote: _c, tipsMd: _t, ...d }) => ({ ...d, durationMin: d.durationMin ?? null })), // eslint-disable-line @typescript-eslint/no-unused-vars
+    days: full.days.map(({ descriptionMd: _d, costNote: _c, tipsMd: _t, imageUrl: _i, ...d }) => ({ ...d, durationMin: d.durationMin ?? null })), // eslint-disable-line @typescript-eslint/no-unused-vars
     places: full.places,
-    videos: full.videos.map(stripVideoId),
+    videos: await videoSummaries(full.videos),
     budget: full.budget,
     budgetTotalCents: full.budgetTotalCents,
     packing: full.packing,
@@ -521,15 +531,19 @@ export function buildModuleContent(
   };
 }
 
-/** Jedan dan sa nevidljivim otiskom kupca (`GET /api/materials/[slug]/day/[n]`). `null` = nema tog dana. */
+/**
+ * Jedan dan sa nevidljivim otiskom kupca (`GET /api/materials/[slug]/day/[n]`). `null` = nema tog dana.
+ * Fotografija dana: `TripDay.imageUrl`, a bez nje `fallbackPhoto` (galerija putovanja); uvek potpisana.
+ */
 export async function buildDayContent(
   loaded: Extract<AccessResult, { status: "ok" }>,
   user: { id: string; email: string },
   dayNumber: number,
-  photo: string | null,
+  fallbackPhoto: string | null,
 ): Promise<TripDayContent | null> {
-  const day = loaded.parts.days.find((d) => d.dayNumber === dayNumber);
-  if (!day) return null;
+  const found = loaded.parts.days.find((d) => d.dayNumber === dayNumber);
+  if (!found) return null;
+  const { imageUrl, ...day } = found;
   return {
     day: {
       ...day,
@@ -538,8 +552,8 @@ export async function buildDayContent(
       tipsMd: day.tipsMd ? fingerprintMarkdown(day.tipsMd, user.id) : null,
     },
     places: loaded.parts.places.filter((p) => p.dayNumber === dayNumber),
-    videos: loaded.parts.videos.filter((v) => v.dayNumber === dayNumber).map(stripVideoId),
-    photoUrl: await signAssetUrl(photo),
+    videos: await videoSummaries(loaded.parts.videos.filter((v) => v.dayNumber === dayNumber)),
+    photoUrl: await signAssetUrl(imageUrl || fallbackPhoto),
     watermark: watermarkText(user.email),
   };
 }

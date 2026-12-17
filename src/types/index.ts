@@ -231,6 +231,11 @@ export interface TripDay {
   durationMin?: number | null;
   /** Kratki saveti za dan (markdown, isti renderer kao `descriptionMd`). Samo u `/day/[n]`, ne u pregledu. */
   tipsMd?: string | null;
+  /**
+   * Slika dana: lokalna putanja (`/images/trips/<slug>/dan-1.jpg`), putanja u privatnom bucket-u `materials`
+   * ili `https://` URL. Kupcu se NE šalje sirova: stiže potpisana kao `TripDayContent.photoUrl`.
+   */
+  imageUrl?: string | null;
 }
 
 export type PlaceKind = "sleep" | "food" | "sight" | "nature" | "activity" | "transport" | "viewpoint" | "shop";
@@ -265,6 +270,11 @@ export interface TripVideo {
   durationSec: number;
   chapters: VideoChapter[];
   dayNumber: number | null;
+  /**
+   * Sličica pre puštanja (iste vrste putanja kao `TripDay.imageUrl`). U `TripVideoSummary` (pregled i dan)
+   * stiže već potpisana (ističe za 1 h) ili `null` → plejer koristi fotografiju dana.
+   */
+  posterUrl?: string | null;
 }
 
 export type BudgetCategory = "transport" | "accommodation" | "food" | "activities" | "tickets" | "gear" | "other";
@@ -462,7 +472,7 @@ export interface TripMaterialsPreview {
 // ───────────────────────── Materijali dan po dan + zaštita sadržaja ─────────────────────────
 
 /** Dan bez teksta (za trake napretka i listu): opis stiže tek iz `/day/[n]`. */
-export type TripDaySummary = Omit<TripDay, "descriptionMd" | "costNote" | "tipsMd">;
+export type TripDaySummary = Omit<TripDay, "descriptionMd" | "costNote" | "tipsMd" | "imageUrl">;
 
 /** Video bez id-ja: link za plejer se traži posebno (`/video/[id]`), potpisan i kratkog veka. */
 export type TripVideoSummary = Omit<TripVideo, "videoId">;
@@ -507,7 +517,10 @@ export interface TripDayContent {
   day: TripDay;
   places: TripPlace[];
   videos: TripVideoSummary[];
-  /** Potpisan URL fotografije dana (ističe za 1 h) ili `null`. */
+  /**
+   * Potpisan URL fotografije dana (ističe za 1 h) ili `null`: `TripDay.imageUrl`, a bez nje fotografija
+   * iz galerije putovanja. (`day.imageUrl` se ne šalje.)
+   */
   photoUrl: string | null;
   watermark: string;
 }

@@ -78,8 +78,8 @@ for (const m of seedMaterials) {
   out.push(`-- ${m.slug}`);
   insert(
     "trip_days",
-    ["id", "trip_id", "day_number", "title", "route_from", "route_to", "transport", "description_md", "cost_cents", "cost_note", "distance_km", "duration_min", "tips_md"],
-    m.days.map((d) => [q(d.id), q(m.tripId), q(d.dayNumber), q(d.title), q(d.routeFrom), q(d.routeTo), arr(d.transport), q(d.descriptionMd), q(d.costCents), q(d.costNote), q(d.distanceKm), q(d.durationMin), q(d.tipsMd)]),
+    ["id", "trip_id", "day_number", "title", "route_from", "route_to", "transport", "description_md", "cost_cents", "cost_note", "distance_km", "duration_min", "tips_md", "image_url"],
+    m.days.map((d) => [q(d.id), q(m.tripId), q(d.dayNumber), q(d.title), q(d.routeFrom), q(d.routeTo), arr(d.transport), q(d.descriptionMd), q(d.costCents), q(d.costNote), q(d.distanceKm), q(d.durationMin), q(d.tipsMd), q(d.imageUrl)]),
   );
   insert(
     "trip_places",
@@ -88,8 +88,8 @@ for (const m of seedMaterials) {
   );
   insert(
     "trip_videos",
-    ["id", "trip_id", "day_number", "title", "provider", "video_id", "duration_sec", "chapters", "sort_order"],
-    m.videos.map((v, i) => [q(v.id), q(m.tripId), q(v.dayNumber), q(v.title), q(v.provider), q(v.videoId), q(v.durationSec), json(v.chapters), q(i)]),
+    ["id", "trip_id", "day_number", "title", "provider", "video_id", "duration_sec", "chapters", "poster_url", "sort_order"],
+    m.videos.map((v, i) => [q(v.id), q(m.tripId), q(v.dayNumber), q(v.title), q(v.provider), q(v.videoId), q(v.durationSec), json(v.chapters), q(v.posterUrl), q(i)]),
   );
   insert(
     "trip_budget_items",

@@ -86,6 +86,7 @@ function build(
       costCents: Math.round(eur * 100),
       costNote: costNote ?? null,
       distanceKm,
+      imageUrl: `/images/trips/${base.slug}/dan-${i + 1}.jpg`,
     })),
     places: places.map(([name, kind, lat, lng, dayNumber, note], i) => ({
       id: sid("91ac", trip, i + 1),
@@ -97,7 +98,7 @@ function build(
       dayNumber,
       note: note ?? null,
     })),
-    videos: videos.map((v, i) => ({ id: sid("71de", trip, i + 1), ...v })),
+    videos: videos.map((v, i) => ({ id: sid("71de", trip, i + 1), posterUrl: `/images/trips/${base.slug}/video-${i + 1}.jpg`, ...v })),
     budget: budget.map(([category, label, eur, dayNumber, note], i) => ({
       id: sid("b0d6", trip, i + 1),
       category,
@@ -266,7 +267,7 @@ Uveče: prošetaj kejom do sela Rosa Khutor i kupi ski pas za sutra online (jeft
   ],
   [
     {
-      title: "Kako stići od aerodroma do staza za 4 €",
+      title: "Kako stići od aerodroma do staza za 4\u00a0€",
       provider: "youtube",
       videoId: "primer00001",
       durationSec: 412,

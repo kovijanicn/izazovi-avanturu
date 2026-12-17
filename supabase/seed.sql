@@ -239,7 +239,7 @@ delete from public.trip_modules where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-00000
 delete from public.trip_downloads where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
 
 -- rosa-khutor
-insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md) values
+insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md, image_url) values
   ('7b1e9f3a-da70-4001-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 1, 'Dolazak u Soči i voz do planine', 'Aerodrom Soči (AER)', 'Estosadok', array['plane', 'train', 'walk']::text[], '**Primer sadržaja.** Sletanje u Adler oko podneva. Ne uzimaj taksi: sa aerodroma ide voz **„Lastočka"** direktno do stanice Roza Hutor (oko 50 minuta).
 
 - Kartu kupi na automatu u holu stanice, plaća se karticom.
@@ -248,55 +248,55 @@ insert into public.trip_days (id, trip_id, day_number, title, route_from, route_
 
 Uveče: prošetaj kejom do sela Rosa Khutor i kupi ski pas za sutra online (jeftinije nego na šalteru).', 1200, 'Voz + večera', 48, 80, '- Pasoš i kartica za voz neka budu u džepu jakne, ne u koferu.
 - Na aerodromu podigni malo rubalja na bankomatu: na stanici ne primaju svi kartice.
-- Voz zna da bude pun: ako nosiš skije, uđi na prva vrata vagona.'),
+- Voz zna da bude pun: ako nosiš skije, uđi na prva vrata vagona.', '/images/trips/rosa-khutor/dan-1.jpg'),
   ('7b1e9f3a-da70-4001-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 2, 'Rosa Khutor: zagrevanje na plavim stazama', 'Estosadok', 'Rosa Plato (1.170 m)', array['walk', 'cable_car', 'ski']::text[], 'Prvi dan je za navikavanje. Gondola **Olimpija** vodi do Rosa Plato, gde su široke plave staze.
 
 - Opremu iznajmi uveče pre, u radnji kod donje stanice: ujutru je red.
 - Ručak na platou: stolovaja „Pjat''" ima supu i drugo jelo za oko 8 €.
 - Poslednja vožnja nadole je u 16:30; ne čekaj zadnji minut.', 5800, null, null, 20, '- Prvi sat vozi samo plave staze, čak i ako inače voziš crvene: sneg je drugačiji nego kod nas.
 - Krema za sunce i na oblačan dan; na snegu se izgori za sat vremena.
-- Fotografiši tablu sa mapom staza na donjoj stanici gondole.'),
+- Fotografiši tablu sa mapom staza na donjoj stanici gondole.', '/images/trips/rosa-khutor/dan-2.jpg'),
   ('7b1e9f3a-da70-4001-8003-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 3, 'Rosa Peak i crvene staze', 'Rosa Plato', 'Rosa Peak (2.320 m)', array['cable_car', 'ski']::text[], 'Penjanje do vrha **Rosa Peak**. Kad je vedro, vidi se Crno more.
 
 - Krećemo prvom gondolom (8:30), pre gužve.
 - Staza **„Nevidimka"** je najlepša crvena: duga, široka, uređena svako jutro.
 - Snimak ovog dana je u video lekciji 2, od 06:10.', 5500, null, null, 45, '- Na vrhu je i do 10 stepeni hladnije nego u selu: ponesi kapu ispod kacige i rezervne rukavice.
 - Ako je magla gore, ostani na platou; vrh ne beži, probaj sutra.
-- Pij vodu: na visini se brže dehidrira.'),
+- Pij vodu: na visini se brže dehidrira.', '/images/trips/rosa-khutor/dan-3.jpg'),
   ('7b1e9f3a-da70-4001-8004-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 4, 'Gazprom Laura: šuma i noćno skijanje', 'Estosadok', 'Gazprom Laura', array['bus', 'cable_car', 'ski']::text[], 'Besplatan šatl autobus vozi iz Estosadoka do Laure na svakih 20 minuta.
 
 - Laura ima staze kroz šumu: zaštićene od vetra, dobre kad je magla gore.
 - Uveče je otvoreno noćno skijanje na jednoj stazi (do 22:00).
 - Posle: bazen sa pogledom na Kavkaz u kompleksu Laura (ulaz oko 15 €).', 6200, null, 9, 35, '- Šatl kreće sa stanice kod pešačkog mosta; prvi polazak je u 8:00.
 - Za noćno skijanje treba posebna karta, kupi je na kasi Laure posle 16h.
-- **Kupaći** ponesi od kuće: na bazenu ga prodaju trostruko skuplje.'),
+- **Kupaći** ponesi od kuće: na bazenu ga prodaju trostruko skuplje.', '/images/trips/rosa-khutor/dan-4.jpg'),
   ('7b1e9f3a-da70-4001-8005-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 5, 'Dan odmora: Krasnaja Poljana i Olimpijski park', 'Estosadok', 'Olimpijski park, Adler', array['train', 'walk']::text[], 'Noge traže pauzu. Vozom do mora i nazad za jedan dan.
 
 - Olimpijski park: šetnja oko stadiona Fišt i ledenih dvorana, besplatno.
 - Ručak na obali u Adleru: pržena barabulja i hačapuri.
 - Nazad poslednjim vozom oko 21:00.', 2000, null, 45, 50, '- Kupi povratnu kartu odmah ujutru: poslednji vozovi se brzo pune.
 - U Olimpijski park uđi sa strane mora, kraća je šetnja od stanice.
-- Ponesi lakšu jaknu: dole na moru je i zimi oko 12 °C.'),
+- Ponesi lakšu jaknu: dole na moru je i zimi oko 12 °C.', '/images/trips/rosa-khutor/dan-5.jpg'),
   ('7b1e9f3a-da70-4001-8006-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 6, 'Krasnaja Poljana (Gornaja karusel'')', 'Estosadok', 'Gornaja karusel'' (2.200 m)', array['bus', 'cable_car', 'ski']::text[], 'Treći ski centar: manje ljudi, strmije staze.
 
 - Kombinovani pas važi i ovde (proveri na kasi da li je uključen).
 - Najbolji sneg je na severnim stazama posle 11h.
 - Ako se okrene vreme, gondole se zatvaraju: prati kanal centra na Telegramu.', 5500, null, 6, 25, '- Proveri na kasi da li tvoj pas važi i ovde pre nego što kreneš gore.
 - Severne staze su ledene ujutru; kreni posle 11h kad sunce omekša sneg.
-- Kanal centra na Telegramu javlja zatvaranje gondola, uključi obaveštenja.'),
+- Kanal centra na Telegramu javlja zatvaranje gondola, uključi obaveštenja.', '/images/trips/rosa-khutor/dan-6.jpg'),
   ('7b1e9f3a-da70-4001-8007-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 7, 'Freeride dan uz vodiča (opciono)', 'Rosa Khutor', 'Kanjon Psekhako', array['cable_car', 'ski']::text[], 'Za iskusne: pola dana van staza sa licenciranim vodičem i lavinskom opremom.
 
 - Vodiča zakaži dan ranije u ski školi na Rosa Platou.
 - Bez vodiča **ne idi** van obeleženih staza: lavinska opasnost je realna.
 - Ako ne voziš van staza, ponovi omiljene staze sa dana 3.', 8500, 'Vodič podeljen na 4 osobe', null, 30, '- Bez lavinske opreme i vodiča **ne izlazi** van obeleženih staza.
 - Dogovori cenu vodiča unapred i podeli je na grupu od 4.
-- Pojedi nešto toplo pre polaska: freeride troši duplo više snage.'),
+- Pojedi nešto toplo pre polaska: freeride troši duplo više snage.', '/images/trips/rosa-khutor/dan-7.jpg'),
   ('7b1e9f3a-da70-4001-8008-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 8, 'Povratak kući', 'Estosadok', 'Aerodrom Soči (AER)', array['train', 'plane']::text[], 'Opremu vrati veče ranije. Jutarnja „Lastočka" stiže na aerodrom za 50 minuta.
 
 - Kreni najmanje 3 sata pre leta: kontrola na ulazu u aerodrom ume da traje.
 - Suveniri: čaj iz Krasnodarskog kraja i med sa planine, bolje cene u selu nego na aerodromu.', 400, null, 48, 80, '- Spakuj se veče ranije, a opremu vrati do 20h u radnji.
 - Do aerodroma računaj 3 sata pre leta: kontrola na ulazu ume da potraje.
-- Med i čaj kupi u selu, na aerodromu su duplo skuplji.');
+- Med i čaj kupi u selu, na aerodromu su duplo skuplji.', '/images/trips/rosa-khutor/dan-8.jpg');
 
 insert into public.trip_places (id, trip_id, day_number, name, kind, lat, lng, google_maps_url, note, sort_order) values
   ('7b1e9f3a-91ac-4001-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 1, 'Aerodrom Soči (AER)', 'transport', 43.44989, 39.95663, 'https://www.google.com/maps/search/?api=1&query=43.44989%2C39.95663', 'Voz Lastočka kreće iz terminala, oznaka Аэроэкспресс.', 0),
@@ -316,10 +316,10 @@ insert into public.trip_places (id, trip_id, day_number, name, kind, lat, lng, g
   ('7b1e9f3a-91ac-4001-8015-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 7, 'Kanjon Psekhako', 'nature', 43.6395, 40.338, 'https://www.google.com/maps/search/?api=1&query=43.63950%2C40.33800', 'Samo uz vodiča.', 14),
   ('7b1e9f3a-91ac-4001-8016-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', null, 'Radnja za iznajmljivanje opreme (primer)', 'shop', 43.6681, 40.2949, 'https://www.google.com/maps/search/?api=1&query=43.66810%2C40.29490', null, 15);
 
-insert into public.trip_videos (id, trip_id, day_number, title, provider, video_id, duration_sec, chapters, sort_order) values
-  ('7b1e9f3a-71de-4001-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 1, 'Kako stići od aerodroma do staza za 4 €', 'youtube', 'primer00001', 412, '[{"startSec":0,"title":"Uvod"},{"startSec":48,"title":"Automat za karte"},{"startSec":190,"title":"Voz Lastočka"},{"startSec":330,"title":"Do smeštaja pešice"}]'::jsonb, 0),
-  ('7b1e9f3a-71de-4001-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 3, 'Rosa Peak: najlepše staze i gde ručati', 'youtube', 'primer00002', 845, '[{"startSec":0,"title":"Prva gondola"},{"startSec":370,"title":"Staza Nevidimka"},{"startSec":640,"title":"Ručak na vrhu"}]'::jsonb, 1),
-  ('7b1e9f3a-71de-4001-8003-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', null, 'Ski pas online: korak po korak', 'youtube', 'primer00003', 296, '[{"startSec":0,"title":"Sajt i nalog"},{"startSec":120,"title":"Koji pas uzeti"},{"startSec":230,"title":"Preuzimanje karte"}]'::jsonb, 2);
+insert into public.trip_videos (id, trip_id, day_number, title, provider, video_id, duration_sec, chapters, poster_url, sort_order) values
+  ('7b1e9f3a-71de-4001-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 1, 'Kako stići od aerodroma do staza za 4 €', 'youtube', 'primer00001', 412, '[{"startSec":0,"title":"Uvod"},{"startSec":48,"title":"Automat za karte"},{"startSec":190,"title":"Voz Lastočka"},{"startSec":330,"title":"Do smeštaja pešice"}]'::jsonb, '/images/trips/rosa-khutor/video-1.jpg', 0),
+  ('7b1e9f3a-71de-4001-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 3, 'Rosa Peak: najlepše staze i gde ručati', 'youtube', 'primer00002', 845, '[{"startSec":0,"title":"Prva gondola"},{"startSec":370,"title":"Staza Nevidimka"},{"startSec":640,"title":"Ručak na vrhu"}]'::jsonb, '/images/trips/rosa-khutor/video-2.jpg', 1),
+  ('7b1e9f3a-71de-4001-8003-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', null, 'Ski pas online: korak po korak', 'youtube', 'primer00003', 296, '[{"startSec":0,"title":"Sajt i nalog"},{"startSec":120,"title":"Koji pas uzeti"},{"startSec":230,"title":"Preuzimanje karte"}]'::jsonb, '/images/trips/rosa-khutor/video-3.jpg', 2);
 
 insert into public.trip_budget_items (id, trip_id, day_number, category, label, amount_cents, note, sort_order) values
   ('7b1e9f3a-b0d6-4001-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', null, 'transport', 'Let Beograd–Soči, povratna (rezervisano 2 meseca ranije)', 17000, 'Cena varira; prati akcije na sajtu prevoznika.', 0),
@@ -344,7 +344,7 @@ insert into public.trip_packing_items (id, trip_id, category, label, essential, 
   ('7b1e9f3a-9ac4-4001-8012-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000001', 'health', 'Lekovi koje redovno piješ', true, null, 11);
 
 -- stara-planina
-insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md) values
+insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md, image_url) values
   ('7b1e9f3a-da70-4002-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 1, 'Beograd → Pirot → Dojkinci', 'Beograd', 'Dojkinci', array['car']::text[], '**Primer sadržaja.** Krećemo rano, autoputem do Pirota (oko 3 sata), pa uskim asfaltom uz Visočicu do Dojkinaca.
 
 - U Pirotu stani na pijacu: **pirotski kačkavalj** i peglana kobasica za put.
@@ -353,14 +353,14 @@ insert into public.trip_days (id, trip_id, day_number, title, route_from, route_
 
 Uveče: šetnja kroz selo, kamene kuće sa crvenim krovovima i potpuno tiho nebo.', 2800, 'Gorivo podeljeno na 2 + večera', 330, 300, '- Natoči gorivo u Pirotu: posle njega pumpe nema do Dojkinaca.
 - Na uskom putu uz Visočicu vozi polako i trubni pred krivinom.
-- Javi domaćinima vreme dolaska; signal se gubi pola sata pre sela.'),
+- Javi domaćinima vreme dolaska; signal se gubi pola sata pre sela.', '/images/trips/stara-planina/dan-1.jpg'),
   ('7b1e9f3a-da70-4002-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 2, 'Vodopad Tupavica i Arbinje', 'Dojkinci', 'Vodopad Tupavica', array['walk']::text[], 'Najlakši od tri pešačka dana: makadamom i stazom kroz bukovu šumu do **Tupavice**.
 
 - Kamen ispod vodopada je klizav (mahovina): obavezno patike sa dobrim đonom.
 - Kupanje je moguće u julu i avgustu, voda je hladna.
 - Na povratku skreni do vidikovca iznad Dojkinačke reke.', 1500, null, 14, 240, '- Patike sa dobrim đonom su obavezne: kamen kod vodopada je klizav.
 - Ponesi užinu i vodu, usput nema prodavnice.
-- Kreni pre 9h da bi bio sam kod vodopada.'),
+- Kreni pre 9h da bi bio sam kod vodopada.', '/images/trips/stara-planina/dan-2.jpg'),
   ('7b1e9f3a-da70-4002-8003-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 3, 'Uspon na Midžor (2.169 m)', 'Babin zub', 'Midžor', array['car', 'walk']::text[], 'Najviši vrh Srbije. Kolima do Babinog zuba, pa grebenom do Midžora i nazad.
 
 - Krenuti najkasnije u 8h: popodne se često navuku oblaci i grmljavina.
@@ -368,14 +368,14 @@ Uveče: šetnja kroz selo, kamene kuće sa crvenim krovovima i potpuno tiho nebo
 - Vrh je na granici sa Bugarskom; ne prelazi na drugu stranu, ima graničnih patrola.
 - Vode nema usput: ponesi bar 2 litra po osobi.', 2200, null, 18, 360, '- Pogledaj prognozu veče pre: ako je najavljena grmljavina, odloži uspon.
 - Najmanje 2 litra vode po osobi i vetrovka, i kad je dole toplo.
-- Ostani na markiranoj stazi, greben je granica sa Bugarskom.'),
+- Ostani na markiranoj stazi, greben je granica sa Bugarskom.', '/images/trips/stara-planina/dan-3.jpg'),
   ('7b1e9f3a-da70-4002-8004-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 4, 'Vodopad Kopren i povratak', 'Dojkinci', 'Beograd', array['walk', 'car']::text[], 'Kratka jutarnja tura do **Koprena** (jedan od najviših vodopada u Srbiji), pa ručak i polazak kući.
 
 - Do Koprena ide lakša staza od Ponora (oko 2 h u jednom pravcu).
 - Ručak: jagnjetina ispod sača u Senokosu, poručiti dan ranije.
 - Na povratku izbegni petak popodne na autoputu kod Niša.', 2500, null, 345, 480, '- Do Koprena kreni rano da bi stigao na ručak do 14h.
 - Jagnjetinu u Senokosu poruči dan ranije, inače je nema.
-- Za povratak izbegni petak popodne kod Niša; najbolje je krenuti do 16h.');
+- Za povratak izbegni petak popodne kod Niša; najbolje je krenuti do 16h.', '/images/trips/stara-planina/dan-4.jpg');
 
 insert into public.trip_places (id, trip_id, day_number, name, kind, lat, lng, google_maps_url, note, sort_order) values
   ('7b1e9f3a-91ac-4002-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 1, 'Pirotska pijaca', 'food', 43.15318, 22.58602, 'https://www.google.com/maps/search/?api=1&query=43.15318%2C22.58602', 'Kačkavalj i peglana kobasica.', 0),
@@ -388,9 +388,9 @@ insert into public.trip_places (id, trip_id, day_number, name, kind, lat, lng, g
   ('7b1e9f3a-91ac-4002-8008-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 4, 'Vodopad Kopren', 'nature', 43.3315, 22.7902, 'https://www.google.com/maps/search/?api=1&query=43.33150%2C22.79020', null, 7),
   ('7b1e9f3a-91ac-4002-8009-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 4, 'Senokos', 'food', 43.20642, 22.74203, 'https://www.google.com/maps/search/?api=1&query=43.20642%2C22.74203', 'Jagnjetina ispod sača, poručiti dan ranije.', 8);
 
-insert into public.trip_videos (id, trip_id, day_number, title, provider, video_id, duration_sec, chapters, sort_order) values
-  ('7b1e9f3a-71de-4002-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 3, 'Midžor: ceo uspon za 9 minuta', 'youtube', 'primer00004', 548, '[{"startSec":0,"title":"Babin zub, parking"},{"startSec":150,"title":"Greben"},{"startSec":420,"title":"Vrh i pogled"}]'::jsonb, 0),
-  ('7b1e9f3a-71de-4002-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', null, 'Tupavica i Kopren: kako do vodopada', 'youtube', 'primer00005', 377, '[{"startSec":0,"title":"Tupavica"},{"startSec":205,"title":"Kopren"}]'::jsonb, 1);
+insert into public.trip_videos (id, trip_id, day_number, title, provider, video_id, duration_sec, chapters, poster_url, sort_order) values
+  ('7b1e9f3a-71de-4002-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 3, 'Midžor: ceo uspon za 9 minuta', 'youtube', 'primer00004', 548, '[{"startSec":0,"title":"Babin zub, parking"},{"startSec":150,"title":"Greben"},{"startSec":420,"title":"Vrh i pogled"}]'::jsonb, '/images/trips/stara-planina/video-1.jpg', 0),
+  ('7b1e9f3a-71de-4002-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', null, 'Tupavica i Kopren: kako do vodopada', 'youtube', 'primer00005', 377, '[{"startSec":0,"title":"Tupavica"},{"startSec":205,"title":"Kopren"}]'::jsonb, '/images/trips/stara-planina/video-2.jpg', 1);
 
 insert into public.trip_budget_items (id, trip_id, day_number, category, label, amount_cents, note, sort_order) values
   ('7b1e9f3a-b0d6-4002-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', null, 'transport', 'Gorivo Beograd–Dojkinci–Beograd (podeljeno na 2)', 2000, null, 0),
@@ -410,9 +410,9 @@ insert into public.trip_packing_items (id, trip_id, category, label, essential, 
   ('7b1e9f3a-9ac4-4002-8010-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', 'health', 'Mala apoteka (flasteri za žuljeve)', true, null, 9);
 
 -- offroad-bih
-insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md) values
-  ('7b1e9f3a-da70-4006-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 1, 'Sarajevo – Igman – Bjelašnica', 'Sarajevo', 'Bjelašnica', array['car']::text[], 'Start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 0, null, 52, null, null),
-  ('7b1e9f3a-da70-4006-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 2, 'Bjelašnica – Lukomir – Čuhovići – Blace', 'Bjelašnica', 'Blace', array['car']::text[], 'Vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 0, null, 87, null, null);
+insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md, image_url) values
+  ('7b1e9f3a-da70-4006-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 1, 'Sarajevo – Igman – Bjelašnica', 'Sarajevo', 'Bjelašnica', array['car']::text[], 'Start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 0, null, 52, null, null, null),
+  ('7b1e9f3a-da70-4006-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 2, 'Bjelašnica – Lukomir – Čuhovići – Blace', 'Bjelašnica', 'Blace', array['car']::text[], 'Vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 0, null, 87, null, null, null);
 
 insert into public.trip_modules (trip_id, module_key, number, label, title, description_md, group_key, video_provider, video_id, video_duration_sec, attachment_id, links, free_preview, day_number, sort_order) values
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '00_uvod', '00', 'Uvod', 'Dobrodošli', 'Ko smo, šta je ova tura i kako da koristite vodič.', 'prep', 'youtube', null, 49, null, '[]'::jsonb, true, null, 0),

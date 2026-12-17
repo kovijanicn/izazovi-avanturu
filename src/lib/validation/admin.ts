@@ -5,6 +5,18 @@ const text = (max: number) => z.string().trim().max(max);
 const nullableText = (max: number) => z.string().trim().max(max).nullable();
 const cents = z.number().int().min(0).max(100_000_00);
 const day = z.number().int().min(1).max(60);
+/** Slika materijala: `https://` URL, lokalna `/images/...` ili putanja u privatnom bucket-u `materials`. */
+const assetPath = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (v) => /^https:\/\//.test(v) || /^\/?[a-z0-9][a-z0-9/_.-]*\.(?:jpe?g|png|webp|avif)$/i.test(v),
+    "slika: https:// URL, /images/... ili putanja u bucket-u (jpg, png, webp, avif)",
+  )
+  .refine((v) => !v.includes(".."), "putanja ne sme da sadrži ..")
+  .nullable()
+  .default(null);
 const url = z.string().trim().max(2000).refine((v) => /^https?:\/\//.test(v) || v.startsWith("/"), "URL mora početi sa http(s):// ili /");
 
 export const tripStatSchema = z.object({
@@ -66,6 +78,7 @@ export const adminMaterialsSchema = z
           distanceKm: z.number().min(0).max(100_000).nullable(),
           durationMin: z.number().int().min(0).max(10_000).nullable().default(null),
           tipsMd: nullableText(4_000).default(null),
+          imageUrl: assetPath,
         }),
       )
       .max(60),
@@ -93,6 +106,7 @@ export const adminMaterialsSchema = z
           durationSec: z.number().int().min(0).max(36_000),
           chapters: z.array(z.object({ startSec: z.number().int().min(0), title: text(200).min(1) })).max(100),
           dayNumber: day.nullable(),
+          posterUrl: assetPath,
         }),
       )
       .max(100),
