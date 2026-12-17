@@ -12,5 +12,6 @@ export function priceInfo(trip: Trip, now = new Date()): PriceInfo {
     original: p.originalCents !== null ? formatPrice(p.originalCents, p.currency) : null,
     onSale: p.onSale,
     saleEnds: p.onSale && trip.saleEndsAt ? formatDateLong(trip.saleEndsAt) : null,
+    saleEndsShort: p.onSale && trip.saleEndsAt ? formatDateLong(trip.saleEndsAt, false) : null,
   };
 }

@@ -237,7 +237,7 @@ export default async function TripPage({ params }: Params) {
           <div className="min-w-0">
             <PriceTag />
             <p className="truncate text-t6 text-ink-2">
-              {price.saleEnds ? sr.trip.saleEnds(price.saleEnds) : sr.trip.guaranteeShort}
+              {price.saleEndsShort ? sr.trip.saleEnds(price.saleEndsShort) : sr.trip.guaranteeShort}
             </p>
           </div>
           <BuyButton />

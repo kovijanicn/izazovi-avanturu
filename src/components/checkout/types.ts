@@ -13,4 +13,6 @@ export type PriceInfo = {
   original: string | null;
   onSale: boolean;
   saleEnds: string | null;
+  /** Isto bez godine („3. januara"), za usku traku sa cenom na telefonu. */
+  saleEndsShort: string | null;
 };
