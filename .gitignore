@@ -41,3 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# sirovi mediji za uvoz (scripts/import-media.mjs), ne idu u git
+/media-inbox/
