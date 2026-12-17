@@ -42,15 +42,18 @@ export function AccountView({
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
   const toast = useToast();
+  // „Plaćeno, proveri mejl" živi samo u memoriji ove stranice: uzima se iz URL-a pri prvom prikazu,
+  // a URL se odmah čisti. Posle osvežavanja ili kad korisnik postane prijavljen, panela nema.
+  const [checkEmailPanel] = useState(success && checkEmail);
 
-  const load = useCallback(async () => {
-    setState({ status: "loading" });
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setState({ status: "loading" });
     try {
       const res = await fetch("/api/me", { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       setState({ status: "ready", me: (await res.json()) as MeResponse });
     } catch {
-      setState({ status: "error" });
+      if (!quiet) setState({ status: "error" });
     }
   }, []);
 
@@ -58,18 +61,31 @@ export function AccountView({
     void load();
   }, [load]);
 
-  // Ukloni ?success=1 iz URL-a (da se toast ne ponavlja pri osvežavanju) i sakrij posle 6s.
-  // Ukloni ?success=1 iz URL-a (da se poruka ne ponavlja pri osvežavanju); prijavljenom pokaži toast.
+  // Ukloni ?success=1&check_email=1 iz URL-a (da se poruka ne ponavlja pri osvežavanju);
+  // prijavljenom pokaži toast, gostu panel „Proveri mejl" (samo dok je ova stranica otvorena).
   const handledSuccess = useRef(false);
   useEffect(() => {
     if (!success || handledSuccess.current || state.status !== "ready") return;
     handledSuccess.current = true;
     track("purchase_success", { trip: purchasedSlug, guest: checkEmail });
-    if (state.me.user) {
-      toast.show({ title: sr.account.successTitle, text: sr.account.successText });
-      router.replace("/account", { scroll: false });
-    }
+    if (state.me.user) toast.show({ title: sr.account.successTitle, text: sr.account.successText });
+    router.replace("/account", { scroll: false });
   }, [success, state, router, purchasedSlug, checkEmail, toast]);
+
+  // Dok gost čeka mejl: kad se vrati na karticu (npr. otvorio je link u drugoj), proveri prijavu tiho.
+  const waitingForLink = checkEmailPanel && state.status === "ready" && !state.me.user;
+  useEffect(() => {
+    if (!waitingForLink) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [waitingForLink, load]);
 
   // Posle linka za otključavanje iz mejla.
   const handledUnlock = useRef(false);
@@ -141,7 +157,7 @@ export function AccountView({
         </div>
       )}
 
-      {me && !me.user && success && checkEmail && (
+      {me && !me.user && checkEmailPanel && (
         <div className="panel mt-6 p-6 text-center md:p-8">
           <div className="mx-auto grid size-20 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
             <CheckIcon className="size-9" />
@@ -155,7 +171,7 @@ export function AccountView({
         </div>
       )}
 
-      {me && !me.user && !(success && checkEmail) && (
+      {me && !me.user && !checkEmailPanel && (
         <div className="panel mt-6 p-6">
           <p className="text-t4 font-semibold">{sr.account.notSignedIn}</p>
           <p className="mt-1 text-t5 text-ink-2">{sr.account.notSignedInText}</p>

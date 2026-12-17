@@ -328,7 +328,7 @@ export const sr = {
     logout: "Odjavi se",
     signedInAs: (email: string) => `Prijavljen si kao ${email}`,
     notSignedIn: "Nisi prijavljen.",
-    notSignedInText: "Prijava se traži tek kad kupuješ putovanje.",
+    notSignedInText: "Prijava se traži tek kad kupuješ putovanje. Već si kupio? Prijavi se mejlom kojim si platio.",
     open: "Otvori",
     signIn: "Prijavi se",
     otherDevice: "Na drugom uređaju samo upiši isti email. Stiže novi link, bez lozinke.",
