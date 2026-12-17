@@ -10,6 +10,17 @@ describe("security headers", () => {
     expect(contentSecurityPolicy(true)).toContain("unsafe-eval");
   });
 
+  it("allows the trip trailer: own /video files, blob: and https CDN, but no data: media", () => {
+    for (const dev of [false, true]) {
+      const media = contentSecurityPolicy(dev).split("; ").find((d) => d.startsWith("media-src "));
+      expect(media).toBeDefined();
+      const sources = media!.split(" ").slice(1);
+      expect(sources).toEqual(expect.arrayContaining(["'self'", "blob:", "https:"]));
+      expect(sources).not.toContain("data:");
+      expect(sources).not.toContain("*");
+    }
+  });
+
   it("sets the basic headers", () => {
     const keys = securityHeaders(false).map((h) => h.key);
     expect(keys).toEqual(expect.arrayContaining(["X-Frame-Options", "Referrer-Policy", "X-Content-Type-Options", "Strict-Transport-Security"]));

@@ -18,6 +18,7 @@ export function contentSecurityPolicy(dev: boolean): string {
       "https://va.vercel-scripts.com",
       ...(dev ? ["ws:"] : []),
     ],
+    // Najava putovanja: sopstveni `/video/...` fajlovi; `https:` ostaje za CDN (npr. Bunny) kad najava pređe tamo.
     "media-src": ["'self'", "blob:", "https:"],
     "frame-src": [
       "https://www.youtube-nocookie.com",

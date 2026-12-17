@@ -33,6 +33,14 @@ interface Trip {
   stats: TripStat[];               // 3–4 komada
   youtubeUrl: string | null;
   sortOrder: number;
+  trailer?: TripTrailer | null;    // najava za prodajnu stranicu; null / bez polja → ne prikazuje se
+}
+
+interface TripTrailer {            // putanje: lokalne `/video/...`, `/images/...` ili `https://`
+  loopSrc: string | null;          // tiha petlja za hero (720p); null → hero prikazuje samo poster
+  fullSrc: string;                 // cela najava sa zvukom (1080p, 16:9)
+  verticalSrc: string | null;      // 9:16 za telefon u uspravnom položaju, ili null
+  poster: string;                  // slika pre puštanja (jpg)
 }
 
 interface EffectivePrice { cents: number; originalCents: number | null; onSale: boolean; currency: Currency }
@@ -82,6 +90,7 @@ Tipovi: `TripModule`, `TripModuleSummary`, `TripModuleLink`, `TripModuleVideo`, 
 - `getTripMaterials(slug): Promise<TripMaterials | null>`: bez provere pristupa (admin / interno). Ne koristi ga na javnim stranicama.
 
 Statičke stranice treba da koriste `export const revalidate = 300` (ISR).
+**Najava (`Trip.trailer`):** kolona `trips.trailer jsonb` (migracija `0011_trip_trailer.sql`), admin polje `trailer` u `AdminTripInput` (PATCH prima `null` za gašenje). Validacija: lokalno samo `/video/...` ili `/images/...` (bez `..`, video `mp4/webm/m4v/mov`, poster `jpg/png/webp/avif`) ili `https://`. Fajlovi su javni (promo), u `public/video/<slug>/`, uvoze se sa `scripts/import-media.mjs` (vidi `docs/media.md`). U seed-u je `null` za sva putovanja; mesto za uključivanje je `OFFROAD_TRAILER` u `src/lib/db/seed-data.ts`.
 Slike seed putovanja: `/images/trips/<slug>/cover.jpg` (1200×1600) i `gallery-1..3.jpg` (1600×1000), placeholder-i iz `scripts/generate-placeholders.mjs`.
 
 Bez Supabase ključeva vraćaju podatke iz `src/lib/db/seed-data.ts`.

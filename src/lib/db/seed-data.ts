@@ -1,5 +1,5 @@
 // Seed podaci: koriste se kad Supabase nije podešen (lokalni razvoj) i kao izvor za supabase/seed.sql.
-import type { Trip } from "@/types";
+import type { Trip, TripTrailer } from "@/types";
 
 const img = (slug: string) => ({
   coverImage: `/images/trips/${slug}/cover.jpg`,
@@ -11,6 +11,21 @@ const img = (slug: string) => ({
  * Zimi je Beograd UTC+1, pa je 23:59:59 u Beogradu 22:59:59Z.
  */
 export const SEED_SALE_ENDS_AT = "2027-01-03T22:59:59.000Z";
+
+/**
+ * ─── NAJAVA ZA offroad-bih (jedino mesto za uključivanje) ───────────────────────────────
+ * Dok pravi fajlovi nisu u `public/video/offroad-bih/`, ostaje `null` i stranica ne prikazuje ništa.
+ * Kad `node scripts/import-media.mjs` prijavi da su svi fajlovi tu, zameni `null` blokom ispod
+ * (ukloni komentar), pa regeneriši seed.sql: `node --experimental-strip-types supabase/generate-seed.mjs`.
+ *
+ *   const OFFROAD_TRAILER: TripTrailer | null = {
+ *     loopSrc: "/video/offroad-bih/trailer-loop-720.mp4",
+ *     fullSrc: "/video/offroad-bih/trailer-1080.mp4",
+ *     verticalSrc: "/video/offroad-bih/trailer-vertical-1080.mp4",
+ *     poster: "/video/offroad-bih/trailer-poster.jpg",
+ *   };
+ */
+const OFFROAD_TRAILER: TripTrailer | null = null;
 
 export const seedTrips: Trip[] = [
   {
@@ -47,6 +62,7 @@ Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodn
     ],
     youtubeUrl: null,
     sortOrder: 0,
+    trailer: OFFROAD_TRAILER,
   },
   {
     id: "7b1e9f3a-1c2d-4e5f-8a9b-000000000001",
@@ -91,6 +107,7 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     ],
     youtubeUrl: null,
     sortOrder: 1,
+    trailer: null,
   },
   {
     id: "7b1e9f3a-1c2d-4e5f-8a9b-000000000002",
@@ -131,6 +148,7 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     ],
     youtubeUrl: null,
     sortOrder: 2,
+    trailer: null,
   },
   {
     id: "7b1e9f3a-1c2d-4e5f-8a9b-000000000003",
@@ -172,6 +190,7 @@ Devet dana, 1.240 km i dve granice. Krećemo iz Beograda preko Višegrada, kroz 
     ],
     youtubeUrl: null,
     sortOrder: 3,
+    trailer: null,
   },
   {
     id: "7b1e9f3a-1c2d-4e5f-8a9b-000000000004",
@@ -214,6 +233,7 @@ Dvanaest dana od Tbilisija preko Gruzijskog vojnog puta do Kazbegija, pa noćnim
     ],
     youtubeUrl: null,
     sortOrder: 4,
+    trailer: null,
   },
   {
     id: "7b1e9f3a-1c2d-4e5f-8a9b-000000000005",
@@ -256,5 +276,6 @@ Dvanaest dana od Tbilisija preko Gruzijskog vojnog puta do Kazbegija, pa noćnim
     ],
     youtubeUrl: null,
     sortOrder: 5,
+    trailer: null,
   },
 ];

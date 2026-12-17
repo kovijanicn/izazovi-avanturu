@@ -10,7 +10,7 @@ insert into public.trips (
   id, slug, title, region, country, date_label, cover_image, gallery,
   summary, description_md, includes, agency_price_cents, diy_budget_cents, price_cents,
   sale_price_cents, sale_ends_at, currency, stats, youtube_url, sort_order, published,
-  preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md
+  preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md, trailer
 ) values
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006',
     'offroad-bih',
@@ -40,7 +40,8 @@ Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodn
     null,
     false,
     '[{"title":"Ukupna dužina","value":"530 km","note":"Sarajevo → Mostar"},{"title":"Van asfalta","value":"70%","note":"makadam, bez skretanja sa puta"},{"title":"Trajanje","value":"6–8 dana","note":"našim tempom: 8 dana"},{"title":"Težina","value":"Laka","note":"pogodna za početnike"},{"title":"Vozilo","value":"4×4","note":"blokade diferencijala nisu potrebne"},{"title":"Sezona","value":"maj – sept.","note":"najstabilnije: jun – avgust"}]'::jsonb,
-    'Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu uskoro, kao dopuna ovog vodiča.'),
+    'Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu uskoro, kao dopuna ovog vodiča.',
+    null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001',
     'rosa-khutor',
     'Rosa Khutor',
@@ -78,6 +79,7 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     null,
     true,
     '[]'::jsonb,
+    null,
     null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000002',
     'stara-planina',
@@ -113,6 +115,7 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     null,
     true,
     '[]'::jsonb,
+    null,
     null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000003',
     'balkanski-road-trip',
@@ -148,6 +151,7 @@ Devet dana, 1.240 km i dve granice. Krećemo iz Beograda preko Višegrada, kroz 
     null,
     false,
     '[]'::jsonb,
+    null,
     null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000004',
     'gruzija-kazbegi',
@@ -183,6 +187,7 @@ Dvanaest dana od Tbilisija preko Gruzijskog vojnog puta do Kazbegija, pa noćnim
     null,
     false,
     '[]'::jsonb,
+    null,
     null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000005',
     'kirgistan-pamir',
@@ -218,6 +223,7 @@ Dvanaest dana od Tbilisija preko Gruzijskog vojnog puta do Kazbegija, pa noćnim
     null,
     false,
     '[]'::jsonb,
+    null,
     null)
 on conflict (slug) do update set
   title = excluded.title, region = excluded.region, country = excluded.country,
@@ -228,7 +234,8 @@ on conflict (slug) do update set
   sale_ends_at = excluded.sale_ends_at, stats = excluded.stats, youtube_url = excluded.youtube_url,
   sort_order = excluded.sort_order, published = excluded.published,
   preview_day = excluded.preview_day, maps_url = excluded.maps_url, pdf_path = excluded.pdf_path,
-  materials_example = excluded.materials_example, facts = excluded.facts, coming_soon_md = excluded.coming_soon_md;
+  materials_example = excluded.materials_example, facts = excluded.facts, coming_soon_md = excluded.coming_soon_md,
+  trailer = excluded.trailer;
 
 delete from public.trip_days where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');
 delete from public.trip_places where trip_id in ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001', '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006');

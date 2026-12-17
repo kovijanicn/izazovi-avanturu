@@ -35,7 +35,7 @@ out.push(`insert into public.trips (
   id, slug, title, region, country, date_label, cover_image, gallery,
   summary, description_md, includes, agency_price_cents, diy_budget_cents, price_cents,
   sale_price_cents, sale_ends_at, currency, stats, youtube_url, sort_order, published,
-  preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md
+  preview_day, maps_url, pdf_path, materials_example, facts, coming_soon_md, trailer
 ) values`);
 out.push(
   seedTrips
@@ -46,7 +46,7 @@ out.push(
         q(t.summary), q(t.descriptionMd), arr(t.includes), q(t.agencyPriceCents), q(t.diyBudgetCents), q(t.priceCents),
         q(t.salePriceCents), ts(t.saleEndsAt), q(t.currency), json(t.stats), q(t.youtubeUrl), q(t.sortOrder), "true",
         q(m?.previewDay ?? null), q(m?.mapsUrl ?? null), q(m?.pdfPath ?? null), q(m?.isExample ?? false),
-        json(m?.facts ?? []), q(m?.comingSoonMd ?? null),
+        json(m?.facts ?? []), q(m?.comingSoonMd ?? null), t.trailer ? json(t.trailer) : "null",
       ].join(",\n    ")})`;
     })
     .join(",\n"),
@@ -60,7 +60,8 @@ out.push(`on conflict (slug) do update set
   sale_ends_at = excluded.sale_ends_at, stats = excluded.stats, youtube_url = excluded.youtube_url,
   sort_order = excluded.sort_order, published = excluded.published,
   preview_day = excluded.preview_day, maps_url = excluded.maps_url, pdf_path = excluded.pdf_path,
-  materials_example = excluded.materials_example, facts = excluded.facts, coming_soon_md = excluded.coming_soon_md;
+  materials_example = excluded.materials_example, facts = excluded.facts, coming_soon_md = excluded.coming_soon_md,
+  trailer = excluded.trailer;
 `);
 
 // ───────────── materijali ─────────────

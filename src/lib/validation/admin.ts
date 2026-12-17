@@ -19,6 +19,31 @@ const assetPath = z
   .default(null);
 const url = z.string().trim().max(2000).refine((v) => /^https?:\/\//.test(v) || v.startsWith("/"), "URL mora početi sa http(s):// ili /");
 
+/**
+ * Fajl najave: lokalna `/video/...` ili `/images/...` putanja (bez `..`) sa odgovarajućom ekstenzijom,
+ * ili `https://` URL (npr. CDN).
+ */
+const mediaSrc = (ext: string, what: string) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .refine(
+      (v) => /^https:\/\/\S+$/.test(v) || new RegExp(`^/(?:video|images)/[a-z0-9][a-z0-9/_.-]*\\.(?:${ext})$`, "i").test(v),
+      `${what}: /video/..., /images/... ili https:// URL`,
+    )
+    .refine((v) => !v.includes(".."), "putanja ne sme da sadrži ..");
+const videoSrc = mediaSrc("mp4|webm|m4v|mov", "video (mp4, webm)");
+const posterSrc = mediaSrc("jpe?g|png|webp|avif", "slika (jpg, png, webp, avif)");
+
+export const tripTrailerSchema = z.object({
+  loopSrc: videoSrc.nullable().default(null),
+  fullSrc: videoSrc,
+  verticalSrc: videoSrc.nullable().default(null),
+  poster: posterSrc,
+});
+
 export const tripStatSchema = z.object({
   icon: z.enum(["distance", "altitude", "temperature", "budget", "days", "countries", "snow", "terrain", "vehicle"]),
   value: text(40).min(1),
@@ -46,6 +71,7 @@ export const adminTripBaseSchema = z.object({
   youtubeUrl: url.nullable(),
   sortOrder: z.number().int().min(-10_000).max(10_000),
   published: z.boolean(),
+  trailer: tripTrailerSchema.nullable().optional(),
 });
 
 const saleBelowPrice = (t: { priceCents?: number; salePriceCents?: number | null }) =>

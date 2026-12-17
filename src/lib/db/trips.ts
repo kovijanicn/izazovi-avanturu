@@ -1,4 +1,4 @@
-import type { Trip, TripStat } from "@/types";
+import type { Trip, TripStat, TripTrailer } from "@/types";
 import { hasSupabase } from "@/lib/env";
 import { createPublicClient } from "@/lib/supabase/server";
 import { demoStore, type StoredTrip } from "./demo-store";
@@ -26,10 +26,11 @@ export interface TripRow {
   youtube_url: string | null;
   sort_order: number;
   published: boolean;
+  trailer?: TripTrailer | null;
 }
 
 export const TRIP_COLUMNS =
-  "id, slug, title, region, country, date_label, cover_image, gallery, summary, description_md, includes, agency_price_cents, diy_budget_cents, price_cents, sale_price_cents, sale_ends_at, currency, stats, youtube_url, sort_order, published";
+  "id, slug, title, region, country, date_label, cover_image, gallery, summary, description_md, includes, agency_price_cents, diy_budget_cents, price_cents, sale_price_cents, sale_ends_at, currency, stats, youtube_url, sort_order, published, trailer";
 
 export function rowToTrip(r: TripRow): Trip {
   return {
@@ -53,7 +54,20 @@ export function rowToTrip(r: TripRow): Trip {
     stats: r.stats ?? [],
     youtubeUrl: r.youtube_url,
     sortOrder: r.sort_order,
+    trailer: rowToTrailer(r.trailer),
   };
+}
+
+const str = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
+
+/** `trips.trailer` (jsonb) → `TripTrailer`; nepotpun ili neispravan oblik → `null` (ništa se ne prikazuje). */
+export function rowToTrailer(v: unknown): TripTrailer | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const fullSrc = str(o.fullSrc);
+  const poster = str(o.poster);
+  if (!fullSrc || !poster) return null;
+  return { loopSrc: str(o.loopSrc), fullSrc, verticalSrc: str(o.verticalSrc), poster };
 }
 
 const bySortOrder = (a: Trip, b: Trip) => a.sortOrder - b.sortOrder;

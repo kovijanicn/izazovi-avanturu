@@ -42,7 +42,7 @@ function toRow(t: Partial<AdminTripCreate>): Record<string, unknown> {
     coverImage: "cover_image", gallery: "gallery", summary: "summary", descriptionMd: "description_md",
     includes: "includes", agencyPriceCents: "agency_price_cents", diyBudgetCents: "diy_budget_cents",
     priceCents: "price_cents", salePriceCents: "sale_price_cents", saleEndsAt: "sale_ends_at",
-    stats: "stats", youtubeUrl: "youtube_url", sortOrder: "sort_order", published: "published",
+    stats: "stats", youtubeUrl: "youtube_url", sortOrder: "sort_order", published: "published", trailer: "trailer",
   };
   const row: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(t)) if (k in map && v !== undefined) row[map[k]] = v;

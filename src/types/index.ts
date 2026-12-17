@@ -40,6 +40,22 @@ export interface Trip {
   stats: TripStat[];
   youtubeUrl: string | null;
   sortOrder: number;
+  /** Najava (promo video) za prodajnu stranicu, ili `null` / bez polja kad je nema. */
+  trailer?: TripTrailer | null;
+}
+
+/**
+ * Najava putovanja. Putanje su lokalne (`/video/<slug>/...`, `/images/...`) ili `https://`.
+ * - `loopSrc`: kratka tiha petlja za hero (720p); `null` → hero prikazuje samo `poster`.
+ * - `fullSrc`: cela najava sa zvukom (1080p, 16:9).
+ * - `verticalSrc`: vertikalna verzija (9:16) za telefon u uspravnom položaju, ili `null`.
+ * - `poster`: slika pre puštanja (jpg).
+ */
+export interface TripTrailer {
+  loopSrc: string | null;
+  fullSrc: string;
+  verticalSrc: string | null;
+  poster: string;
 }
 
 export interface EffectivePrice {
