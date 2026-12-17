@@ -53,6 +53,12 @@ export const sr = {
     factor: (n: number) => `Do ${n}× jeftinije nego preko agencije.`,
     aboutTitle: "O putovanju",
     episodeTitle: "Pogledaj epizodu",
+    trailer: {
+      watch: "Pogledaj najavu",
+      close: "Zatvori",
+      dialogLabel: (title: string) => `Najava: ${title}`,
+      unsupported: "Tvoj pregledač ne može da pusti ovaj video.",
+    },
     episodeIframeTitle: (title: string) => `Epizoda: ${title}`,
     galleryTitle: "Galerija",
     galleryAlt: (title: string, n: number) => `${title}, fotografija ${n}`,

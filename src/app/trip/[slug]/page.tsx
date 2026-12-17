@@ -16,6 +16,7 @@ import { Markdown } from "@/components/trip/Markdown";
 import { Gallery } from "@/components/trip/Gallery";
 import { Faq } from "@/components/trip/Faq";
 import { YouTubeEmbed } from "@/components/trip/YouTubeEmbed";
+import { TrailerButton, TrailerHero } from "@/components/trip/Trailer";
 import { BuyButton, PriceTag, PurchaseProvider } from "@/components/checkout/Purchase";
 import { priceInfo } from "@/components/checkout/price";
 import { IncludesList } from "@/components/trip/IncludesList";
@@ -82,6 +83,8 @@ export default async function TripPage({ params }: Params) {
             sizes="(max-width: 1023px) 100vw, 1240px"
             className="hero-in object-cover"
           />
+          {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
+          {trip.trailer && <TrailerHero trailer={trip.trailer} />}
           {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta. */}
           <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--bg)_85%,transparent)_80%,var(--bg)_100%)]" />
@@ -104,6 +107,7 @@ export default async function TripPage({ params }: Params) {
             </p>
             <h1 className="mt-1 text-t1 font-semibold lg:text-d1">{trip.title}</h1>
             <p className="mt-1 text-t5 tabular-nums lg:text-t4">{trip.dateLabel}</p>
+            {trip.trailer && <TrailerButton trailer={trip.trailer} title={trip.title} />}
           </div>
         </div>
 
