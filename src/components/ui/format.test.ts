@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { SEED_SALE_ENDS_AT } from "@/lib/db/seed-data";
 import { countLabel, formatDateLong, formatDuration, formatKm, formatMinutes, formatTimecode, plural } from "./format";
 
 describe("format (sr-Latn)", () => {
   it("datum u genitivu", () => {
     expect(formatDateLong("2026-12-04T10:00:00Z")).toBe("4. decembra 2026.");
     expect(formatDateLong("2027-01-03T23:59:59Z")).toBe("4. januara 2027."); // Beograd je UTC+1
+    expect(formatDateLong("2026-01-03T22:59:59Z")).toBe("3. januara 2026."); // ponoć − 1 s u Beogradu
+    expect(formatDateLong("2026-01-03T22:59:59Z", false)).toBe("3. januara");
+    expect(formatDateLong("2026-01-03T23:00:00Z")).toBe("4. januara 2026.");
+    expect(formatDateLong(SEED_SALE_ENDS_AT)).toBe("3. januara 2027."); // akcija iz seed-a
+    expect(formatDateLong("2026-07-03T21:59:59Z")).toBe("3. jula 2026."); // leti UTC+2
     expect(formatDateLong("2026-03-22T10:00:00Z", false)).toBe("22. marta");
   });
   it("množina", () => {

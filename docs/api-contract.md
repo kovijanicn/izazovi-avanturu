@@ -28,7 +28,7 @@ interface Trip {
   diyBudgetCents: number;          // procena troška samostalno
   priceCents: number;              // regularna cena blueprinta
   salePriceCents: number | null;
-  saleEndsAt: string | null;       // ISO
+  saleEndsAt: string | null;       // ISO; kraj dana po Beogradu (zimi …T22:59:59Z, leti …T21:59:59Z). Prikaz uvek u zoni Europe/Belgrade
   currency: Currency;
   stats: TripStat[];               // 3–4 komada
   youtubeUrl: string | null;

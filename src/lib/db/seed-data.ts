@@ -6,8 +6,11 @@ const img = (slug: string) => ({
   gallery: [1, 2, 3].map((n) => `/images/trips/${slug}/gallery-${n}.jpg`),
 });
 
-/** Akcija na Rosa Khutor traje 30 dana od 04.12.2026. */
-export const SEED_SALE_ENDS_AT = "2027-01-03T23:59:59.000Z";
+/**
+ * Akcija na Rosa Khutor traje 30 dana od 04.12.2026, do kraja 3. januara 2027. po beogradskom vremenu.
+ * Zimi je Beograd UTC+1, pa je 23:59:59 u Beogradu 22:59:59Z.
+ */
+export const SEED_SALE_ENDS_AT = "2027-01-03T22:59:59.000Z";
 
 export const seedTrips: Trip[] = [
   {

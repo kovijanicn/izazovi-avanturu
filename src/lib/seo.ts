@@ -54,6 +54,11 @@ export function tripMetadata(trip: Trip): Metadata {
  * Bez lažnih ocena: `aggregateRating`/`review` se ne dodaju dok nema pravih.
  * Ubacivanje: `<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />`
  */
+/** „2027-01-03": kalendarski dan u Beogradu (ne u UTC-u). */
+function belgradeYmd(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+}
+
 export function tripJsonLd(trip: Trip, now: Date = new Date()): Record<string, unknown> {
   const price = getEffectivePrice(trip, now);
   const url = absoluteUrl(`/trip/${trip.slug}`);
@@ -76,7 +81,7 @@ export function tripJsonLd(trip: Trip, now: Date = new Date()): Record<string, u
       price: (price.cents / 100).toFixed(2),
       availability: "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
-      ...(price.onSale && trip.saleEndsAt ? { priceValidUntil: trip.saleEndsAt.slice(0, 10) } : {}),
+      ...(price.onSale && trip.saleEndsAt ? { priceValidUntil: belgradeYmd(trip.saleEndsAt) } : {}),
       seller: { "@type": "Organization", name: SITE_NAME },
     },
   };

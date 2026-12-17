@@ -67,7 +67,7 @@ Za skijaše srednjeg nivoa naviše. Početnici imaju odlične plave staze na Ros
     52000,
     4900,
     2900,
-    '2027-01-03T23:59:59.000Z'::timestamptz,
+    '2027-01-03T22:59:59.000Z'::timestamptz,
     'EUR',
     '[{"icon":"altitude","value":"2.320 m","label":"Najviša tačka"},{"icon":"temperature","value":"−12 °C","label":"Prosečna temperatura"},{"icon":"snow","value":"77 km","label":"Ukupna dužina staza"},{"icon":"budget","value":"520 €","label":"Budžet samostalno"}]'::jsonb,
     null,
@@ -434,7 +434,7 @@ insert into public.trip_downloads (trip_id, file_key, title, file_name, storage_
 insert into public.discount_codes (code, percent_off, amount_off_cents, trip_id, starts_at, ends_at, max_redemptions, active, note) values
   ('PRVIH100', 20, null, null, null, '2027-03-01T00:00:00.000Z'::timestamptz, 100, true, 'Primer: prvih 100 kupaca, −20 % na sve.'),
   ('STARA10', 10, null, '7b1e9f3a-1c2d-4e5f-8a9b-000000000002', null, null, null, true, 'Primer: −10 % samo za Staru planinu.'),
-  ('JESEN2026', null, 500, null, '2026-09-01T00:00:00.000Z'::timestamptz, '2026-11-30T23:59:59.000Z'::timestamptz, null, true, 'Primer: istekao kod (−5 €), za testiranje poruke.')
+  ('JESEN2026', null, 500, null, '2026-09-01T00:00:00.000Z'::timestamptz, '2026-11-30T22:59:59.000Z'::timestamptz, null, true, 'Primer: istekao kod (−5 €), za testiranje poruke.')
 on conflict (code) do update set
   percent_off = excluded.percent_off, amount_off_cents = excluded.amount_off_cents, trip_id = excluded.trip_id,
   starts_at = excluded.starts_at, ends_at = excluded.ends_at, max_redemptions = excluded.max_redemptions,

@@ -42,7 +42,7 @@ export const seedDiscounts: DiscountCode[] = [
     amountOffCents: 500,
     tripId: null,
     startsAt: "2026-09-01T00:00:00.000Z",
-    endsAt: "2026-11-30T23:59:59.000Z",
+    endsAt: "2026-11-30T22:59:59.000Z",
     maxRedemptions: null,
     active: true,
     note: "Primer: istekao kod (−5 €), za testiranje poruke.",
