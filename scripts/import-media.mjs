@@ -9,6 +9,8 @@
 //   dan-1.*, dan-2.* …            → public/images/trips/<slug>/dan-N.jpg        (slika dana, TripDay.imageUrl;
 //                                   kupcu ide samo kroz potpisani proxy /api/assets)
 //   video-1.* …                   → public/images/trips/<slug>/video-N.jpg      (sličica videa, TripVideo.posterUrl)
+//   modul-00.* … modul-06.*       → public/images/trips/<slug>/modul-NN.jpg     (sličica modula, TripModule.posterUrl;
+//                                   kupcu potpisana, osim besplatnog modula)
 //   trailer-loop-720.mp4          → public/video/<slug>/trailer-loop-720.mp4    (tiha petlja u hero-u)
 //   trailer-1080.mp4              → public/video/<slug>/trailer-1080.mp4        (cela najava sa zvukom)
 //   trailer-vertical-1080.mp4     → public/video/<slug>/trailer-vertical-1080.mp4 (9:16, telefon)
@@ -80,6 +82,7 @@ function classify(file, slug, galleryIndex) {
   if (isImage && base === "cover") return { kind: "image", key: "cover", dest: path.join(images, "cover.jpg") };
   if (isImage && /^gallery-\d+$/.test(base)) return { kind: "image", key: base, dest: path.join(images, `${base}.jpg`) };
   if (isImage && /^dan-\d+$/.test(base)) return { kind: "image", key: base, dest: path.join(images, `${base}.jpg`) };
+  if (isImage && /^modul-\d{2}$/.test(base)) return { kind: "image", key: base, dest: path.join(images, `${base}.jpg`) };
   if (isImage && /^video-\d+$/.test(base)) return { kind: "image", key: base, dest: path.join(images, `${base}.jpg`) };
   if (isImage && base === "trailer-poster") return { kind: "image", key: base, dest: path.join(video, "trailer-poster.jpg") };
   const lower = file.name.toLowerCase();
@@ -193,6 +196,10 @@ async function main() {
     console.log(`  - Galerija ima ${galleryCount} slika: u seed-data.ts za ${opts.slug} postavi gallery na gallery-1..${galleryCount}.jpg.`);
   }
   const days = [...done.keys()].filter((k) => /^dan-\d+$/.test(k));
+  const mods = [...done.keys()].filter((k) => /^modul-\d{2}$/.test(k));
+  if (mods.length) {
+    console.log(`  - Sličice modula (${mods.join(", ")}): u seed-materials.ts modulima dodaj posterUrl: "/images/trips/${opts.slug}/modul-NN.jpg".`);
+  }
   if (days.length) {
     console.log(`  - Slike dana (${days.join(", ")}): u seed-materials.ts dodaj imageUrl: "/images/trips/${opts.slug}/dan-N.jpg" tim danima.`);
   }

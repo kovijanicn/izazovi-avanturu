@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   if ("response" in opened) return opened.response;
   const { loaded, user } = opened;
 
-  const content = buildModuleContent(loaded, user, id);
+  const content = await buildModuleContent(loaded, user, id);
   if (!content) return jsonError("not_found", 404);
 
   const dayNumber = content.module.dayNumber;

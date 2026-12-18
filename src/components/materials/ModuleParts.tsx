@@ -53,7 +53,15 @@ export function ModuleVideo({
 export function VideoSoon({ poster, priority = true }: { poster: string; priority?: boolean }) {
   return (
     <div className="relative aspect-video overflow-hidden rounded-[var(--radius-panel)] bg-fill">
-      <Image src={poster} alt="" fill priority={priority} sizes="(max-width: 1023px) 100vw, 720px" className="object-cover" />
+      <Image
+        src={poster}
+        alt=""
+        fill
+        priority={priority}
+        unoptimized={poster.includes("?")}
+        sizes="(max-width: 1023px) 100vw, 720px"
+        className="object-cover"
+      />
       <div className="absolute inset-0 bg-photo-shade/50" />
       <div className="absolute inset-0 grid place-items-center p-6">
         <div className="text-center">

@@ -84,8 +84,8 @@ const publicDownload = ({ storagePath: _p, ...d }: StoredDownload): TripDownload
 
 const sortModules = (modules: TripModule[]) => [...modules].sort((a, b) => a.sortOrder - b.sortOrder);
 
-/** Modul bez teksta, video id-ja i linkova. */
-export function moduleSummary(m: TripModule): TripModuleSummary {
+/** Modul bez teksta, video id-ja i linkova. `posterUrl`: već potpisana/javna sličica ili `null` (sirova putanja se ne šalje). */
+export function moduleSummary(m: TripModule, posterUrl: string | null = null): TripModuleSummary {
   return {
     id: m.id,
     number: m.number,
@@ -97,8 +97,12 @@ export function moduleSummary(m: TripModule): TripModuleSummary {
     freePreview: m.freePreview,
     dayNumber: m.dayNumber,
     sortOrder: m.sortOrder,
+    posterUrl,
   };
 }
+
+/** Modul za kupca: sličica potpisana (1 h). */
+const buyerModuleSummary = async (m: TripModule) => moduleSummary(m, await signAssetUrl(m.posterUrl));
 
 /** Veličina: iz baze/seed-a, a kad je nema, iz lokalne kopije fajla. */
 async function withSizes(downloads: StoredDownload[]): Promise<StoredDownload[]> {
@@ -142,7 +146,8 @@ function previewModuleFrom(pm: PreviewModules): TripModulePreview | null {
   const free = sortModules(pm.free).find((m) => m.freePreview);
   if (!free) return null;
   const youtubeId = free.video?.provider === "youtube" && free.video.videoId ? free.video.videoId : null;
-  return { ...moduleSummary(free), descriptionMd: free.descriptionMd, youtubeId };
+  // Besplatni modul je javan, pa i njegova sličica ide kao obična javna putanja (stranica ostaje statička).
+  return { ...moduleSummary(free, free.posterUrl ?? null), descriptionMd: free.descriptionMd, youtubeId };
 }
 
 function previewFrom(
@@ -286,6 +291,7 @@ export const rowToModule = (r: any): TripModule => ({
   freePreview: Boolean(r.free_preview),
   dayNumber: r.day_number ?? null,
   sortOrder: r.sort_order ?? 0,
+  posterUrl: r.poster_url ?? null,
 });
 export const rowToDownload = (r: any): StoredDownload => ({
   id: r.file_key,
@@ -386,7 +392,7 @@ export async function getMaterialsPreview(slug: string): Promise<TripMaterialsPr
     if (!m) return previewFrom(found.head, [], [], EMPTY_COUNTS, null);
     const downloads = (await withSizes(m.downloads)).map(publicDownload);
     return previewFrom(found.head, m.days, m.places, computeCounts(m), computeBounds(m.places), {
-      modules: m.modules.map(moduleSummary),
+      modules: m.modules.map((x) => moduleSummary(x)),
       free: m.modules.filter((x) => x.freePreview),
       downloads,
     });
@@ -503,7 +509,7 @@ export async function buildOverview(
     counts: full.counts,
     bounds: full.bounds,
     watermark: watermarkText(user.email),
-    modules: full.modules.map(moduleSummary),
+    modules: await Promise.all(full.modules.map(buyerModuleSummary)),
     downloads,
     comingSoonMd: full.comingSoonMd,
     facts: full.facts,
@@ -514,16 +520,16 @@ export async function buildOverview(
  * Jedan modul sa nevidljivim otiskom kupca (`GET /api/materials/[slug]/module/[id]`). `null` = nema modula.
  * Linkovi bez URL-a (GPX/oprema koji još ne postoje) se ne šalju; modul bez video id-ja ima `video.ready: false`.
  */
-export function buildModuleContent(
+export async function buildModuleContent(
   loaded: Extract<AccessResult, { status: "ok" }>,
   user: { id: string; email: string },
   moduleId: string,
-): TripModuleContent | null {
+): Promise<TripModuleContent | null> {
   const mod = loaded.parts.modules.find((x) => x.id === moduleId);
   if (!mod) return null;
   return {
     module: {
-      ...moduleSummary(mod),
+      ...(await buyerModuleSummary(mod)),
       descriptionMd: fingerprintMarkdown(mod.descriptionMd, user.id),
       links: mod.links.filter((l): l is typeof l & { url: string } => typeof l.url === "string" && /^https:\/\//.test(l.url)),
     },

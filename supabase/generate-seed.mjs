@@ -104,11 +104,11 @@ for (const m of seedMaterials) {
   );
   insert(
     "trip_modules",
-    ["trip_id", "module_key", "number", "label", "title", "description_md", "group_key", "video_provider", "video_id", "video_duration_sec", "attachment_id", "links", "free_preview", "day_number", "sort_order"],
+    ["trip_id", "module_key", "number", "label", "title", "description_md", "group_key", "video_provider", "video_id", "video_duration_sec", "attachment_id", "links", "free_preview", "day_number", "sort_order", "poster_url"],
     m.modules.map((x) => [
       q(m.tripId), q(x.id), q(x.number), q(x.label), q(x.title), q(x.descriptionMd), q(x.group),
       q(x.video?.provider ?? null), q(x.video?.videoId ?? null), q(x.video?.durationSec ?? null),
-      q(x.attachmentId), json(x.links), q(x.freePreview), q(x.dayNumber), q(x.sortOrder),
+      q(x.attachmentId), json(x.links), q(x.freePreview), q(x.dayNumber), q(x.sortOrder), q(x.posterUrl ?? null),
     ]),
   );
   insert(

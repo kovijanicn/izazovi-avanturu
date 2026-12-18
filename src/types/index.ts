@@ -382,6 +382,11 @@ export interface TripModule {
   /** Za dane: veza sa `TripDay` (polazak, dolazak, km) za „Šta danas radiš". */
   dayNumber: number | null;
   sortOrder: number;
+  /**
+   * Sličica modula (poster plejera i „Video stiže uskoro"): lokalna `/images/...`, putanja u bucket-u
+   * `materials` ili `https://`. Kupcu se ne šalje sirova (vidi `TripModuleSummary.posterUrl`).
+   */
+  posterUrl?: string | null;
 }
 
 /** Modul bez teksta, video id-ja i linkova (pregled; sadržaj stiže iz `/module/[id]`). */
@@ -397,6 +402,11 @@ export interface TripModuleSummary {
   freePreview: boolean;
   dayNumber: number | null;
   sortOrder: number;
+  /**
+   * Sličica modula: kupcu (pregled i `/module/[id]`) **potpisana** (1 h); u `previewModule` (besplatni modul)
+   * javna putanja; u javnom spisku modula `null`. `null`/nema → naslovna slika ili galerija putovanja.
+   */
+  posterUrl?: string | null;
 }
 
 /** PDF za preuzimanje (fajl se pečatira emailom kupca u trenutku preuzimanja). */

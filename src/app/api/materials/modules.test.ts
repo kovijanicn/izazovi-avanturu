@@ -119,6 +119,19 @@ describe("modules: overview and preview", () => {
     const json = JSON.stringify(p.modules);
     expect(json).not.toContain("descriptionMd");
     expect(json).not.toContain("GPX");
+    // Sličice: besplatni modul javno, ostali moduli bez sličice u javnom spisku.
+    expect(p.previewModule.posterUrl).toBe("/images/trips/offroad-bih/modul-00.jpg");
+    expect(json).not.toContain("/images/trips/offroad-bih/modul-0");
+  });
+
+  it("buyer gets signed module posters (day modules use the day photo)", async () => {
+    await loginAndBuy();
+    const o = await (await overview(req(`/api/materials/${SLUG}`), slugCtx())).json();
+    const posters = Object.fromEntries(o.modules.map((m: { id: string; posterUrl: string }) => [m.id, m.posterUrl]));
+    expect(posters["02_vozilo"]).toMatch(/^\/api\/assets\/images\/trips\/offroad-bih\/modul-02\.jpg\?exp=\d+&sig=/);
+    expect(posters["06_dan_1"]).toMatch(/^\/api\/assets\/images\/trips\/offroad-bih\/dan-1\.jpg\?/);
+    const c = await (await moduleRoute(req("/x"), modCtx("05_bezbednost"))).json();
+    expect(c.module.posterUrl).toMatch(/^\/api\/assets\/images\/trips\/offroad-bih\/modul-05\.jpg\?/);
   });
 });
 

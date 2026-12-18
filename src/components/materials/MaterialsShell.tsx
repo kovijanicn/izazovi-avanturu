@@ -870,7 +870,9 @@ function ModuleBody({
   moduleStep: { module: TripMaterialsOverview["modules"][number] };
 }) {
   const mod = moduleStep.module;
-  const poster = index === 0 || trip.gallery.length === 0 ? trip.coverImage : trip.gallery[(index - 1) % trip.gallery.length];
+  // Sličica modula (potpisana, sa servera), a bez nje naslovna slika ili galerija putovanja.
+  const poster =
+    mod.posterUrl || (index === 0 || trip.gallery.length === 0 ? trip.coverImage : trip.gallery[(index - 1) % trip.gallery.length]);
   return (
     <>
       <ModuleVideo slug={m.slug} module={mod} poster={poster} watermark={m.watermark} onLocked={onLocked} />

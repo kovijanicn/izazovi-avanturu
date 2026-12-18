@@ -85,9 +85,10 @@ export default async function TripPage({ params }: Params) {
           />
           {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
           {trip.trailer && <TrailerHero trailer={trip.trailer} />}
-          {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta. */}
+          {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta (na desktopu ranije,
+              da red sa regionom ostane čitljiv i preko svetlog snimka). */}
           <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_45%,color-mix(in_srgb,var(--bg)_85%,transparent)_80%,var(--bg)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--bg)_85%,transparent)_62%,var(--bg)_100%)]" />
 
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] lg:px-6 lg:pt-6">
             <Link href="/" aria-label={sr.nav.back} className={glassCircle}>
@@ -143,7 +144,11 @@ export default async function TripPage({ params }: Params) {
 
               {preview?.previewModule && (
                 <Panel title={sr.trip.freeModuleTitle} id="free-module">
-                  <FreeModule module={preview.previewModule} poster={trip.coverImage} tripTitle={trip.title} />
+                  <FreeModule
+                    module={preview.previewModule}
+                    poster={preview.previewModule.posterUrl || trip.coverImage}
+                    tripTitle={trip.title}
+                  />
                 </Panel>
               )}
 

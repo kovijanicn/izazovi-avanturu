@@ -1,9 +1,9 @@
 // Seed podaci: koriste se kad Supabase nije podešen (lokalni razvoj) i kao izvor za supabase/seed.sql.
 import type { Trip, TripTrailer } from "@/types";
 
-const img = (slug: string) => ({
+const img = (slug: string, galleryCount = 3) => ({
   coverImage: `/images/trips/${slug}/cover.jpg`,
-  gallery: [1, 2, 3].map((n) => `/images/trips/${slug}/gallery-${n}.jpg`),
+  gallery: Array.from({ length: galleryCount }, (_, i) => `/images/trips/${slug}/gallery-${i + 1}.jpg`),
 });
 
 /**
@@ -13,19 +13,17 @@ const img = (slug: string) => ({
 export const SEED_SALE_ENDS_AT = "2027-01-03T22:59:59.000Z";
 
 /**
- * ─── NAJAVA ZA offroad-bih (jedino mesto za uključivanje) ───────────────────────────────
- * Dok pravi fajlovi nisu u `public/video/offroad-bih/`, ostaje `null` i stranica ne prikazuje ništa.
- * Kad `node scripts/import-media.mjs` prijavi da su svi fajlovi tu, zameni `null` blokom ispod
- * (ukloni komentar), pa regeneriši seed.sql: `node --experimental-strip-types supabase/generate-seed.mjs`.
- *
- *   const OFFROAD_TRAILER: TripTrailer | null = {
- *     loopSrc: "/video/offroad-bih/trailer-loop-720.mp4",
- *     fullSrc: "/video/offroad-bih/trailer-1080.mp4",
- *     verticalSrc: "/video/offroad-bih/trailer-vertical-1080.mp4",
- *     poster: "/video/offroad-bih/trailer-poster.jpg",
- *   };
+ * ─── NAJAVA ZA offroad-bih ───────────────────────────────────────────────────────────────
+ * Pravi snimci iz emisije, uvezeni sa `node scripts/import-media.mjs` (vidi docs/media.md).
+ * Petlja za hero je isečena bez pretapanja iz/u crno i bez završnog natpisa (inače bi hero
+ * „trepnuo" kroz crno na svakom krugu). Posle izmene: `node --experimental-strip-types supabase/generate-seed.mjs`.
  */
-const OFFROAD_TRAILER: TripTrailer | null = null;
+const OFFROAD_TRAILER: TripTrailer | null = {
+  loopSrc: "/video/offroad-bih/trailer-loop-720.mp4",
+  fullSrc: "/video/offroad-bih/trailer-1080.mp4",
+  verticalSrc: "/video/offroad-bih/trailer-vertical-1080.mp4",
+  poster: "/video/offroad-bih/trailer-poster.jpg",
+};
 
 export const seedTrips: Trip[] = [
   {
@@ -35,7 +33,7 @@ export const seedTrips: Trip[] = [
     region: "Sarajevo → Mostar",
     country: "Bosna i Hercegovina",
     dateLabel: "6–8 dana · 530 km",
-    ...img("offroad-bih"),
+    ...img("offroad-bih", 6),
     summary:
       "530 km od Sarajeva do Mostara, 70% makadamom. Laka ruta za početnike sa 4×4 vozilom, bez blokada diferencijala.",
     descriptionMd: `## Sarajevo → Mostar, van asfalta

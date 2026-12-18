@@ -542,6 +542,8 @@ const staraPlanina = withDayExtras(staraPlaninaBase, [
 //   Placeholder-i: `node scripts/generate-material-placeholders.mjs`. Ime pri preuzimanju je `fileName`.
 
 const OFFROAD_ID = "7b1e9f3a-1c2d-4e5f-8a9b-000000000006";
+/** Fotografije iz emisije (uvoz: `node scripts/import-media.mjs`, vidi docs/media.md). */
+const OFFROAD_IMAGES = "/images/trips/offroad-bih";
 
 /** „7:25" → 445 sekundi. */
 const mmss = (s: string) => {
@@ -613,6 +615,8 @@ const offroadModules: TripModule[] = (
   descriptionMd: md,
   video: { provider: provider ?? "bunny", videoId: null, durationSec: mmss(duration) },
   sortOrder: i,
+  // Sličica: kadar iz emisije (modul-00..06.jpg); moduli dana koriste fotografiju svog dana.
+  posterUrl: m.dayNumber ? `${OFFROAD_IMAGES}/dan-${m.dayNumber}.jpg` : `${OFFROAD_IMAGES}/modul-${m.number}.jpg`,
 }));
 
 const offroad: SeedMaterials = {
@@ -636,6 +640,7 @@ const offroad: SeedMaterials = {
       distanceKm: 52,
       durationMin: null,
       tipsMd: null,
+      imageUrl: `${OFFROAD_IMAGES}/dan-1.jpg`,
     },
     {
       id: sid("da70", 6, 2),
@@ -650,6 +655,7 @@ const offroad: SeedMaterials = {
       distanceKm: 87,
       durationMin: null,
       tipsMd: null,
+      imageUrl: `${OFFROAD_IMAGES}/dan-2.jpg`,
     },
   ],
   places: [],

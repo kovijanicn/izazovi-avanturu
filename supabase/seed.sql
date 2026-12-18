@@ -19,7 +19,7 @@ insert into public.trips (
     'Bosna i Hercegovina',
     '6–8 dana · 530 km',
     '/images/trips/offroad-bih/cover.jpg',
-    array['/images/trips/offroad-bih/gallery-1.jpg', '/images/trips/offroad-bih/gallery-2.jpg', '/images/trips/offroad-bih/gallery-3.jpg']::text[],
+    array['/images/trips/offroad-bih/gallery-1.jpg', '/images/trips/offroad-bih/gallery-2.jpg', '/images/trips/offroad-bih/gallery-3.jpg', '/images/trips/offroad-bih/gallery-4.jpg', '/images/trips/offroad-bih/gallery-5.jpg', '/images/trips/offroad-bih/gallery-6.jpg']::text[],
     '530 km od Sarajeva do Mostara, 70% makadamom. Laka ruta za početnike sa 4×4 vozilom, bez blokada diferencijala.',
     '## Sarajevo → Mostar, van asfalta
 
@@ -41,7 +41,7 @@ Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodn
     false,
     '[{"title":"Ukupna dužina","value":"530 km","note":"Sarajevo → Mostar"},{"title":"Van asfalta","value":"70%","note":"makadam, bez skretanja sa puta"},{"title":"Trajanje","value":"6–8 dana","note":"našim tempom: 8 dana"},{"title":"Težina","value":"Laka","note":"pogodna za početnike"},{"title":"Vozilo","value":"4×4","note":"blokade diferencijala nisu potrebne"},{"title":"Sezona","value":"maj – sept.","note":"najstabilnije: jun – avgust"}]'::jsonb,
     'Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu uskoro, kao dopuna ovog vodiča.',
-    null),
+    '{"loopSrc":"/video/offroad-bih/trailer-loop-720.mp4","fullSrc":"/video/offroad-bih/trailer-1080.mp4","verticalSrc":"/video/offroad-bih/trailer-vertical-1080.mp4","poster":"/video/offroad-bih/trailer-poster.jpg"}'::jsonb),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001',
     'rosa-khutor',
     'Rosa Khutor',
@@ -418,19 +418,19 @@ insert into public.trip_packing_items (id, trip_id, category, label, essential, 
 
 -- offroad-bih
 insert into public.trip_days (id, trip_id, day_number, title, route_from, route_to, transport, description_md, cost_cents, cost_note, distance_km, duration_min, tips_md, image_url) values
-  ('7b1e9f3a-da70-4006-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 1, 'Sarajevo – Igman – Bjelašnica', 'Sarajevo', 'Bjelašnica', array['car']::text[], 'Start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 0, null, 52, null, null, null),
-  ('7b1e9f3a-da70-4006-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 2, 'Bjelašnica – Lukomir – Čuhovići – Blace', 'Bjelašnica', 'Blace', array['car']::text[], 'Vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 0, null, 87, null, null, null);
+  ('7b1e9f3a-da70-4006-8001-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 1, 'Sarajevo – Igman – Bjelašnica', 'Sarajevo', 'Bjelašnica', array['car']::text[], 'Start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 0, null, 52, null, null, '/images/trips/offroad-bih/dan-1.jpg'),
+  ('7b1e9f3a-da70-4006-8002-000000000000', '7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 2, 'Bjelašnica – Lukomir – Čuhovići – Blace', 'Bjelašnica', 'Blace', array['car']::text[], 'Vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 0, null, 87, null, null, '/images/trips/offroad-bih/dan-2.jpg');
 
-insert into public.trip_modules (trip_id, module_key, number, label, title, description_md, group_key, video_provider, video_id, video_duration_sec, attachment_id, links, free_preview, day_number, sort_order) values
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '00_uvod', '00', 'Uvod', 'Dobrodošli', 'Ko smo, šta je ova tura i kako da koristite vodič.', 'prep', 'youtube', null, 49, null, '[]'::jsonb, true, null, 0),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '01_osnovne_informacije', '01', 'Poglavlje 1', 'Osnovne informacije', 'Dužina, trajanje, težina, potrebno vozilo i najbolji period. Ispod videa: GPX cele rute.', 'prep', 'bunny', null, 180, null, '[{"kind":"gpx","title":"GPX cele rute","url":null}]'::jsonb, false, null, 1),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '02_vozilo', '02', 'Poglavlje 2', 'Vozilo i mehanika', 'Šta vozilo mora da ima i šta da proverite pre polaska.', 'prep', 'bunny', null, 445, null, '[{"kind":"gear","title":"Preporučena oprema za vozilo","url":null}]'::jsonb, false, null, 2),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '03_odeca_i_kamp_oprema', '03', 'Poglavlje 3', 'Odeća i oprema za kampovanje', 'Slojevi odeće, obuća, šator, vreća, lampa i drva.', 'prep', 'bunny', null, 517, 'checklista', '[{"kind":"gear","title":"Preporučena kamp oprema","url":null}]'::jsonb, false, null, 3),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '04_kuhinja_hrana_voda', '04', 'Poglavlje 4', 'Kuhinja, hrana i voda', 'Minimalna kuhinja, gas, voda, snabdevanje i pravila za vatru.', 'prep', 'bunny', null, 297, null, '[]'::jsonb, false, null, 4),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '05_bezbednost', '05', 'Poglavlje 5', 'Bezbednost na ruti', 'Lekovi i prva pomoć, higijena, komunikacija, offline mape, mine i divljina.', 'prep', 'bunny', null, 361, null, '[]'::jsonb, false, null, 5),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_ruta_uvod', '06', 'Poglavlje 6', 'Ruta dan po dan', 'Kako su organizovani dani i GPX fajlovi za svaki dan.', 'route', 'bunny', null, 51, null, '[]'::jsonb, false, null, 6),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_dan_1', '06.1', 'Dan 1', 'Sarajevo – Igman – Bjelašnica', '52 km · start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 'route', 'bunny', null, 162, 'dan-1', '[{"kind":"gpx","title":"GPX – Dan 1","url":null}]'::jsonb, false, 1, 7),
-  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_dan_2', '06.2', 'Dan 2', 'Bjelašnica – Lukomir – Čuhovići – Blace', '87 km · vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 'route', 'bunny', null, 390, 'dan-2', '[{"kind":"gpx","title":"GPX – Dan 2","url":null}]'::jsonb, false, 2, 8);
+insert into public.trip_modules (trip_id, module_key, number, label, title, description_md, group_key, video_provider, video_id, video_duration_sec, attachment_id, links, free_preview, day_number, sort_order, poster_url) values
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '00_uvod', '00', 'Uvod', 'Dobrodošli', 'Ko smo, šta je ova tura i kako da koristite vodič.', 'prep', 'youtube', null, 49, null, '[]'::jsonb, true, null, 0, '/images/trips/offroad-bih/modul-00.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '01_osnovne_informacije', '01', 'Poglavlje 1', 'Osnovne informacije', 'Dužina, trajanje, težina, potrebno vozilo i najbolji period. Ispod videa: GPX cele rute.', 'prep', 'bunny', null, 180, null, '[{"kind":"gpx","title":"GPX cele rute","url":null}]'::jsonb, false, null, 1, '/images/trips/offroad-bih/modul-01.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '02_vozilo', '02', 'Poglavlje 2', 'Vozilo i mehanika', 'Šta vozilo mora da ima i šta da proverite pre polaska.', 'prep', 'bunny', null, 445, null, '[{"kind":"gear","title":"Preporučena oprema za vozilo","url":null}]'::jsonb, false, null, 2, '/images/trips/offroad-bih/modul-02.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '03_odeca_i_kamp_oprema', '03', 'Poglavlje 3', 'Odeća i oprema za kampovanje', 'Slojevi odeće, obuća, šator, vreća, lampa i drva.', 'prep', 'bunny', null, 517, 'checklista', '[{"kind":"gear","title":"Preporučena kamp oprema","url":null}]'::jsonb, false, null, 3, '/images/trips/offroad-bih/modul-03.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '04_kuhinja_hrana_voda', '04', 'Poglavlje 4', 'Kuhinja, hrana i voda', 'Minimalna kuhinja, gas, voda, snabdevanje i pravila za vatru.', 'prep', 'bunny', null, 297, null, '[]'::jsonb, false, null, 4, '/images/trips/offroad-bih/modul-04.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '05_bezbednost', '05', 'Poglavlje 5', 'Bezbednost na ruti', 'Lekovi i prva pomoć, higijena, komunikacija, offline mape, mine i divljina.', 'prep', 'bunny', null, 361, null, '[]'::jsonb, false, null, 5, '/images/trips/offroad-bih/modul-05.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_ruta_uvod', '06', 'Poglavlje 6', 'Ruta dan po dan', 'Kako su organizovani dani i GPX fajlovi za svaki dan.', 'route', 'bunny', null, 51, null, '[]'::jsonb, false, null, 6, '/images/trips/offroad-bih/modul-06.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_dan_1', '06.1', 'Dan 1', 'Sarajevo – Igman – Bjelašnica', '52 km · start u Sarajevu, uspon preko Igmana, noćenje kod Kuće spasa.', 'route', 'bunny', null, 162, 'dan-1', '[{"kind":"gpx","title":"GPX – Dan 1","url":null}]'::jsonb, false, 1, 7, '/images/trips/offroad-bih/dan-1.jpg'),
+  ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', '06_dan_2', '06.2', 'Dan 2', 'Bjelašnica – Lukomir – Čuhovići – Blace', '87 km · vrh Bjelašnice, Edelweiss, Lukomir, Čuhovići i Blace.', 'route', 'bunny', null, 390, 'dan-2', '[{"kind":"gpx","title":"GPX – Dan 2","url":null}]'::jsonb, false, 2, 8, '/images/trips/offroad-bih/dan-2.jpg');
 
 insert into public.trip_downloads (trip_id, file_key, title, file_name, storage_path, size_bytes, sort_order) values
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000006', 'vodic', 'Kompletan vodič', 'Blueprint - Offroad BiH - kompletan vodic.pdf', 'offroad-bih/kompletan-vodic.pdf', null, 0),
