@@ -7,7 +7,7 @@ Prodajemo **blueprint putovanja**: rute, snimke, objašnjenja i budžet, tako da
 Aplikacija je web (responzivna + PWA). Deluje kao nativna na telefonu i desktopu, bez App/Play Store-a.
 
 ## Glavno pravilo toka
-1. Posetilac **odmah** vidi putovanja (bez registracije), u coverflow vrtešci (vidi `docs/art-direction.md`).
+1. Posetilac **odmah** vidi putovanja (bez registracije): na telefonu kao spisak na skrol, od tableta u coverflow vrtešci (vidi `docs/art-direction.md`).
 2. Otvara putovanje, čita i vidi cenu.
 3. **Tek kad klikne „Kupi"** traži se registracija/prijava, pa plaćanje.
 4. Posle uplate se upisuje `access_grants` (ključ za buduću platformu sa materijalima).

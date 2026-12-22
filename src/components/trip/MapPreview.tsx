@@ -17,7 +17,7 @@ export function MapPreview({ preview }: { preview: TripMaterialsPreview }) {
       </div>
       <div className="absolute inset-x-0 bottom-0 p-3">
         <div className="flex items-center gap-3 rounded-[var(--radius-inner)] bg-elevated p-3 shadow-[inset_0_0_0_1px_var(--hairline)]">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-fill">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] bg-fill">
             <LockIcon className="size-5" />
           </span>
           <div>

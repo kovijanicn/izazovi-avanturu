@@ -24,7 +24,7 @@ function issueText(l: MerchQuoteLine): string | null {
 }
 
 const stepBtn =
-  "grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-fill-2 disabled:opacity-40 disabled:hover:bg-transparent";
+  "grid size-11 place-items-center rounded-[var(--radius-control)] text-ink transition-colors hover:bg-fill-2 disabled:opacity-40 disabled:hover:bg-transparent";
 
 /** Korpa (posebna stranica): stavke, količina, isporuka unapred, ukupno, „Nastavi na porudžbinu". */
 export function CartView() {
@@ -112,7 +112,7 @@ export function CartView() {
                 )}
                 <div className="mt-2 flex items-center justify-between gap-2">
                   {l.maxQuantity > 0 ? (
-                    <div role="group" aria-label={c.qty} className="-ml-1 flex items-center rounded-full bg-fill">
+                    <div role="group" aria-label={c.qty} className="-ml-1 flex items-center rounded-[var(--radius-control)] bg-fill">
                       <button
                         type="button"
                         aria-label={c.less}
@@ -165,7 +165,7 @@ export function CartView() {
       </aside>
 
       {/* Telefon/tablet: lepljiva traka sa ukupnim iznosom i dugmetom. */}
-      <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-40 flex h-18 items-center justify-between gap-4 rounded-full pr-3 pl-6 lg:hidden">
+      <div className="bar fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-hairline px-4 pt-3 pb-[calc(var(--safe-bottom)+12px)] lg:hidden">
         <div className="min-w-0">
           <p className="text-t3 font-semibold tabular-nums">{rsd(quote.totalCents)}</p>
           <p className="text-t6 text-ink-2">{c.total}</p>

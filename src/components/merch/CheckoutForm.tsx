@@ -276,7 +276,7 @@ export function CheckoutForm() {
               .filter((l) => l.quantity > 0)
               .map((l) => (
                 <li key={l.variantId} className="flex items-center gap-3">
-                  <span className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-fill">
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-fill">
                     {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="56px" className="object-cover" />}
                   </span>
                   <span className="min-w-0 flex-1">

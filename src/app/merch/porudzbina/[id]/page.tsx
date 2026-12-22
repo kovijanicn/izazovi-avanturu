@@ -126,7 +126,7 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
       <div className="mx-auto w-full max-w-[1080px] px-4 pt-6 pb-24 md:px-8 md:pt-12">
         {fresh && (
           <section className="panel mb-6 flex gap-4 p-6 md:p-8" aria-labelledby="ord-ok">
-            <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+            <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[var(--radius-control)] bg-accent text-on-accent">
               <CheckIcon className="size-6" />
             </span>
             <div className="min-w-0">
@@ -196,7 +196,7 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
               <ul className="divide-y divide-hairline">
                 {order.items.map((it) => (
                   <li key={it.id} className="flex items-center gap-4 py-3">
-                    <span className="relative size-16 shrink-0 overflow-hidden rounded-[12px] bg-fill">
+                    <span className="relative size-16 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-fill">
                       {it.imageUrl && <Image src={it.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
                     </span>
                     <span className="min-w-0 flex-1">

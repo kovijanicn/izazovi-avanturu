@@ -37,7 +37,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto max-w-[1180px] px-4 pt-4 md:px-8 md:pt-8">
         {status === null && (
           <div role="status" aria-label={t.loading} className="space-y-3">
-            <div className="h-11 w-72 rounded-full bg-fill" />
+            <div className="h-11 w-72 rounded-[var(--radius-control)] bg-fill" />
             <div className="panel h-80" />
           </div>
         )}
@@ -54,7 +54,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
         {status && status !== "error" && status.role && (
           <Ctx.Provider value={status}>
             <nav aria-label={t.title} className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
-              <ul className="flex w-max gap-1 rounded-full bg-fill p-1">
+              <ul className="flex w-max gap-1 rounded-[var(--radius-control)] bg-fill p-1">
                 {TABS.filter((x) => !x.partnerOnly || status.role === "partner").map((x) => {
                   const on = x.match(path);
                   return (
@@ -62,7 +62,7 @@ export function PartnerShell({ children }: { children: React.ReactNode }) {
                       <Link
                         href={x.href}
                         aria-current={on ? "page" : undefined}
-                        className={`flex h-10 items-center rounded-full px-4 text-t5 font-semibold whitespace-nowrap transition-colors ${
+                        className={`flex h-10 items-center rounded-[var(--radius-control)] px-4 text-t5 font-semibold whitespace-nowrap transition-colors ${
                           on ? "bg-elevated text-ink shadow-sm" : "text-ink-2 hover:text-ink"
                         }`}
                       >
@@ -111,5 +111,5 @@ export function StatusPill({ status, label }: { status: string; label: string })
         : status === "delivered"
           ? "bg-fill text-ink-2"
           : "bg-ink text-bg";
-  return <span className={`inline-flex h-7 items-center rounded-full px-3 text-t6 font-semibold whitespace-nowrap ${cls}`}>{label}</span>;
+  return <span className={`inline-flex h-7 items-center rounded-[var(--radius-control)] px-3 text-t6 font-semibold whitespace-nowrap ${cls}`}>{label}</span>;
 }

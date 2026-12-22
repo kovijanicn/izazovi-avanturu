@@ -100,7 +100,7 @@ export function Sheet({
                 type="button"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
+                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] bg-fill text-ink transition-colors hover:bg-fill-2"
               >
                 <CloseIcon className="size-5" />
               </button>

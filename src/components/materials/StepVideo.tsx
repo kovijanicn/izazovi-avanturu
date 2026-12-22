@@ -97,7 +97,7 @@ export function StepVideo({
               <>
                 <VideoWatermark text={watermark} />
                 <div className="absolute inset-0 grid place-items-center p-6">
-                  <span className="glass inline-flex h-14 items-center gap-3 rounded-full px-6 text-t4 font-semibold text-ink opacity-80">
+                  <span className="bg-elevated inline-flex h-14 items-center gap-3 rounded-[var(--radius-control)] px-6 text-t4 font-semibold text-ink opacity-80">
                     <PlayIcon className="size-6" />
                     {sr.materials.watchVideo}
                   </span>
@@ -111,7 +111,7 @@ export function StepVideo({
                 disabled={player.status === "loading"}
                 className="group absolute inset-0 grid place-items-center p-6"
               >
-                <span className="glass inline-flex h-14 items-center gap-3 rounded-full px-6 text-t4 font-semibold text-ink transition-transform group-hover:scale-105">
+                <span className="bg-elevated inline-flex h-14 items-center gap-3 rounded-[var(--radius-control)] px-6 text-t4 font-semibold text-ink transition-transform group-hover:scale-105">
                   <PlayIcon className="size-6" />
                   {player.status === "loading" ? sr.materials.videoLoading : sr.materials.watchVideo}
                 </span>

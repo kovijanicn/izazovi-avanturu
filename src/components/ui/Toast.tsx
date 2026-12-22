@@ -53,10 +53,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ type: "spring", stiffness: 260, damping: 30 }}
-              className="glass-solid pointer-events-auto flex items-center gap-4 rounded-[var(--radius-panel)] py-3 pr-2 pl-4"
+              className="bar shadow-[inset_0_0_0_1px_var(--hairline)] pointer-events-auto flex items-center gap-4 rounded-[var(--radius-panel)] py-3 pr-2 pl-4"
             >
               <span
-                className={`grid size-10 shrink-0 place-items-center rounded-full shadow-[inset_0_0_0_1.5px_currentColor] ${
+                className={`grid size-10 shrink-0 place-items-center rounded-[var(--radius-control)] shadow-[inset_0_0_0_1.5px_currentColor] ${
                   t.kind === "error" ? "text-danger" : "text-ink"
                 }`}
               >
@@ -70,7 +70,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label={sr.toast.dismiss}
-                className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
+                className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-2 transition-colors hover:bg-fill hover:text-ink"
               >
                 <CloseIcon className="size-5" />
               </button>

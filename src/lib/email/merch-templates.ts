@@ -5,7 +5,7 @@ import { C, escapeHtml, layout, linkFallback } from "./templates";
 
 /**
  * Mejlovi za merch. Prodavac je partner: njegovi podaci stoje u svakom mejlu kupcu.
- * Isti stil B kao ostali mejlovi (layout iz templates.ts).
+ * Isti izgled kao ostali mejlovi (layout iz templates.ts).
  */
 
 function itemsTable(items: MerchOrderItem[], totals: { subtotalCents: number; deliveryCents: number; totalCents: number }): string {

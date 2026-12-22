@@ -57,16 +57,16 @@ type ModuleState = { status: "loading" } | { status: "error" } | { status: "read
 const dayTips = (state: DayState | undefined) => (state?.status === "ready" ? (state.content.day.tipsMd ?? null) : null);
 
 /** Dugmad za kretanje kroz korake (bez spajanja klasa: svaka veličina je zadata samo jednom). */
-const navBase = "inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors";
+const navBase = "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-semibold whitespace-nowrap transition-colors";
 const toneAccent = "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed";
 const toneFill = "bg-fill text-ink hover:bg-fill-2 active:bg-fill-2";
 
 /** Bočna dugmad donje trake: uža, da primarno dugme u sredini stane i na 360 px. */
 const barSide =
-  "inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-full bg-fill px-3 text-t5 font-semibold text-ink transition-colors hover:bg-fill-2";
+  "inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-[var(--radius-control)] bg-fill px-3 text-t5 font-semibold text-ink transition-colors hover:bg-fill-2";
 
 const iconCircle =
-  "grid size-12 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill";
+  "grid size-12 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink transition-colors hover:bg-fill";
 
 /**
  * Platforma materijala: koraci „Pre puta", „Dan 1…N", „Cela ruta", svaki na svom URL-u.
@@ -130,11 +130,11 @@ export function MaterialsShell({
 function Header({ title, progress }: { title: string; progress?: { done: number; total: number } }) {
   const pct = progress ? Math.round((progress.done / Math.max(1, progress.total)) * 100) : 0;
   return (
-    <header className="glass-solid sticky top-0 z-30 pt-[var(--safe-top)]">
+    <header className="bar sticky top-0 z-30 pt-[var(--safe-top)] border-b border-hairline">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-2 md:h-[72px] md:gap-4 md:px-6">
         <Link
           href="/account"
-          className="inline-flex h-12 shrink-0 items-center gap-1 rounded-full pr-4 pl-2 text-t4 font-semibold text-ink transition-colors hover:bg-fill"
+          className="inline-flex h-12 shrink-0 items-center gap-1 rounded-[var(--radius-control)] pr-4 pl-2 text-t4 font-semibold text-ink transition-colors hover:bg-fill"
         >
           <ChevronLeftIcon className="size-5" />
           <span className="lg:hidden">{sr.materials.backShort}</span>
@@ -167,9 +167,9 @@ function ProgressBar({ pct, label }: { pct: number; label: string }) {
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="mt-1 h-2 w-full overflow-hidden rounded-full bg-fill"
+      className="mt-1 h-2 w-full overflow-hidden bg-fill"
     >
-      <div className="h-full origin-left rounded-full bg-ink transition-transform duration-500" style={{ transform: `scaleX(${pct / 100})` }} />
+      <div className="h-full origin-left bg-accent transition-transform duration-500" style={{ transform: `scaleX(${pct / 100})` }} />
     </div>
   );
 }
@@ -487,7 +487,7 @@ function Steps({
 
   const heading = (
     <div>
-      <p className="text-t5 font-semibold tracking-wide text-ink-2 uppercase tabular-nums">{label}</p>
+      <p className="text-t5 font-semibold text-ink-2 tabular-nums">{label}</p>
       <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-t2 font-semibold text-balance outline-none md:text-d2">
         {title}
       </h1>
@@ -523,7 +523,7 @@ function Steps({
             type="button"
             onClick={() => setSheet(true)}
             aria-haspopup="dialog"
-            className="flex h-14 w-full items-center gap-3 rounded-full bg-fill px-5 text-left transition-colors hover:bg-fill-2 lg:hidden"
+            className="flex h-14 w-full items-center gap-3 rounded-[var(--radius-control)] bg-fill px-5 text-left transition-colors hover:bg-fill-2 lg:hidden"
           >
             <ListIcon className="size-6 shrink-0" />
             <span className="flex-1 text-t4 font-semibold">{sr.materials.stepsAll(steps.length)}</span>
@@ -536,7 +536,7 @@ function Steps({
               <button
                 type="button"
                 onClick={() => setResumed(null)}
-                className="h-12 shrink-0 rounded-full bg-fill px-5 text-t4 font-semibold transition-colors hover:bg-fill-2"
+                className="h-12 shrink-0 rounded-[var(--radius-control)] bg-fill px-5 text-t4 font-semibold transition-colors hover:bg-fill-2"
               >
                 {sr.materials.resumeOk}
               </button>
@@ -615,7 +615,7 @@ function Steps({
       {/* Telefon i tablet: lepljiva donja traka. */}
       <nav
         aria-label={sr.materials.stepsLabel}
-        className="glass-solid fixed inset-x-0 bottom-0 z-30 px-3 pt-3 pb-[calc(var(--safe-bottom)+12px)] lg:hidden"
+        className="bar fixed inset-x-0 bottom-0 z-30 px-3 pt-3 pb-[calc(var(--safe-bottom)+12px)] lg:hidden border-t border-hairline"
       >
         <div className="mx-auto flex max-w-[720px] gap-2">
           {prev ? (
@@ -681,7 +681,7 @@ function StickyIfFits({ className, children }: { className: string; children: Re
 
 /** Na telefonu se „Šta danas radiš" prikazuje u toku sadržaja (posle videa); od tableta je u desnoj koloni. */
 function InlineInfo({ children }: { children: React.ReactNode }) {
-  return <div className="panel mt-8 p-6 md:hidden">{children}</div>;
+  return <div className="mt-10 border-t border-hairline pt-8 md:hidden">{children}</div>;
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -771,11 +771,11 @@ function DayBody({
           </div>
         ) : (
           <div role="status" aria-label={sr.materials.dayLoading(dayNumber)} className="max-w-[640px] space-y-3">
-            <div className="h-4 w-full rounded-full bg-fill" />
-            <div className="h-4 w-11/12 rounded-full bg-fill" />
-            <div className="h-4 w-4/5 rounded-full bg-fill" />
-            <div className="h-4 w-full rounded-full bg-fill" />
-            <div className="h-4 w-2/3 rounded-full bg-fill" />
+            <div className="h-4 w-full rounded-[var(--radius-control)] bg-fill" />
+            <div className="h-4 w-11/12 rounded-[var(--radius-control)] bg-fill" />
+            <div className="h-4 w-4/5 rounded-[var(--radius-control)] bg-fill" />
+            <div className="h-4 w-full rounded-[var(--radius-control)] bg-fill" />
+            <div className="h-4 w-2/3 rounded-[var(--radius-control)] bg-fill" />
           </div>
         )}
       </div>
@@ -900,8 +900,8 @@ function ModuleBody({
           </div>
         ) : (
           <div role="status" aria-label={sr.materials.moduleLoading} className="max-w-[640px] space-y-3">
-            <div className="h-4 w-full rounded-full bg-fill" />
-            <div className="h-4 w-4/5 rounded-full bg-fill" />
+            <div className="h-4 w-full rounded-[var(--radius-control)] bg-fill" />
+            <div className="h-4 w-4/5 rounded-[var(--radius-control)] bg-fill" />
           </div>
         )}
       </div>
@@ -968,9 +968,9 @@ export function StepSkeleton() {
         ))}
       </div>
       <div>
-        <div className="h-14 rounded-full bg-fill lg:hidden" />
-        <div className="mt-8 h-4 w-32 rounded-full bg-fill lg:mt-0" />
-        <div className="mt-3 h-10 w-3/4 rounded-full bg-fill" />
+        <div className="h-14 rounded-[var(--radius-control)] bg-fill lg:hidden" />
+        <div className="mt-8 h-4 w-32 rounded-[var(--radius-control)] bg-fill lg:mt-0" />
+        <div className="mt-3 h-10 w-3/4 rounded-[var(--radius-control)] bg-fill" />
         <div className="mt-8 aspect-video rounded-[var(--radius-panel)] bg-fill" />
       </div>
       <div className="panel hidden h-[480px] md:block" />

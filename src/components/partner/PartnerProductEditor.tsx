@@ -251,7 +251,7 @@ export function PartnerProductEditor({ id }: { id: string | null }) {
       )}
     </Field>
   );
-  const cell = "h-11 w-full rounded-[12px] bg-fill px-3 text-t5 text-ink focus:shadow-[inset_0_0_0_2px_var(--ink)] focus:outline-none light:bg-bg disabled:opacity-60";
+  const cell = "h-11 w-full rounded-[var(--radius-control)] bg-fill px-3 text-t5 text-ink focus:shadow-[inset_0_0_0_2px_var(--ink)] focus:outline-none light:bg-bg disabled:opacity-60";
 
   return (
     <form onSubmit={save} noValidate>
@@ -361,7 +361,7 @@ export function PartnerProductEditor({ id }: { id: string | null }) {
                           type="button"
                           aria-label={p.removeVariant}
                           onClick={() => set("variants", d.variants.filter((_, j) => j !== i))}
-                          className="grid size-11 place-items-center rounded-full text-ink-2 hover:bg-fill hover:text-ink"
+                          className="grid size-11 place-items-center rounded-[var(--radius-control)] text-ink-2 hover:bg-fill hover:text-ink"
                         >
                           <CloseIcon className="size-4" />
                         </button>

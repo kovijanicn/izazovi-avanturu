@@ -1,28 +1,41 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { sr } from "@/i18n/sr";
 
-/** OG slike (next/og): 1200×630, stil B. Boje su iz tamne teme (docs/art-direction.md). */
+/** OG slike (next/og): 1200×630, boje su iz tamne teme (docs/art-direction.md). */
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG = {
-  bg: "#000000",
-  elevated: "#1C1C1E",
-  ink: "#F5F5F7",
-  ink2: "#A1A1A6",
-  hairline: "rgba(255,255,255,.12)",
-  accent: "#F2B35B",
-  onAccent: "#000000",
+  bg: "#101613",
+  elevated: "#18201C",
+  ink: "#EEF0EA",
+  ink2: "#A7B2AB",
+  hairline: "rgba(238,240,234,.16)",
+  accent: "#CB3820",
+  onAccent: "#FFFFFF",
 } as const;
 
 export async function ogFonts() {
   const dir = path.join(process.cwd(), "src/components/og/fonts");
-  const [regular, semibold] = await Promise.all([
-    readFile(path.join(dir, "Onest-400.ttf")),
-    readFile(path.join(dir, "Onest-600.ttf")),
-  ]);
+  const [regular, bold, display] = await Promise.all(
+    ["SofiaSans-400", "SofiaSans-700", "SofiaSansExtraCondensed-800"].map((f) => readFile(path.join(dir, `${f}.ttf`))),
+  );
   return [
-    { name: "Onest", data: regular, weight: 400 as const, style: "normal" as const },
-    { name: "Onest", data: semibold, weight: 600 as const, style: "normal" as const },
+    { name: "Sofia Sans", data: regular, weight: 400 as const, style: "normal" as const },
+    { name: "Sofia Sans", data: bold, weight: 700 as const, style: "normal" as const },
+    { name: "Sofia Display", data: display, weight: 800 as const, style: "normal" as const },
   ];
+}
+
+/** Znak (markacija) i ime sajta. */
+export function OgLogo() {
+  return (
+    <div style={{ display: "flex", alignItems: "center" }}>
+      <div style={{ display: "flex", width: 48, height: 48, borderRadius: 24, backgroundColor: OG.accent, alignItems: "center", justifyContent: "center" }}>
+        <div style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF" }} />
+      </div>
+      <div style={{ fontFamily: "Sofia Display", fontSize: 44, marginLeft: 16 }}>{sr.meta.siteName}</div>
+    </div>
+  );
 }
 
 /** Lokalna slika iz /public kao data URI (satori ne čita relativne putanje); udaljene ostaju URL. */
@@ -36,60 +49,4 @@ export async function ogImageSrc(src: string): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-/** Kartica sa fotografijom (radius 28, tamni sloj ispod teksta kao na vrtešci). */
-export function OgCard({
-  src,
-  width,
-  height,
-  title,
-  subtitle,
-  opacity = 1,
-}: {
-  src: string | null;
-  width: number;
-  height: number;
-  title?: string;
-  subtitle?: string;
-  opacity?: number;
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        position: "relative",
-        width,
-        height,
-        borderRadius: 28,
-        overflow: "hidden",
-        backgroundColor: OG.elevated,
-        opacity,
-        flexShrink: 0,
-      }}
-    >
-      {src && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} width={width} height={height} style={{ objectFit: "cover", position: "absolute" }} alt="" />
-      )}
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: height * 0.55,
-          backgroundImage: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.7) 100%)",
-        }}
-      />
-      {title && (
-        <div style={{ position: "absolute", left: 24, right: 24, bottom: 24, display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 30, fontWeight: 600, color: OG.ink, letterSpacing: "-0.015em", lineHeight: 1.13 }}>
-            {title}
-          </div>
-          {subtitle && <div style={{ fontSize: 15, color: "rgba(245,245,247,.72)", marginTop: 4 }}>{subtitle}</div>}
-        </div>
-      )}
-    </div>
-  );
 }

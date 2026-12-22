@@ -40,7 +40,7 @@ export function PartnerProducts() {
                     aria-label={t.products.edit(p.name)}
                     className="flex items-center gap-4 rounded-[var(--radius-inner)] px-2 py-3 transition-colors hover:bg-fill md:px-3"
                   >
-                    <span className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-fill">
+                    <span className="relative size-14 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-fill">
                       {p.images[0] && <Image src={p.images[0].url} alt="" fill sizes="56px" className="object-cover" />}
                     </span>
                     <span className="min-w-0 flex-1">

@@ -25,13 +25,13 @@ export function ProductCard({ product, priority = false }: { product: MerchProdu
           />
         )}
         {soldOut && (
-          <span className="absolute top-3 left-3 flex h-7 items-center rounded-full bg-elevated px-3 text-t6 font-semibold text-ink shadow-[inset_0_0_0_1px_var(--hairline)]">
+          <span className="absolute top-3 left-3 flex h-7 items-center rounded-[var(--radius-control)] bg-elevated px-3 text-t6 font-semibold text-ink shadow-[inset_0_0_0_1px_var(--hairline)]">
             {merch.soldOut}
           </span>
         )}
       </div>
-      <h2 className="mt-3 px-1 text-t5 font-semibold md:text-t4">{product.name}</h2>
-      <p className="px-1 text-t5 text-ink-2 tabular-nums">{price.varies ? merch.from(priceLabel) : priceLabel}</p>
+      <h2 className="mt-3 text-t5 font-semibold md:text-t4">{product.name}</h2>
+      <p className="text-t5 text-ink-2 tabular-nums">{price.varies ? merch.from(priceLabel) : priceLabel}</p>
     </Link>
   );
 }

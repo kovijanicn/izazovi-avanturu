@@ -8,7 +8,7 @@
 - Digitalno i merch se nikad ne mešaju u istoj korpi (različiti prodavci, različito plaćanje).
 
 ## Šta kupac vidi
-1. **Početna:** dole mali prekidač sa dve opcije, **„Rute" | „Merch"** (segmentirana kontrola u stilu B, staklo, plutajuća). Podrazumevano „Rute". Prikazuje se dok korisnik pregleda ponudu (nije na stranicama materijala).
+1. **Početna:** glavna navigacija ima stavke **„Rute" | „Merch" | „Moja putovanja"** (telefon: donja traka; veći ekrani: gornja traka). Podrazumevano „Rute". Prikazuje se dok korisnik pregleda ponudu (nije na stranicama materijala).
 2. **Merch početna (`/merch`):** ista scena kao početna (vrteška ili mreža velikih kartica proizvoda u stilu B), naslov „Merch", kratka rečenica „Izrađuje i šalje [Partner d.o.o.]".
 3. **Stranica proizvoda (`/merch/[slug]`):**
    - galerija;

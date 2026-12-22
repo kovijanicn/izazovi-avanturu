@@ -29,7 +29,7 @@ export function MaterialsMap({ materials }: { materials: TripMaterialsOverview }
   const projected = projectPlaces(places, bounds, W, H);
 
   const chip = (selected: boolean) =>
-    `h-12 shrink-0 rounded-full px-4 text-t4 whitespace-nowrap transition-colors ${
+    `h-12 shrink-0 rounded-[var(--radius-control)] px-4 text-t4 whitespace-nowrap transition-colors ${
       selected ? "bg-ink font-semibold text-bg" : "bg-fill text-ink hover:bg-fill-2"
     }`;
 
@@ -87,7 +87,7 @@ export function MaterialsMap({ materials }: { materials: TripMaterialsOverview }
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${sr.materials.openInMaps}: ${p.name}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
+                  className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-2 transition-colors hover:bg-fill hover:text-ink"
                 >
                   <ExternalIcon className="size-5" />
                 </a>

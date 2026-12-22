@@ -143,7 +143,7 @@ export function PartnerOrderDetail({ id }: { id: string }) {
             <ul className="divide-y divide-hairline">
               {order.items.map((it) => (
                 <li key={it.id} className="flex items-center gap-4 py-3">
-                  <span className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-fill">
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-fill">
                     {it.imageUrl && <Image src={it.imageUrl} alt="" fill sizes="56px" className="object-cover" />}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -217,7 +217,7 @@ export function PartnerOrderDetail({ id }: { id: string }) {
                         setNext(on ? "" : s);
                         setErr(null);
                       }}
-                      className={`h-11 rounded-full px-4 text-t5 font-semibold transition-colors disabled:opacity-50 ${
+                      className={`h-11 rounded-[var(--radius-control)] px-4 text-t5 font-semibold transition-colors disabled:opacity-50 ${
                         on ? "bg-ink text-bg" : s === "cancelled" ? "bg-fill text-danger hover:bg-fill-2" : "bg-fill text-ink hover:bg-fill-2"
                       }`}
                     >

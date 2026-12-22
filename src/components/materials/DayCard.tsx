@@ -7,7 +7,7 @@ import { Markdown } from "@/components/trip/Markdown";
 
 /** Sitna oznaka sekcije unutar kartice (t6, verzal, sekundarno). */
 export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-t6 tracking-wide text-ink-2 uppercase">{children}</p>;
+  return <p className="text-t6 text-ink-2">{children}</p>;
 }
 
 /** Broj tačke na mapi (isti oblik kao na mapi). */

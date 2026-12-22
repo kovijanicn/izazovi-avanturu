@@ -160,7 +160,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
         {/* Izbor i kupovina */}
         <section className="min-w-0">
           {product.isExample && (
-            <p className="mb-2 inline-flex h-7 items-center rounded-full bg-fill px-3 text-t6 font-semibold text-ink-2">{merch.example}</p>
+            <p className="mb-2 inline-flex h-7 items-center rounded-[var(--radius-control)] bg-fill px-3 text-t6 font-semibold text-ink-2">{merch.example}</p>
           )}
           <h1 className="text-t2 font-semibold md:text-d2">{product.name}</h1>
           <p className="mt-2 text-t3 font-semibold tabular-nums md:text-d3">{rsd(priceCents)}</p>
@@ -307,7 +307,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
       </div>
 
       {/* Telefon: lepljiva traka sa cenom i dugmetom. */}
-      <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-40 flex h-18 items-center justify-between gap-4 rounded-full pr-3 pl-6 md:hidden">
+      <div className="bar fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-hairline px-4 pt-3 pb-[calc(var(--safe-bottom)+12px)] md:hidden">
         <div className="min-w-0">
           <p className="text-t3 font-semibold tabular-nums">{rsd(priceCents)}</p>
           <p className="truncate text-t6 text-ink-2">{[product.colors.find((c) => c.key === color)?.label, size].filter(Boolean).join(" · ") || product.name}</p>

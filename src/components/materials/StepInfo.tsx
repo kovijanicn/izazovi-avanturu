@@ -58,7 +58,7 @@ function PlacesList({ places }: { places: TripPlace[] }) {
               href={p.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="-ml-1 mt-1 inline-flex min-h-12 items-center gap-2 rounded-full px-1 text-t5 font-semibold text-ink underline decoration-hairline underline-offset-4 hover:decoration-ink"
+              className="-ml-1 mt-1 inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-control)] px-1 text-t5 font-semibold text-ink underline decoration-hairline underline-offset-4 hover:decoration-ink"
             >
               {sr.materials.openInMaps}
               <ExternalIcon className="size-[18px] shrink-0" />

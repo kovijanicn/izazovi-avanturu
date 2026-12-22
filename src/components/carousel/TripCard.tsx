@@ -67,7 +67,7 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
                 alt={sr.trip.coverAlt(trip.title, trip.region)}
                 fill
                 draggable={false}
-                priority={index === 0}
+                fetchPriority={index === 0 ? "high" : "auto"}
                 sizes="(max-width: 767px) 80vw, 400px"
                 className="object-cover"
               />
@@ -77,11 +77,11 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
               <div className="absolute inset-x-0 bottom-0 p-6">
                 <div className="grid">
                   <motion.div style={{ opacity: bigTitle }} className="col-start-1 row-start-1 self-end">
-                    <h2 className="text-t2 font-semibold text-on-photo">{trip.title}</h2>
-                    <p className="mt-1 text-t5 text-on-photo-2">{trip.region}</p>
+                    <h2 className="font-display text-[60px] leading-[0.88] font-extrabold text-on-photo">{trip.title}</h2>
+                    <p className="mt-2 text-t5 text-on-photo">{trip.region}</p>
                   </motion.div>
                   <motion.div style={{ opacity: smallTitle }} aria-hidden className="col-start-1 row-start-1 self-end">
-                    <p className="text-t3 font-semibold text-on-photo md:text-d3">{trip.title}</p>
+                    <p className="font-display text-[44px] leading-[0.9] font-extrabold text-on-photo">{trip.title}</p>
                   </motion.div>
                 </div>
               </div>
@@ -92,7 +92,7 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
             {/* Brojač u isečku (van maskiranog sloja, stoji na sceni pa prati temu). */}
             <motion.span
               style={{ opacity: bigTitle }}
-              className="absolute top-0 right-0 flex h-10 w-[72px] items-center justify-center text-t6 tabular-nums text-ink/80"
+              className="absolute top-0 right-0 flex h-10 w-[72px] items-center justify-center text-t5 font-semibold tabular-nums text-ink"
             >
               {sr.home.counter(index + 1, total)}
             </motion.span>

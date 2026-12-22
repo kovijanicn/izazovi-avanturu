@@ -244,7 +244,7 @@ export function PartnerSettings() {
         </p>
       )}
       {!ro && (
-        <div className="glass-solid sticky bottom-[calc(var(--safe-bottom)+16px)] z-30 mt-6 flex items-center justify-end gap-4 rounded-full p-2 pl-6">
+        <div className="bar shadow-[inset_0_0_0_1px_var(--hairline)] sticky bottom-[calc(var(--safe-bottom)+16px)] z-30 mt-6 flex items-center justify-end gap-4 rounded-[var(--radius-control)] p-2 pl-6">
           <button type="submit" disabled={saving} className={btnPrimary}>
             {saving ? t.saving : t.save}
           </button>

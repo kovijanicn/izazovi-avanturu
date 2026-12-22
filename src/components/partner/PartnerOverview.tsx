@@ -45,8 +45,8 @@ export function PartnerOverview() {
             {MERCH_ORDER_STATUSES.map((s) => (
               <div key={s} className="grid grid-cols-[120px_minmax(0,1fr)_40px] items-center gap-3">
                 <dt className="text-t5">{merch.status[s]}</dt>
-                <div aria-hidden className="h-2 rounded-full bg-fill">
-                  <div className="h-2 rounded-full bg-ink" style={{ width: `${(data.byStatus[s] / max) * 100}%` }} />
+                <div aria-hidden className="h-2 rounded-[var(--radius-control)] bg-fill">
+                  <div className="h-2 rounded-[var(--radius-control)] bg-ink" style={{ width: `${(data.byStatus[s] / max) * 100}%` }} />
                 </div>
                 <dd className="text-right text-t5 font-semibold tabular-nums">{data.byStatus[s]}</dd>
               </div>

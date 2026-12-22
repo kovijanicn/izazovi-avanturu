@@ -110,7 +110,7 @@ export function TrailerButton({ trailer, title }: { trailer: TripTrailer; title:
 
   return (
     <>
-      <button type="button" onClick={open} aria-haspopup="dialog" className={`${btnSecondary} mt-4 pl-5`}>
+      <button type="button" onClick={open} aria-haspopup="dialog" className={`${btnSecondary} pl-5`}>
         <PlayIcon className="size-5" />
         {sr.trip.trailer.watch}
       </button>
@@ -124,6 +124,9 @@ function TrailerDialog({ src, poster, title, onClose }: { src: string | null; po
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const open = src !== null;
+  // Fajl najave ne postoji ili ne može da se učita: poruka umesto praznog plejera.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = open && failedSrc === src;
 
   // Fokus na „Zatvori", Esc, zarobljen Tab, zaključan skrol; fokus se vraća na dugme koje je otvorilo.
   useEffect(() => {
@@ -180,7 +183,8 @@ function TrailerDialog({ src, poster, title, onClose }: { src: string | null; po
             key={src}
             src={src}
             poster={poster}
-            controls
+            onError={() => setFailedSrc(src)}
+            controls={!failed}
             autoPlay
             playsInline
             preload="auto"
@@ -189,11 +193,16 @@ function TrailerDialog({ src, poster, title, onClose }: { src: string | null; po
           >
             {sr.trip.trailer.unsupported}
           </video>
+          {failed && (
+            <p role="status" className="absolute inset-x-0 bottom-[calc(var(--safe-bottom)+48px)] px-4 text-center text-t3 font-bold text-white">
+              {sr.trip.trailer.soon}
+            </p>
+          )}
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="glass absolute top-[calc(var(--safe-top)+8px)] right-4 inline-flex h-11 items-center gap-2 rounded-full pr-5 pl-4 text-t5 font-semibold text-ink lg:top-6 lg:right-6"
+            className="bg-elevated absolute top-[calc(var(--safe-top)+8px)] right-4 inline-flex h-11 items-center gap-2 rounded-[var(--radius-control)] pr-5 pl-4 text-t5 font-semibold text-ink lg:top-6 lg:right-6"
           >
             <CloseIcon className="size-5" />
             {sr.trip.trailer.close}

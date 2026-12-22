@@ -1,14 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Onest } from "next/font/google";
+import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/components/ui/Providers";
 import { THEME_COLORS, themeScript } from "@/components/ui/theme";
 import { sr } from "@/i18n/sr";
 import "./globals.css";
 
-const onest = Onest({
-  variable: "--font-onest",
+const sofia = Sofia_Sans({
+  variable: "--font-sofia",
   subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+const sofiaDisplay = Sofia_Sans_Extra_Condensed({
+  variable: "--font-sofia-display",
+  subsets: ["latin", "latin-ext"],
+  weight: "800",
   display: "swap",
 });
 
@@ -50,7 +57,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // data-theme postavlja inline skript pre iscrtavanja, pa se atribut razlikuje od serverskog HTML-a.
-    <html lang="sr-Latn" className={onest.variable} suppressHydrationWarning>
+    <html lang="sr-Latn" className={`${sofia.variable} ${sofiaDisplay.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

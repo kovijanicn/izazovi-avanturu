@@ -17,7 +17,7 @@ export function AdminShell({ children, next }: { children: (status: AdminStatus)
       <div className="mx-auto max-w-[980px] px-4 pt-4 md:px-8 md:pt-12">
         {status === null && (
           <div role="status" aria-label={sr.admin.loading} className="space-y-3">
-            <div className="h-9 w-48 rounded-full bg-fill" />
+            <div className="h-9 w-48 rounded-[var(--radius-control)] bg-fill" />
             <div className="panel h-64" />
           </div>
         )}

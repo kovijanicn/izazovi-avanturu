@@ -1,14 +1,14 @@
 {
   "name": "Izazovi avanturu",
   "short_name": "Avanture",
-  "description": "Blueprint putovanja iz emisije Izazovi avanturu. Isto putovanje, do 10× manje para.",
+  "description": "Blueprint putovanja iz emisije Izazovi avanturu. Kreni putem kojim smo već prošli.",
   "lang": "sr-Latn",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#101613",
+  "theme_color": "#101613",
   "icons": [
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

@@ -34,7 +34,7 @@ export function YouTubeEmbed({ url, title, poster }: { url: string; title: strin
           className="group absolute inset-0 grid place-items-center"
         >
           <Image src={poster} alt="" fill sizes="(max-width: 1023px) 100vw, 720px" className="object-cover opacity-70" />
-          <span className="glass relative grid size-16 place-items-center rounded-full text-ink transition-transform group-hover:scale-105">
+          <span className="bg-elevated relative grid size-16 place-items-center rounded-[var(--radius-control)] text-ink transition-transform group-hover:scale-105">
             <PlayIcon className="ml-1 size-7" />
           </span>
         </button>

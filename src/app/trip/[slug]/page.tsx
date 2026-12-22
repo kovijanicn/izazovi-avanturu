@@ -9,9 +9,9 @@ import { formatPrice, getEffectivePrice, savingsFactor } from "@/lib/pricing";
 import { sr } from "@/i18n/sr";
 import { Panel } from "@/components/ui/Panel";
 import { Footer } from "@/components/ui/Footer";
-import { glassCircle } from "@/components/ui/TopBar";
+import { TopBar, iconButton } from "@/components/ui/TopBar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { ChevronLeftIcon, ShieldIcon, UserIcon, StatIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/trip/Markdown";
 import { Gallery } from "@/components/trip/Gallery";
 import { Faq } from "@/components/trip/Faq";
@@ -24,6 +24,7 @@ import { MapPreview } from "@/components/trip/MapPreview";
 import { TripOpenTracker } from "@/components/trip/TripOpenTracker";
 import { DayCard } from "@/components/materials/DayCard";
 import { FactsGrid, FreeModule, ModuleOutline } from "@/components/trip/ModuleOutline";
+import { tripExtras } from "@/content/trip-extras";
 
 export const revalidate = 300;
 
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const trip = await getTripBySlug(slug);
   if (!trip) return {};
-  // Slika za deljenje dolazi iz opengraph-image.tsx (stil B), ne sirova naslovna fotografija.
+  // Slika za deljenje dolazi iz opengraph-image.tsx, ne sirova naslovna fotografija.
   const meta = tripMetadata(trip);
   const { images: _og, ...openGraph } = meta.openGraph ?? {};
   const { images: _tw, ...twitter } = meta.twitter ?? {};
@@ -63,7 +64,9 @@ export default async function TripPage({ params }: Params) {
   // Blueprint sa modulima (poglavlja + dani): činjenice, besplatni modul i spisak modula umesto starih delova.
   const modules = preview?.modules ?? [];
   const hasModules = modules.length > 0;
-  const facts = preview?.facts ?? [];
+  const extras = tripExtras[slug];
+  // Starija putovanja nemaju činjenice, pa isti tehnički list dobijaju iz statistike.
+  const facts = preview?.facts?.length ? preview.facts : trip.stats.map((x) => ({ title: x.label, value: x.value, note: "" }));
 
   return (
     <PurchaseProvider
@@ -72,69 +75,61 @@ export default async function TripPage({ params }: Params) {
     >
       <TripOpenTracker slug={trip.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />
-      <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+88px)] lg:pb-0">
-        {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
-        <div className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
-          <Image
-            src={trip.coverImage}
-            alt={sr.trip.coverAlt(trip.title, trip.region)}
-            fill
-            priority
-            sizes="(max-width: 1023px) 100vw, 1240px"
-            className="hero-in object-cover"
-          />
-          {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
-          {trip.trailer && <TrailerHero trailer={trip.trailer} />}
-          {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta (na desktopu ranije,
-              da red sa regionom ostane čitljiv i preko svetlog snimka). */}
-          <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--bg)_85%,transparent)_62%,var(--bg)_100%)]" />
+      <main className="min-h-dvh bg-bg">
+        <div className="hidden md:block">
+          <TopBar tabs={false} />
+        </div>
+        {/* Telefon: povratak sa nazivom, ne samo strelica. */}
+        <div className="flex h-14 items-center justify-between border-b border-hairline pt-[var(--safe-top)] pr-1 pl-2 md:hidden">
+          <Link href="/" className="flex h-12 items-center gap-1 pr-3 text-t4 font-semibold">
+            <ChevronLeftIcon className="size-6" />
+            {sr.nav.home}
+          </Link>
+          <ThemeToggle className={iconButton} />
+        </div>
 
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] lg:px-6 lg:pt-6">
-            <Link href="/" aria-label={sr.nav.back} className={glassCircle}>
-              <ChevronLeftIcon className="size-5" />
-            </Link>
-            <div className="flex items-center gap-2">
-              <ThemeToggle className={glassCircle} />
-              <Link href="/account" aria-label={sr.nav.account} className={glassCircle}>
-                <UserIcon className="size-5" />
-              </Link>
-            </div>
+        {/* Telefon: fotografija, pa naslov ispod nje. Desktop: naslov na fotografiji. */}
+        <div className="relative lg:text-on-photo">
+          <div className="relative aspect-[4/5] max-h-[62svh] w-full overflow-hidden bg-fill lg:aspect-auto lg:h-[min(72vh,760px)] lg:max-h-none">
+            <Image
+              src={trip.coverImage}
+              alt={sr.trip.coverAlt(trip.title, trip.region)}
+              fill
+              priority
+              sizes="100vw"
+              className="hero-in object-cover"
+            />
+            {/* Najava: tiha petlja preko fotografije, kad putovanje ima najavu. */}
+            {trip.trailer && <TrailerHero trailer={trip.trailer} />}
+            <div className="absolute inset-0 hidden bg-[linear-gradient(180deg,transparent_40%,var(--color-photo-shade)_100%)] lg:block" />
+            {trip.trailer && (
+              <div className="absolute bottom-4 left-4 lg:right-[max(32px,calc((100vw-1240px)/2))] lg:bottom-12 lg:left-auto">
+                <TrailerButton trailer={trip.trailer} title={trip.title} />
+              </div>
+            )}
           </div>
-
-          <div className="absolute inset-x-0 bottom-0 px-4 pb-2 lg:px-12 lg:pb-12">
-            <p className="text-t5 text-ink-2">
-              {trip.region} · {trip.country}
+          <div className="px-4 pt-6 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-0 lg:mx-auto lg:max-w-[1304px] lg:px-8 lg:pb-11">
+            <h1 className="font-display text-[80px] leading-[0.86] font-extrabold lg:text-[152px] lg:leading-[0.82]">{trip.title}</h1>
+            <p className="mt-3 text-t4 lg:mt-5 lg:text-t3">
+              {trip.region}, {trip.country}
+              <span className="block text-ink-2 lg:inline lg:text-on-photo"> <span className="hidden lg:inline">· </span>{trip.dateLabel}</span>
             </p>
-            <h1 className="mt-1 text-t1 font-semibold lg:text-d1">{trip.title}</h1>
-            <p className="mt-1 text-t5 tabular-nums lg:text-t4">{trip.dateLabel}</p>
-            {trip.trailer && <TrailerButton trailer={trip.trailer} title={trip.title} />}
           </div>
         </div>
 
-        <div className="mx-auto mt-4 grid max-w-[1240px] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
-          <div className="min-w-0 space-y-3 lg:space-y-4">
-            {facts.length > 0 ? (
-              <div className="px-4 lg:px-0">
-                <FactsGrid facts={facts} />
-              </div>
-            ) : (
-              <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 lg:px-0" aria-label={sr.home.statsLabel}>
-                {trip.stats.map((s, i) => (
-                  <li
-                    key={`${s.icon}-${i}`}
-                    aria-label={`${s.label}: ${s.value}`}
-                    className="panel flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-t5 tabular-nums"
-                  >
-                    <StatIcon icon={s.icon} className="size-[18px]" />
-                    {s.value}
-                  </li>
-                ))}
-              </ul>
-            )}
+        <div className="mx-auto grid max-w-[1304px] gap-12 px-4 pt-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-20 lg:px-8 lg:pt-14">
+          <div className="min-w-0">
+            <p className="max-w-[680px] text-[21px] leading-[1.42] lg:text-[26px]">{trip.summary}</p>
+            <div className="mt-8">
+              <FactsGrid facts={facts} />
+            </div>
 
-            <div className="space-y-3 px-4 lg:space-y-4 lg:px-0">
-              <p className="max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
+            <div className="mt-14 space-y-14 lg:mt-20 lg:space-y-20">
+              {hasModules && (
+                <Panel title={sr.trip.modulesTitle} id="modules">
+                  <ModuleOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} extras={extras} />
+                </Panel>
+              )}
 
               {trip.youtubeUrl && (
                 <Panel title={sr.trip.episodeTitle} id="episode">
@@ -142,19 +137,21 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              {preview?.previewModule && (
+              {/* Besplatni modul se prikazuje tek kad snimak postoji: prazan plejer ne prodaje. */}
+              {preview?.previewModule?.youtubeId && (
                 <Panel title={sr.trip.freeModuleTitle} id="free-module">
                   <FreeModule
                     module={preview.previewModule}
+                    youtubeId={preview.previewModule.youtubeId}
                     poster={preview.previewModule.posterUrl || trip.coverImage}
                     tripTitle={trip.title}
                   />
                 </Panel>
               )}
 
-              {hasModules && (
-                <Panel title={sr.trip.modulesTitle} id="modules">
-                  <ModuleOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} />
+              {trip.gallery.length > 0 && (
+                <Panel title={extras ? sr.trip.photosTitle : sr.trip.galleryTitle} id="gallery">
+                  <Gallery images={trip.gallery} title={trip.title} captions={extras?.captions} />
                 </Panel>
               )}
 
@@ -164,13 +161,13 @@ export default async function TripPage({ params }: Params) {
                     <span className="text-ink-2">{sr.trip.agency}</span>
                     <span className="tabular-nums">{formatPrice(trip.agencyPriceCents, trip.currency)}</span>
                   </div>
-                  <div className="mt-2 mb-4 h-2 rounded-full bg-fill-2" />
+                  <div className="mt-2 mb-4 h-2 rounded-[var(--radius-control)] bg-fill-2" />
                   <div className="flex items-baseline justify-between gap-4 text-t5">
                     <span className="text-ink-2">{sr.trip.diy}</span>
                     <span className="tabular-nums">{formatPrice(diyTotal, trip.currency)}</span>
                   </div>
-                  <div className="mt-2 mb-4 h-2 rounded-full bg-fill">
-                    <div className="h-full rounded-full bg-ink" style={{ width: `${diyShare}%` }} />
+                  <div className="mt-2 mb-4 h-2 rounded-[var(--radius-control)] bg-fill">
+                    <div className="h-full rounded-[var(--radius-control)] bg-ink" style={{ width: `${diyShare}%` }} />
                   </div>
                   <p className="text-t6 text-ink-2 tabular-nums">
                     {sr.trip.diyHint(formatPrice(trip.diyBudgetCents, trip.currency), price.current)}
@@ -187,7 +184,7 @@ export default async function TripPage({ params }: Params) {
               {preview?.day && (
                 <Panel id="sample">
                   <div className="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="sample-title" className="text-t3 font-semibold md:text-d3">
+                    <h2 id="sample-title" className="text-t2 md:text-d2">
                       {sr.trip.sampleTitle}
                     </h2>
                     {preview.isExample && <span className="shrink-0 text-t6 text-ink-2">{sr.trip.exampleBadge}</span>}
@@ -209,11 +206,6 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              {trip.gallery.length > 0 && (
-                <Panel title={sr.trip.galleryTitle} id="gallery" className="overflow-hidden">
-                  <Gallery images={trip.gallery} title={trip.title} />
-                </Panel>
-              )}
 
               <Panel title={sr.trip.faqTitle} id="faq">
                 <Faq />
@@ -221,35 +213,34 @@ export default async function TripPage({ params }: Params) {
             </div>
           </div>
 
-          {/* Desktop: lepljivi desni panel. */}
+          {/* Desktop: lepljiva kupovina desno. */}
           <aside className="hidden lg:block">
-            <div className="panel sticky top-6 p-6">
+            <div className="sticky top-8 border-t-[3px] border-ink pt-5">
               <p className="text-t5 text-ink-2">{sr.trip.price}</p>
-              <div className="mt-2">
+              <div className="mt-1">
                 <PriceTag size="lg" />
               </div>
               {price.saleEnds && <p className="mt-2 text-t5 text-ink-2">{sr.trip.saleEnds(price.saleEnds)}</p>}
-              <BuyButton className="mt-6 h-14 w-full" />
-              <p className="mt-3 text-center text-t6 text-ink-2">{sr.trip.oneTime}</p>
-              <p className="mt-4 flex items-start gap-2 border-t border-hairline pt-4 text-t6 text-ink-2">
-                <ShieldIcon className="size-4 shrink-0" />
-                {sr.checkout.guarantee}
-              </p>
+              <BuyButton className="mt-5 h-15 w-full" />
+              <p className="mt-4 text-t5">{sr.trip.oneTime}</p>
+              <p className="mt-1 text-t5 text-ink-2">{sr.checkout.guarantee}</p>
             </div>
           </aside>
         </div>
 
-        <Footer className="mt-20 lg:mt-32" />
+        <Footer className="mt-20 lg:mt-28" pad="pb-[calc(var(--safe-bottom)+104px)] lg:pb-8" />
 
-        {/* Telefon / tablet: plutajuća traka sa cenom, jak veo da se sadržaj ispod ne čita. */}
-        <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-50 mx-auto flex h-18 max-w-[720px] items-center justify-between gap-4 rounded-full pr-3 pl-6 lg:hidden">
-          <div className="min-w-0">
-            <PriceTag />
-            <p className="truncate text-t6 text-ink-2">
-              {price.saleEndsShort ? sr.trip.saleEnds(price.saleEndsShort) : sr.trip.guaranteeShort}
-            </p>
+        {/* Telefon / tablet: traka za kupovinu uz donju ivicu. */}
+        <div className="bar fixed inset-x-0 bottom-0 z-50 border-t border-hairline lg:hidden">
+          <div className="mx-auto flex max-w-[720px] items-center justify-between gap-4 px-4 pt-3 pb-[calc(var(--safe-bottom)+12px)]">
+            <div className="min-w-0">
+              <PriceTag />
+              <p className="text-t6 text-ink-2">
+                {price.saleEndsShort ? sr.trip.saleEnds(price.saleEndsShort) : sr.trip.guaranteeShort}
+              </p>
+            </div>
+            <BuyButton />
           </div>
-          <BuyButton />
         </div>
       </main>
     </PurchaseProvider>

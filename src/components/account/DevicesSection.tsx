@@ -66,8 +66,8 @@ export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void 
 
       {state.status === "loading" && (
         <div role="status" aria-label={sr.account.devices.loading} className="panel mt-4 space-y-4 px-6 py-5">
-          <div className="h-4 w-40 rounded-full bg-fill" />
-          <div className="h-4 w-56 rounded-full bg-fill" />
+          <div className="h-4 w-40 rounded-[var(--radius-control)] bg-fill" />
+          <div className="h-4 w-56 rounded-[var(--radius-control)] bg-fill" />
         </div>
       )}
 
@@ -99,7 +99,7 @@ export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void 
                     onClick={() => void signOut(d.id)}
                     disabled={busy !== null}
                     aria-label={sr.account.devices.signOutLabel(d.name)}
-                    className="inline-flex h-11 shrink-0 items-center rounded-full bg-fill px-4 text-t5 font-semibold transition-colors hover:bg-fill-2 disabled:opacity-60"
+                    className="inline-flex h-11 shrink-0 items-center rounded-[var(--radius-control)] bg-fill px-4 text-t5 font-semibold transition-colors hover:bg-fill-2 disabled:opacity-60"
                   >
                     {sr.account.devices.signOut}
                   </button>

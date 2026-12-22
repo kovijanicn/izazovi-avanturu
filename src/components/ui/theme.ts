@@ -3,7 +3,7 @@
 export type Theme = "light" | "dark";
 
 export const THEME_KEY = "theme";
-export const THEME_COLORS: Record<Theme, string> = { dark: "#000000", light: "#f5f5f7" };
+export const THEME_COLORS: Record<Theme, string> = { dark: "#101613", light: "#edeeea" };
 
 /**
  * Inline skript za <head>: postavlja data-theme pre prvog iscrtavanja (bez treptanja).

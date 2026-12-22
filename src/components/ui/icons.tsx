@@ -5,7 +5,7 @@ type IconProps = { className?: string };
 const base = {
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.5,
+  strokeWidth: 1.75,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
   viewBox: "0 0 24 24",
@@ -52,6 +52,27 @@ export function MoonIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className}>
       <path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" />
+    </svg>
+  );
+}
+
+/** Ruta: dve tačke spojene krivudavim putem. */
+export function RouteIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="6" cy="18.5" r="2" />
+      <circle cx="18" cy="5.5" r="2" />
+      <path d="M8 18.5h7a3.25 3.25 0 0 0 0-6.5H9a3.25 3.25 0 0 1 0-6.5h7" />
+    </svg>
+  );
+}
+
+/** Kupljena putovanja: karta. */
+export function TicketIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M3.5 7h17v3.2a1.9 1.9 0 0 0 0 3.6V17h-17v-3.2a1.9 1.9 0 0 0 0-3.6z" />
+      <path d="M14.5 7v2M14.5 11v2M14.5 15v2" />
     </svg>
   );
 }

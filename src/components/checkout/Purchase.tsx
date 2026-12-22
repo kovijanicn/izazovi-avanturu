@@ -55,13 +55,12 @@ export function PriceTag({ size = "md" }: { size?: "md" | "lg" }) {
   const ctx = useContext(PurchaseContext);
   if (!ctx) return null;
   const { price } = ctx;
+  const lg = size === "lg";
   return (
-    <div className="flex items-baseline gap-2 tabular-nums">
-      <span className={`${size === "lg" ? "text-t2" : "text-t3"} font-semibold`}>
-        {price.current}
-      </span>
+    <div className="flex items-baseline gap-2">
+      <span className={lg ? "font-display text-[72px] leading-[0.9] font-extrabold" : "text-t3 font-bold"}>{price.current}</span>
       {price.original && (
-        <s className={`${size === "lg" ? "text-t5" : "text-t6"} text-ink-2`}>
+        <s className={`${lg ? "text-t4" : "text-t6"} text-ink-2`}>
           <span className="sr-only">{sr.trip.oldPrice}: </span>
           {price.original}
         </s>

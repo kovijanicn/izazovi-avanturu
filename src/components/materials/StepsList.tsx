@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { sr } from "@/i18n/sr";
-import { CheckIcon, ChecklistIcon, CloseIcon, DownloadIcon, MapPinIcon } from "@/components/ui/icons";
+import { Blaze } from "@/components/ui/Blaze";
+import { ChecklistIcon, CloseIcon, DownloadIcon, MapPinIcon } from "@/components/ui/icons";
 import type { Step, StepId } from "./steps";
 
 export function stepName(step: Step): string {
@@ -25,8 +26,8 @@ export function stepSub(step: Step, downloadsCount = 0): string {
 
 function StepCircle({ step, current, isDone }: { step: Step; current: boolean; isDone: boolean }) {
   let inner: React.ReactNode;
-  if (isDone && !current) inner = <CheckIcon className="size-[18px]" />;
-  else if (step.kind === "day") inner = step.day.dayNumber;
+  if (isDone && !current) return <Blaze className="size-8 shrink-0" />;
+  if (step.kind === "day") inner = step.day.dayNumber;
   else if (step.kind === "module") inner = step.module.dayNumber ?? step.module.number;
   else if (step.kind === "prep") inner = <ChecklistIcon className="size-[18px]" />;
   else if (step.kind === "downloads") inner = <DownloadIcon className="size-[18px]" />;
@@ -35,7 +36,7 @@ function StepCircle({ step, current, isDone }: { step: Step; current: boolean; i
     <span
       aria-hidden
       className={`grid size-8 shrink-0 place-items-center rounded-full text-t5 font-semibold tabular-nums ${
-        current ? "bg-accent text-on-accent" : isDone ? "bg-ink text-bg" : "shadow-[inset_0_0_0_1.5px_var(--ink-2)] text-ink-2"
+        current ? "bg-ink text-bg" : "shadow-[inset_0_0_0_1.5px_var(--ink-2)] text-ink-2"
       }`}
     >
       {inner}
@@ -85,8 +86,8 @@ function GroupTitle({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Spisak koraka (leva kolona na desktopu, sheet na telefonu): krug sa brojem ili ✓, naziv i podnaslov.
- * Trenutni korak: pozadina `--fill-2`, krug u akcentu i tekst „Sada gledaš".
+ * Spisak koraka (leva kolona na desktopu, sheet na telefonu): krug sa brojem ili markacija (pređeno), naziv i podnaslov.
+ * Trenutni korak: pozadina `--fill-2`, puni krug i tekst „Sada gledaš".
  * Putovanje sa modulima: grupe „Pripreme" i „Ruta dan po dan", siva stavka „Dani 3–8 · uskoro"
  * (nije link) i „Preuzimanja" na dnu.
  */
@@ -197,7 +198,7 @@ export function StepsSheet({
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-fill px-5 text-t4 font-semibold transition-colors hover:bg-fill-2"
+              className="inline-flex h-12 items-center gap-2 rounded-[var(--radius-control)] bg-fill px-5 text-t4 font-semibold transition-colors hover:bg-fill-2"
             >
               <CloseIcon className="size-5" />
               {sr.materials.stepsClose}

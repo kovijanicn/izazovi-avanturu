@@ -239,7 +239,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                 type="button"
                 onClick={onClose}
                 aria-label={sr.checkout.close}
-                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
+                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] bg-fill text-ink transition-colors hover:bg-fill-2"
               >
                 <CloseIcon className="size-5" />
               </button>
@@ -278,7 +278,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                 {step.name === "loading" && (
                   <div className="mt-6 space-y-4 border-t border-hairline pt-6" role="status" aria-label={sr.checkout.loading}>
                     <div className="h-14 rounded-[var(--radius-inner)] bg-fill" />
-                    <div className="h-14 rounded-full bg-fill" />
+                    <div className="h-14 rounded-[var(--radius-control)] bg-fill" />
                   </div>
                 )}
 

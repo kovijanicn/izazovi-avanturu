@@ -21,7 +21,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
           () => undefined,
         );
       }}
-      className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
+      className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-2 transition-colors hover:bg-fill hover:text-ink"
     >
       {done ? <CheckIcon className="size-5 text-ink" /> : <CopyIcon className="size-5" />}
       <span className="sr-only" aria-live="polite">

@@ -5,14 +5,14 @@ import Image from "next/image";
 import type { LockedError, PdfDownloadLink, TripDownloadStatus, TripModuleLink, TripModuleSummary } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatBytes } from "@/components/ui/format";
-import { DocIcon, DownloadIcon, ExternalIcon, MapPinIcon, VideoIcon } from "@/components/ui/icons";
+import { DocIcon, DownloadIcon, ExternalIcon, MapPinIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/Toast";
 import { StepVideo } from "./StepVideo";
 import { materialsFetch } from "./api";
 
 /** Mala sekundarna dugmad u redovima (48 px, uvek sa tekstom). */
 const rowButton =
-  "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-fill px-5 text-t5 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-fill-2 active:bg-fill-2 disabled:opacity-60";
+  "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-fill px-5 text-t5 font-semibold whitespace-nowrap text-ink transition-colors hover:bg-fill-2 active:bg-fill-2 disabled:opacity-60";
 
 /**
  * Video modula: plejer kad video postoji (isti potpisani tok kao dani), inače poster sa
@@ -64,12 +64,9 @@ export function VideoSoon({ poster, priority = true }: { poster: string; priorit
       />
       <div className="absolute inset-0 bg-photo-shade/50" />
       <div className="absolute inset-0 grid place-items-center p-6">
-        <div className="text-center">
-          <span className="glass inline-flex h-14 items-center gap-3 rounded-full px-6 text-t4 font-semibold text-ink">
-            <VideoIcon className="size-6" />
-            {sr.materials.videoSoon}
-          </span>
-          <p className="mx-auto mt-4 max-w-[420px] text-t5 text-on-photo">{sr.materials.videoSoonText}</p>
+        <div className="max-w-[420px] rounded-[var(--radius-panel)] bg-elevated px-5 py-4">
+          <p className="text-t4 font-bold">{sr.materials.videoSoon}</p>
+          <p className="mt-1 text-t5 text-ink-2">{sr.materials.videoSoonText}</p>
         </div>
       </div>
     </div>

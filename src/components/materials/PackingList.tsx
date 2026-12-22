@@ -50,8 +50,8 @@ export function PackingList({ materials }: { materials: TripMaterialsOverview })
         <p className="text-t4 font-semibold tabular-nums" aria-live="polite">
           {sr.materials.packed(count, total)}
         </p>
-        <div className="mt-3 h-2 rounded-full bg-fill">
-          <div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${(count / total) * 100}%` }} />
+        <div className="mt-3 h-2 rounded-[var(--radius-control)] bg-fill">
+          <div className="h-full rounded-[var(--radius-control)] bg-ink transition-[width] duration-300" style={{ width: `${(count / total) * 100}%` }} />
         </div>
         <p className="mt-3 text-t5 text-ink-2">{sr.materials.packingSaved}</p>
       </div>

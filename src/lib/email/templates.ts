@@ -3,20 +3,20 @@ import { formatPrice } from "@/lib/pricing";
 import type { EmailMessage } from "./provider";
 
 /**
- * Šabloni mejlova (srpski, latinica). Stil B na svetloj podlozi: #f5f5f7 pozadina, bela kartica,
- * tamno sivi tekst, zlatno-narandžasto dugme (#f2b35b) sa crnim tekstom, zaobljeni oblici.
+ * Šabloni mejlova (srpski, latinica). Boje sajta (docs/art-direction.md): krečnjak pozadina,
+ * svetla kartica, crveno dugme markacije sa belim tekstom, mali radijusi.
  * Tabele i inline stilovi zbog mejl klijenata (Gmail, Outlook).
  */
 export const C = {
-  bg: "#f5f5f7",
-  card: "#ffffff",
-  ink: "#1d1d1f",
-  ink2: "#6e6e73",
-  hairline: "#e5e5ea",
-  accent: "#f2b35b",
-  onAccent: "#000000",
+  bg: "#edeeea",
+  card: "#f8f8f5",
+  ink: "#17201b",
+  ink2: "#525d57",
+  hairline: "#d1d5cc",
+  accent: "#c4321c",
+  onAccent: "#ffffff",
 };
-export const FONT = "Onest, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+export const FONT = "'Sofia Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const BRAND = "Izazovi avanturu";
 
 export function escapeHtml(s: string): string {
@@ -36,8 +36,8 @@ export function layout({ preheader, title, paragraphs, button, afterButton = [],
   const p = (html: string) =>
     `<p style="margin:0 0 16px;font-size:17px;line-height:1.47;color:${C.ink}">${html}</p>`;
   const btn = button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr><td style="border-radius:999px;background:${C.accent}">
-<a href="${escapeHtml(button.href)}" style="display:inline-block;padding:15px 28px;font-family:${FONT};font-size:17px;font-weight:600;line-height:22px;color:${C.onAccent};text-decoration:none;border-radius:999px">${escapeHtml(button.label)}</a>
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr><td style="border-radius:5px;background:${C.accent}">
+<a href="${escapeHtml(button.href)}" style="display:inline-block;padding:15px 28px;font-family:${FONT};font-size:17px;font-weight:600;line-height:22px;color:${C.onAccent};text-decoration:none;border-radius:5px">${escapeHtml(button.label)}</a>
 </td></tr></table>`
     : "";
   return `<!doctype html>
@@ -48,7 +48,7 @@ export function layout({ preheader, title, paragraphs, button, afterButton = [],
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.bg}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
 <tr><td style="padding:0 8px 16px;font-size:15px;font-weight:600;color:${C.ink}">${BRAND}</td></tr>
-<tr><td style="background:${C.card};border-radius:28px;padding:32px 28px">
+<tr><td style="background:${C.card};border-radius:6px;padding:32px 28px">
 <h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-0.01em;color:${C.ink}">${escapeHtml(title)}</h1>
 ${paragraphs.map(p).join("\n")}
 ${btn}

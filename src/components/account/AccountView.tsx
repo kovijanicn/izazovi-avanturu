@@ -125,21 +125,21 @@ export function AccountView({
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pt-4 md:pt-12">
 
-      <h1 className="px-1 text-t2 font-semibold md:text-d2">{sr.account.myTrips}</h1>
+      <h1 className="text-t2 font-semibold md:text-d2">{sr.account.myTrips}</h1>
       {me?.user && (
-        <p className="mt-1 px-1 text-t5 text-ink-2">
+        <p className="mt-1 text-t5 text-ink-2">
           {me.user.email}
           {me.demo && <span className="text-t6"> · {sr.demo.label}</span>}
         </p>
       )}
 
       {error && (
-        <p role="alert" className="mt-4 px-1 text-t5 text-danger">
+        <p role="alert" className="mt-4 text-t5 text-danger">
           {sr.checkout.error}
         </p>
       )}
       {unlockError && (
-        <p role="alert" className="mt-4 px-1 text-t5 text-danger">
+        <p role="alert" className="mt-4 text-t5 text-danger">
           {sr.account.unlockError}
         </p>
       )}
@@ -159,7 +159,7 @@ export function AccountView({
 
       {me && !me.user && checkEmailPanel && (
         <div className="panel mt-6 p-6 text-center md:p-8">
-          <div className="mx-auto grid size-20 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
+          <div className="mx-auto grid size-20 place-items-center rounded-[var(--radius-control)] text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
             <CheckIcon className="size-9" />
           </div>
           <h2 className="mt-6 text-t2 font-semibold">{sr.account.paidTitle}</h2>
@@ -196,7 +196,7 @@ export function AccountView({
               </Link>
             </div>
           ) : (
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 border-t border-hairline">
               {me.purchases.map((p, i) => {
                 const trip = byId.get(p.tripId);
                 if (!trip) return null;
@@ -209,7 +209,7 @@ export function AccountView({
                   >
                     <Link
                       href={p.status === "paid" ? `/moja-putovanja/${trip.slug}` : `/trip/${trip.slug}`}
-                      className="panel flex gap-4 p-3 transition-colors hover:bg-fill"
+                      className="flex gap-4 border-b border-hairline py-4 transition-colors hover:bg-fill"
                     >
                       <div className="relative size-24 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
                         <Image src={trip.coverImage} alt="" fill sizes="96px" className="object-cover" />
@@ -221,7 +221,7 @@ export function AccountView({
                           {sr.account.purchasedOn(formatDateLong(p.createdAt))}
                         </p>
                         {p.status === "paid" && (
-                          <span className="mt-3 inline-flex h-9 items-center rounded-full bg-fill px-4 text-t5 font-semibold light:bg-fill-2">
+                          <span className="mt-3 inline-flex h-9 items-center rounded-[var(--radius-control)] bg-fill px-4 text-t5 font-semibold light:bg-fill-2">
                             {sr.account.open}
                           </span>
                         )}
@@ -234,10 +234,10 @@ export function AccountView({
             </ul>
           )}
 
-          <p className="mt-6 px-1 text-t5 text-ink-2">{sr.account.otherDevice}</p>
-          {me.demo && <p className="mt-2 px-1 text-t6 text-ink-2">{sr.demo.accountNote}</p>}
+          <p className="mt-6 text-t5 text-ink-2">{sr.account.otherDevice}</p>
+          {me.demo && <p className="mt-2 text-t6 text-ink-2">{sr.demo.accountNote}</p>}
 
-          <div className="panel mt-4 divide-y divide-hairline px-6">
+          <div className="mt-6 divide-y divide-hairline border-y border-hairline">
             <button
               type="button"
               onClick={() => void resendLink(me.user!.email)}

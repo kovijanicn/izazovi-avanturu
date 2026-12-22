@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedTrips, getTripBySlug } from "@/lib/db/trips";
 import { sr } from "@/i18n/sr";
-import { BlurredBackdrop } from "@/components/carousel/BlurredBackdrop";
 import { TopBar } from "@/components/ui/TopBar";
 import { CheckoutRoute } from "@/components/checkout/CheckoutRoute";
 import { priceInfo } from "@/components/checkout/price";
@@ -23,8 +22,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
 
   return (
     <main className="relative isolate min-h-dvh">
-      <BlurredBackdrop src={trip.coverImage} id={trip.id} fixed />
-      <TopBar />
+      <TopBar tabs={false} />
       <div className="px-4 pt-8 text-center md:pt-16">
         <p className="text-t5 text-ink-2">{trip.country}</p>
         <h1 className="mt-1 text-t1 font-semibold md:text-d1">{trip.title}</h1>

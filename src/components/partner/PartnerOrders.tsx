@@ -43,7 +43,7 @@ export function PartnerOrders() {
         type="button"
         aria-pressed={on}
         onClick={() => setStatus(value)}
-        className={`flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-t5 font-semibold transition-colors ${
+        className={`flex h-10 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-4 text-t5 font-semibold transition-colors ${
           on ? "bg-ink text-bg" : "bg-fill text-ink hover:bg-fill-2"
         }`}
       >

@@ -9,7 +9,7 @@ Ako neko od ovoga stoji u kodu, to je greška, ne stil:
 2. Neizmenjeni podrazumevani elementi: shadcn kartice, svuda iste Lucide ikone, isti radius i ista siva senka na svemu.
 3. Emoji kao ikonice.
 4. Hero sa „pill" značkom iznad naslova i tri identične kartice ispod.
-5. Staklo (backdrop-blur) na sadržaju. Staklo je dozvoljeno samo na plutajućim kontrolama (navigacija, traka za kupovinu, sheet), nikad na karticama sadržaja.
+5. Staklo (backdrop-blur) bilo gde. Trake su pune površine uz ivicu ekrana.
 6. Sjaj (glow), neonske boje, dekorativne „mrlje" gradijenta u pozadini.
 7. Kartica oko svakog bloka. Grupisati razmakom i tankim linijama, ne kutijama.
 8. Statusne tačkice, značke i obojeni rubovi bez jasnog značenja.
@@ -21,10 +21,16 @@ Ako neko od ovoga stoji u kodu, to je greška, ne stil:
 14. Animacija radi animacije: sve što se pomera mora nešto da objašnjava.
 15. Krem + serif + žalfija zelena kao „ukusan" podrazumevani izbor.
 
+16. Pilule: dugmad, oznake i polja sa punim radijusom. Krug je rezervisan za markaciju i brojeve koraka.
+17. Sitni natpisi velikim slovima sa razmaknutim slovima iznad naslova.
+18. Ikonica ispred svake stavke spiska kad ne dodaje značenje.
+19. Zamućena fotografija kao pozadina ekrana i plutajuće trake koje pokrivaju sadržaj.
+20. Isti podatak na više mesta iste strane i prazan plejer umesto snimka.
+
 ## 2. Tipografija
-- Najviše **6 veličina** i **2 debljine** na celom sajtu. Nove veličine se ne izmišljaju.
-- Naslovi: `text-wrap: balance`, zbijen tracking (≈ −0.015em na velikim, −0.022em na 17px).
-- Telo teksta 17px, prored ≈ 1.47, najviše ~70 karaktera u redu.
+- Usko slovo za velike naslove i brojeve, osnovno za sve ostalo. Veličine iz skale; izuzetak su naslovi preko fotografije. Nove veličine se ne izmišljaju.
+- Naslovi: `text-wrap: balance`, bez veštačkog zbijanja (usko slovo je već zbijeno).
+- Telo teksta 18px, prored ≈ 1.5, najviše ~70 karaktera u redu.
 - Cene, datumi, kilometri: `font-variant-numeric: tabular-nums`. Cene preko `Intl.NumberFormat('sr-RS')`.
 - Nepreklopivi razmak između broja i jedinice: `7&nbsp;dana`, `49&nbsp;€`, `2.320&nbsp;m`.
 - Pravi navodnici „ovako", trotačka `…` („Učitavanje…").
@@ -58,12 +64,12 @@ Ako neko od ovoga stoji u kodu, to je greška, ne stil:
 ## 7. Telefon
 - `env(safe-area-inset-*)`, `theme-color` jednak pozadini, `touch-action: manipulation`.
 - Sheet-ovi: `overscroll-behavior: contain`, zatvaranje povlačenjem.
-- Mete za dodir ≥ 44×44px.
+- Mete za dodir ≥ 48×48px, a važne radnje uvek imaju tekst, ne samo ikonicu.
 - Slike imaju zadatu širinu i visinu (bez skakanja rasporeda).
 
 ## 8. Fotografija i ikone
 - Prave fotografije iz emisija, prirodno gradirane, ljudi mali u velikom pejzažu. Bez stock fotografija.
-- Ikone: jedan set, ista debljina linije (1.5px), ručno usklađene. Bez emoji-ja.
+- Ikone: jedan set, ista debljina linije (1.75px), ručno usklađene. Bez emoji-ja.
 
 ## 9. Provera pre predaje (frontend agent)
 - [ ] Nijedna stavka iz odeljka 1.
