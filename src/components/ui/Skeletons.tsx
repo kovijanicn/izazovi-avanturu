@@ -25,9 +25,12 @@ export function MerchSkeleton() {
   return (
     <main role="status" aria-label={sr.loading.page} className="clean-page relative min-h-dvh bg-bg px-4 pt-[calc(var(--safe-top)+230px)] md:px-8">
       <TopBar className="absolute! inset-x-0 top-0" />
-      <div data-tab-skeleton className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-6">
+      <div data-tab-skeleton className="mx-auto grid max-w-[1240px] grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Bone key={i} className="aspect-[4/5] rounded-[var(--radius-panel)]" />
+          <Bone
+            key={i}
+            className={`h-[250px] rounded-[var(--radius-panel)] md:h-[clamp(380px,36vw,460px)] ${i % 3 === 0 ? "col-span-2" : "col-span-1"} ${i % 4 === 0 || i % 4 === 3 ? "md:col-span-2" : "md:col-span-1"}`}
+          />
         ))}
       </div>
     </main>

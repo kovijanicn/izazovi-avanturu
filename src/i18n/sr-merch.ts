@@ -3,7 +3,12 @@
 import type { MerchOrderStatus, MerchPaymentMethod } from "@/types";
 
 const days = (min: number, max: number) => (min === max ? `${min} dana` : `${min}–${max} dana`);
-const workdays = (min: number, max: number) => (min === max ? `${min} radnih dana` : `${min}–${max} radnih dana`);
+/** „2–4 radna dana", „5–7 radnih dana", „1 radni dan". */
+export const workdays = (min: number, max: number) => {
+  const few = max % 10 >= 2 && max % 10 <= 4 && (max % 100 < 12 || max % 100 > 14);
+  const noun = max % 10 === 1 && max % 100 !== 11 ? "radni dan" : few ? "radna dana" : "radnih dana";
+  return `${min === max ? min : `${min}–${max}`} ${noun}`;
+};
 const pieces = (n: number) => `${n} kom.`;
 
 export const STATUS: Record<MerchOrderStatus, string> = {
@@ -24,6 +29,8 @@ export const merch = {
     description: "Majice, duksevi, kačketi i posteri sa motivima iz emisije. Izrađuje i šalje partnerska firma.",
   },
   title: "Merch",
+  lead: "Za put i za posle puta.",
+  arrives: (min: number, max: number) => `Stiže za ${workdays(min, max)}`,
   madeBy: (company: string) => `Izrađuje i šalje ${company}`,
   example: "Primer",
   exampleNote: "Primer proizvodi i primer partner: prikaz kako će prodavnica izgledati.",

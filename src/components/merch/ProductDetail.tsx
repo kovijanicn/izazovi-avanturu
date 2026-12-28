@@ -15,6 +15,8 @@ import { BottomBar } from "./BottomBar";
 import { CartButton } from "./CartButton";
 import { cart } from "./cart";
 import { ReturnIcon, RulerIcon, StoreIcon, TruckIcon } from "./icons";
+import { ART_GROUND, hasArt } from "./art";
+import { ProductArt } from "./ProductArt";
 import { Sheet } from "./Sheet";
 
 const t = merch.product;
@@ -48,7 +50,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
     : Math.min(...active.filter((v) => !hasColors || v.color === color).map((v) => variantPrice(product, v)), product.priceCents);
 
   const images = useMemo(() => {
-    const own = product.images.filter((i) => i.color === color);
+    const own = color ? product.images.filter((i) => i.color === color) : [];
     const shared = product.images.filter((i) => i.color === null);
     const list = [...own, ...shared];
     return list.length ? list : product.images;
@@ -134,14 +136,20 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
             {images.map((img, i) => (
               <div key={img.url} className="w-full shrink-0 snap-center">
                 <div className="relative aspect-[1/1.1] max-h-[62svh] w-full bg-fill md:aspect-square md:max-h-none">
-                  <Image
-                    src={img.url}
-                    alt={img.alt || t.photo(i + 1, images.length)}
-                    fill
-                    priority={i === 0}
-                    sizes="(min-width: 768px) 55vw, 100vw"
-                    className="object-cover"
-                  />
+                  {i === 0 && hasArt(product, img.url) ? (
+                    <div key={color} className="art-pop absolute inset-0" style={{ backgroundColor: ART_GROUND[product.slug] }}>
+                      <ProductArt slug={product.slug} color={color} label={img.alt || t.photo(1, images.length)} className="absolute inset-x-0 bottom-0 h-full w-full max-md:h-[90%]" />
+                    </div>
+                  ) : (
+                    <Image
+                      src={img.url}
+                      alt={img.alt || t.photo(i + 1, images.length)}
+                      fill
+                      priority={i === 0}
+                      sizes="(min-width: 768px) 55vw, 100vw"
+                      className="object-cover"
+                    />
+                  )}
                 </div>
               </div>
             ))}
@@ -231,7 +239,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
                   </button>
                 )}
               </div>
-              <div ref={sizesRef} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2">
+              <div ref={sizesRef} className={`mt-3 grid gap-2 ${product.sizes.some((x) => x.length > 3) ? "grid-cols-[repeat(auto-fill,minmax(96px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(56px,1fr))]"}`}>
                 {product.sizes.map((s) => {
                   const v = variantFor(color, s);
                   const out = !v || variantAvailability(v) === "sold_out";

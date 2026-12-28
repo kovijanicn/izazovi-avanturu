@@ -356,6 +356,58 @@ html:has([data-tab-page="/merch"]) {
   font-variant-numeric: tabular-nums;
 }
 
+/* Crteži na Merch stranama (components/merch/art.ts): kreću se samo dok su na ekranu i samo ako korisnik nije isključio pokret. */
+.art { overflow: visible; }
+.art :is([class^="a-"], [class*=" a-"]) { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .merch-card-art { transition: transform 600ms var(--ease-spring-out); }
+  .merch-card { transition: transform 200ms ease-out; }
+  .merch-card:active { transform: scale(0.98); }
+  @media (hover: hover) {
+    .merch-card:hover .merch-card-art { transform: scale(1.05) rotate(-1.5deg); }
+  }
+  .art-pop .art { animation: art-pop 520ms var(--ease-spring-out); }
+  .art[data-live] {
+    & .a-swing { transform-origin: 50% 0; animation: art-swing 5s ease-in-out infinite; }
+    & .a-breathe { transform-origin: 50% 100%; animation: art-breathe 4.5s ease-in-out infinite; }
+    & .a-string { transform-origin: 50% 0; animation: art-string 2.6s ease-in-out infinite; }
+    & .a-tip { animation: art-tip 5s ease-in-out infinite; }
+    & .a-needle { animation: art-needle 7s ease-in-out infinite; }
+    & .a-steam { transform-origin: 50% 100%; animation: art-steam 3.6s ease-in-out infinite; }
+    & .a-flame { transform-origin: 50% 100%; animation: art-flame 0.9s ease-in-out infinite alternate; }
+    & .a-star { animation: art-star 3.2s ease-in-out calc(var(--k) * -0.7s) infinite; }
+    & .a-pin { transform-origin: 50% 100%; animation: art-pin 600ms var(--ease-spring-out) calc(300ms + var(--k) * 480ms) backwards; }
+    & .a-draw { stroke-dasharray: 1; animation: art-draw 1.4s ease-in-out backwards; }
+    & .a-slow { animation-duration: 2s; animation-delay: 300ms; }
+    & .a-wind { stroke-dasharray: 1; animation: art-wind 4.8s ease-in-out infinite; }
+    & .a-flutter { transform-origin: 50% 0; animation: art-flutter 3.4s ease-in-out infinite; }
+    & .a-late { animation-delay: -1.2s; }
+    & .a-later { animation-delay: -2.4s; }
+    & .a-far { animation: art-ride 60s linear infinite; }
+    & .a-near { animation: art-ride 16s linear infinite; }
+    & .a-road { animation: art-road 0.62s linear infinite; }
+    & .a-wheel { animation: art-spin 0.9s linear infinite; }
+    & .a-bob { animation: art-bob 0.7s ease-in-out infinite alternate; }
+  }
+}
+@keyframes art-pop { from { transform: scale(0.92); } }
+@keyframes art-swing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes art-breathe { 50% { transform: scale(1.012, 1.018); } }
+@keyframes art-string { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes art-tip { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes art-needle { 0%, 100% { transform: rotate(-38deg); } 12% { transform: rotate(52deg); } 24% { transform: rotate(8deg); } 34% { transform: rotate(30deg); } 60% { transform: rotate(22deg); } 72% { transform: rotate(-70deg); } 86% { transform: rotate(-28deg); } }
+@keyframes art-steam { 0% { opacity: 0; transform: translateY(16px) scaleY(0.8); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px) scaleY(1.1); } }
+@keyframes art-flame { from { transform: scale(1.06, 0.92) rotate(-3deg); } to { transform: scale(0.94, 1.12) rotate(3deg); } }
+@keyframes art-star { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; transform: scale(0.6); } }
+@keyframes art-pin { from { opacity: 0; transform: translateY(-26px) scale(0.6); } }
+@keyframes art-draw { from { stroke-dashoffset: 1; } }
+@keyframes art-wind { 0% { stroke-dashoffset: 1; } 45%, 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes art-flutter { 0%, 100% { transform: skewX(-1.5deg); } 50% { transform: skewX(3deg) scaleY(1.02); } }
+@keyframes art-ride { to { transform: translateX(-800px); } }
+@keyframes art-road { to { stroke-dashoffset: 60; } }
+@keyframes art-spin { to { transform: rotate(360deg); } }
+@keyframes art-bob { to { transform: translateY(-2.5px); } }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

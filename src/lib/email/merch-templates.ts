@@ -1,3 +1,4 @@
+import { workdays } from "@/i18n/sr-merch";
 import type { MerchCompany, MerchOrder, MerchOrderItem, MerchOrderPublic } from "@/types";
 import { formatRsd, PAYMENT_LABEL, STATUS_LABEL } from "@/lib/merch/labels";
 import type { EmailMessage } from "./provider";
@@ -31,7 +32,7 @@ const sellerLine = (c: MerchCompany) =>
 const sellerText = (c: MerchCompany) => `Prodavac: ${c.name}, ${c.address}, PIB ${c.pib}, MB ${c.mb}, ${c.email}, ${c.phone}`;
 
 function nextStep(order: MerchOrderPublic): string {
-  const days = `${order.deliveryDays.min}–${order.deliveryDays.max} radnih dana`;
+  const days = workdays(order.deliveryDays.min, order.deliveryDays.max);
   switch (order.paymentMethod) {
     case "cod":
       return `Plaćaš kuriru pri preuzimanju (${formatRsd(order.totalCents)}). ${order.partner.company.name} te zove ako nešto treba da proveri, a paket stiže za ${days}.`;

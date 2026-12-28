@@ -4,7 +4,7 @@ import type { StoredMerchSettings } from "./store";
 
 /**
  * Demo merch: primer proizvodi i partner „Primer Partner d.o.o.".
- * Slike su placeholder-i iz `scripts/generate-merch-placeholders.mjs` (`public/images/merch/<slug>/`).
+ * Slike su placeholder-i iz `scripts/generate-merch-placeholders.mjs` (`public/images/merch/crtezi/<slug>/`).
  * Cene su u para (1/100 RSD).
  */
 
@@ -70,7 +70,7 @@ function grid(colors: string[], sizes: string[], stock: (color: string, size: st
 }
 
 const img = (slug: string, file: string, alt: string, color: string | null = null) => ({
-  url: `/images/merch/${slug}/${file}.jpg`,
+  url: `/images/merch/crtezi/${slug}/${file}.jpg`,
   alt,
   color,
 });
@@ -83,7 +83,7 @@ export const seedMerchProducts: MerchProduct[] = [
   product({
     slug: "majica-planine",
     name: "Majica Planine",
-    description: "Teška pamučna majica sa grebenom iz emisije na grudima. Nosi se na putu i posle njega.",
+    description: "Teška pamučna majica sa planinama iz emisije na grudima. Nosi se na putu i posle njega.",
     details: ["100% pamuk, 190 g/m²", "Sitotisak, ne puca posle pranja", "Pranje na 30 °C, naopako"],
     priceCents: 249_000,
     colors: [C.crna, C.bela, C.maslinasta],
@@ -101,7 +101,7 @@ export const seedMerchProducts: MerchProduct[] = [
       img("majica-planine", "crna-1", "Crna majica sa grebenom planina na grudima", "crna"),
       img("majica-planine", "bela-1", "Bela majica sa grebenom planina na grudima", "bela"),
       img("majica-planine", "maslinasta-1", "Maslinasta majica sa grebenom planina na grudima", "maslinasta"),
-      img("majica-planine", "detalj", "Detalj štampe: greben planina i natpis"),
+      img("majica-planine", "detalj", "Detalj štampe: planine, sunce i put"),
     ],
     sizeChart: tshirtChart,
     sortOrder: 1,
@@ -129,7 +129,7 @@ export const seedMerchProducts: MerchProduct[] = [
   product({
     slug: "kacket-kompas",
     name: "Kačket Kompas",
-    description: "Kačket od pranog pamuka sa malim vezom planine. Jedna veličina, kaiš za podešavanje pozadi.",
+    description: "Kačket od pranog pamuka sa vezenim kompasom. Jedna veličina, kaiš za podešavanje pozadi.",
     details: ["100% prani pamuk", "Vez na prednjoj strani", "Obim 54–60 cm, metalna kopča"],
     priceCents: 199_000,
     colors: [C.crna, C.bez],
@@ -139,8 +139,8 @@ export const seedMerchProducts: MerchProduct[] = [
       { color: "bez", size: null, stock: 3 },
     ]),
     images: [
-      img("kacket-kompas", "crna-1", "Crni kačket sa vezom planine", "crna"),
-      img("kacket-kompas", "bez-1", "Bež kačket sa vezom planine", "bez"),
+      img("kacket-kompas", "crna-1", "Crni kačket sa vezenim kompasom", "crna"),
+      img("kacket-kompas", "bez-1", "Bež kačket sa vezenim kompasom", "bez"),
     ],
     sizeChart: null,
     sortOrder: 3,
@@ -154,7 +154,7 @@ export const seedMerchProducts: MerchProduct[] = [
     colors: [C.bela],
     sizes: [],
     variants: variants("solja-logor", [{ color: "bela", size: null, stock: 30 }]),
-    images: [img("solja-logor", "bela-1", "Bela emajlirana šolja sa grebenom planina", "bela")],
+    images: [img("solja-logor", "bela-1", "Bela emajlirana šolja sa šatorom i logorskom vatrom", "bela")],
     sizeChart: null,
     sortOrder: 4,
   }),

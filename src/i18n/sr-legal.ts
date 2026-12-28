@@ -1,6 +1,7 @@
 // Pravni tekstovi (šabloni). Sve u [UGLASTIM ZAGRADAMA] mora da pregleda pravnik pre objave.
 // Deo `sr` objekta (sr.legal), odvojen samo zbog dužine.
 
+import { workdays } from "./sr-merch";
 import type { MerchPartnerPublic } from "@/types";
 
 export type LegalSection = { heading: string; paragraphs: string[] };
@@ -209,7 +210,7 @@ export function merchTermsDoc(p: MerchPartnerPublic): LegalDoc {
       {
         heading: "Isporuka",
         paragraphs: [
-          `Isporuka u Srbiji, kurirom ${d.courier}, za ${d.daysMin}–${d.daysMax} radnih dana od potvrde. Cena isporuke ${rsd(d.priceCents)}${d.freeOverCents !== null ? `, besplatna za porudžbine od ${rsd(d.freeOverCents)}` : ""}.`,
+          `Isporuka u Srbiji, kurirom ${d.courier}, za ${workdays(d.daysMin, d.daysMax)} od potvrde. Cena isporuke ${rsd(d.priceCents)}${d.freeOverCents !== null ? `, besplatna za porudžbine od ${rsd(d.freeOverCents)}` : ""}.`,
           `Proizvodi koji se izrađuju po porudžbini traže još ${p.production.daysMin}–${p.production.daysMax} dana. Status i broj pošiljke vidiš na stranici porudžbine (link u mejlu ili posle porudžbine).`,
         ],
       },
