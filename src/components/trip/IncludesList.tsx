@@ -9,7 +9,7 @@ const iconCls = "mt-0.5 size-5 shrink-0 text-ink-2";
 
 /** Ikonica po smislu stavke iz `Trip.includes` (slobodan tekst iz admina). */
 function iconFor(text: string) {
-  if (/snim|video|epizod/i.test(text)) return <VideoIcon className={iconCls} />;
+  if (/snim|vide|epizod/i.test(text)) return <VideoIcon className={iconCls} />;
   if (/rut|mapa|gpx|trek/i.test(text)) return <MapPinIcon className={iconCls} />;
   if (/budžet/i.test(text)) return <StatIcon icon="budget" className={iconCls} />;
   if (/lista opreme|pakov/i.test(text)) return <ChecklistIcon className={iconCls} />;

@@ -123,6 +123,7 @@ export const sr = {
     free: "Besplatno",
     modulesTitle: "Šta je u blueprintu",
     modulesCount: (n: number, minutes: string) => `${n}\u00a0modula · ${minutes} videa`,
+    allModules: (n: number, minutes: string) => `Svi moduli (${n}) · ${minutes} videa`,
     moduleLocked: "Zaključano",
     downloadsTitle: (n: number) => `Preuzimanja (${n}\u00a0PDF-a)`,
     downloadsText: "Za štampu i offline. Na svakom PDF-u piše email kupca.",

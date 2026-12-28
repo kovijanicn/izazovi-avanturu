@@ -23,8 +23,11 @@ import { IncludesList } from "@/components/trip/IncludesList";
 import { MapPreview } from "@/components/trip/MapPreview";
 import { BackToTrips } from "@/components/trip/BackToTrips";
 import { TripOpenTracker } from "@/components/trip/TripOpenTracker";
+import { CardVideo } from "@/components/trip/CardVideo";
+import { PhoneBuyBar } from "@/components/trip/PhoneBuyBar";
+import { cardVideo } from "@/content/home-story";
 import { DayCard } from "@/components/materials/DayCard";
-import { FactsGrid, FreeModule, ModuleOutline } from "@/components/trip/ModuleOutline";
+import { FactsGrid, FreeModule, ModuleOutline, PhoneOutline } from "@/components/trip/ModuleOutline";
 
 export const revalidate = 300;
 
@@ -73,9 +76,9 @@ export default async function TripPage({ params }: Params) {
     >
       <TripOpenTracker slug={trip.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />
-      <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+88px)] lg:pb-0">
-        {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
-        <div data-trip-hero={trip.slug} className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
+      <main className="trip-page relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pb-0">
+        {/* Hero: na telefonu ista slika, snimak i naslov kao na kartici; na desktopu fotografija prelazi u boju pozadine. */}
+        <div data-trip-hero={trip.slug} className="relative h-[66svh] min-h-[380px] w-full overflow-hidden rounded-b-[var(--radius-panel)] max-lg:text-on-photo lg:mx-auto lg:min-h-[420px] lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
           <Image
             src={trip.coverImage}
             alt={sr.trip.coverAlt(trip.title, trip.region)}
@@ -86,13 +89,14 @@ export default async function TripPage({ params }: Params) {
           />
           {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
           {trip.trailer && <TrailerHero trailer={trip.trailer} />}
+          {!trip.trailer && cardVideo[trip.slug] && <CardVideo slug={trip.slug} src={cardVideo[trip.slug]!} />}
           {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta (na desktopu ranije,
               da red sa regionom ostane čitljiv i preko svetlog snimka). */}
           <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--bg)_85%,transparent)_62%,var(--bg)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-72 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] lg:inset-0 lg:h-auto lg:bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--bg)_85%,transparent)_62%,var(--bg)_100%)]" />
 
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] lg:px-6 lg:pt-6">
-            <BackToTrips slug={trip.slug} className={glassCircle} />
+            <BackToTrips slug={trip.slug} className={`${glassCircle} max-lg:flex max-lg:w-auto max-lg:gap-1 max-lg:pr-4 max-lg:pl-3`} />
             <div className="flex items-center gap-2">
               <ThemeToggle className={glassCircle} />
               <Link href="/account" aria-label={sr.nav.account} className={glassCircle}>
@@ -101,24 +105,29 @@ export default async function TripPage({ params }: Params) {
             </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 px-4 pb-2 lg:px-12 lg:pb-12">
-            <p className="text-t5 text-ink-2">
+          <div className="absolute inset-x-0 bottom-0 px-5 pb-6 lg:px-12 lg:pb-12">
+            <p className="text-t5 text-ink-2 max-lg:hidden">
               {trip.region} · {trip.country}
             </p>
-            <h1 className="trip-hero-title mt-1 w-fit text-t1 font-semibold lg:text-d1">{trip.title}</h1>
-            <p className="mt-1 text-t5 tabular-nums lg:text-t4">{trip.dateLabel}</p>
+            <h1 className="trip-hero-title w-fit text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em] lg:mt-1 lg:text-d1">{trip.title}</h1>
+            <p className="mt-2 text-t4 lg:hidden">{trip.region}</p>
+            <p className="text-t5 tabular-nums lg:mt-1 lg:text-t4">
+              <span className="lg:hidden">{trip.dateLabel.replace(" · ", ", ")}</span>
+              <span className="max-lg:hidden">{trip.dateLabel}</span>
+            </p>
             {trip.trailer && <TrailerButton trailer={trip.trailer} title={trip.title} />}
           </div>
         </div>
 
-        <div className="mx-auto mt-4 grid max-w-[1240px] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
-          <div className="min-w-0 space-y-3 lg:space-y-4">
+        <div className="mx-auto mt-6 grid max-w-[1240px] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
+          <div className="min-w-0 space-y-7 lg:space-y-4">
+            <p className="px-5 text-t4 text-pretty lg:hidden">{trip.summary}</p>
             {facts.length > 0 ? (
-              <div className="px-4 lg:px-0">
+              <div className="px-5 lg:px-0">
                 <FactsGrid facts={facts} />
               </div>
             ) : (
-              <ul className="no-scrollbar flex gap-2 overflow-x-auto px-4 lg:px-0" aria-label={sr.home.statsLabel}>
+              <ul className="no-scrollbar flex gap-2 overflow-x-auto px-5 lg:px-0" aria-label={sr.home.statsLabel}>
                 {trip.stats.map((s, i) => (
                   <li
                     key={`${s.icon}-${i}`}
@@ -132,8 +141,14 @@ export default async function TripPage({ params }: Params) {
               </ul>
             )}
 
-            <div className="space-y-3 px-4 lg:space-y-4 lg:px-0">
-              <p className="max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
+            {trip.gallery.length > 0 && (
+              <section aria-label={sr.trip.galleryTitle} className="lg:hidden">
+                <Gallery images={trip.gallery} title={trip.title} className="scroll-px-5 px-5" />
+              </section>
+            )}
+
+            <div className="space-y-10 px-5 pt-3 lg:space-y-4 lg:px-0 lg:pt-0">
+              <p className="max-lg:hidden max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
 
               {trip.youtubeUrl && (
                 <Panel title={sr.trip.episodeTitle} id="episode">
@@ -142,7 +157,7 @@ export default async function TripPage({ params }: Params) {
               )}
 
               {preview?.previewModule && (
-                <Panel title={sr.trip.freeModuleTitle} id="free-module">
+                <Panel title={sr.trip.freeModuleTitle} id="free-module" className={preview.previewModule.youtubeId ? "" : "max-lg:hidden"}>
                   <FreeModule
                     module={preview.previewModule}
                     poster={preview.previewModule.posterUrl || trip.coverImage}
@@ -151,8 +166,16 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
+              {/* Telefon: jedan kratak spisak, a moduli i PDF-ovi se otvaraju na dodir. */}
               {hasModules && (
-                <Panel title={sr.trip.modulesTitle} id="modules">
+                <Panel title={sr.trip.includesTitle} id="includes-phone" className="lg:hidden">
+                  <IncludesList includes={trip.includes} counts={null} />
+                  <PhoneOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} />
+                </Panel>
+              )}
+
+              {hasModules && (
+                <Panel title={sr.trip.modulesTitle} id="modules" className="max-lg:hidden">
                   <ModuleOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} />
                 </Panel>
               )}
@@ -179,7 +202,7 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              <Panel title={sr.trip.includesTitle} id="includes">
+              <Panel title={sr.trip.includesTitle} id="includes" className={hasModules ? "max-lg:hidden" : ""}>
                 <IncludesList includes={trip.includes} counts={hasModules ? null : (preview?.counts ?? null)} />
               </Panel>
 
@@ -209,7 +232,7 @@ export default async function TripPage({ params }: Params) {
               )}
 
               {trip.gallery.length > 0 && (
-                <Panel title={sr.trip.galleryTitle} id="gallery" className="overflow-hidden">
+                <Panel title={sr.trip.galleryTitle} id="gallery" className="overflow-hidden max-lg:hidden">
                   <Gallery images={trip.gallery} title={trip.title} />
                 </Panel>
               )}
@@ -238,18 +261,9 @@ export default async function TripPage({ params }: Params) {
           </aside>
         </div>
 
-        <Footer className="mt-20 lg:mt-32" />
+        <Footer className="mt-20 max-md:px-5 lg:mt-32" />
 
-        {/* Telefon / tablet: plutajuća traka sa cenom, jak veo da se sadržaj ispod ne čita. */}
-        <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-50 mx-auto flex h-18 max-w-[720px] items-center justify-between gap-4 rounded-full pr-3 pl-6 lg:hidden">
-          <div className="min-w-0">
-            <PriceTag />
-            <p className="truncate text-t6 text-ink-2">
-              {price.saleEndsShort ? sr.trip.saleEnds(price.saleEndsShort) : sr.trip.guaranteeShort}
-            </p>
-          </div>
-          <BuyButton />
-        </div>
+        <PhoneBuyBar note={price.saleEndsShort ? sr.trip.saleEnds(price.saleEndsShort) : sr.trip.guaranteeShort} />
       </main>
     </PurchaseProvider>
   );

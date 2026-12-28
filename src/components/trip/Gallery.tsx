@@ -2,9 +2,9 @@ import Image from "next/image";
 import { sr } from "@/i18n/sr";
 
 /** Horizontalna galerija sa scroll-snap-om. */
-export function Gallery({ images, title }: { images: string[]; title: string }) {
+export function Gallery({ images, title, className = "-mx-6 scroll-px-6 px-6 md:-mx-8 md:scroll-px-8 md:px-8" }: { images: string[]; title: string; className?: string }) {
   return (
-    <div className="no-scrollbar -mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 md:-mx-8 md:scroll-px-8 md:px-8">
+    <div className={`no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto ${className}`}>
       {images.map((src, i) => (
         <div
           key={src}

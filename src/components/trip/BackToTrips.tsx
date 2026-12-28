@@ -23,6 +23,7 @@ export function BackToTrips({ slug, className }: { slug: string; className: stri
       }}
     >
       <ChevronLeftIcon className="size-5" />
+      <span className="text-t5 font-semibold lg:hidden">{sr.nav.back}</span>
     </Link>
   );
 }

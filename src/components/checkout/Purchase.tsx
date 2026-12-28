@@ -34,7 +34,7 @@ export function PurchaseProvider({
   );
 }
 
-export function BuyButton({ className = "" }: { className?: string }) {
+export function BuyButton({ className = "", withPrice = false }: { className?: string; withPrice?: boolean }) {
   const ctx = useContext(PurchaseContext);
   return (
     <button
@@ -45,7 +45,18 @@ export function BuyButton({ className = "" }: { className?: string }) {
       }}
       className={`${btnPrimary} ${className}`}
     >
-      {sr.trip.buy}
+      <span>{sr.trip.buy}</span>
+      {withPrice && ctx && (
+        <span className="tabular-nums">
+          {ctx.price.original && (
+            <s className="mr-2 font-normal">
+              <span className="sr-only">{sr.trip.oldPrice}: </span>
+              {ctx.price.original}
+            </s>
+          )}
+          {ctx.price.current}
+        </span>
+      )}
     </button>
   );
 }

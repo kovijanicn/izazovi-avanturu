@@ -235,6 +235,20 @@ html.theme-fade *::after {
   --switch-on: #ffffff;
 }
 
+/* Stranica putovanja na telefonu: čista podloga kao na početnoj, delovi bez kutija. */
+@media (max-width: 1023px) {
+  :root[data-theme="light"] .trip-page {
+    --bg: #ffffff;
+  }
+  .trip-page .panel:not(li) {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+}
+
 /* Kartica putovanja se otvara u stranicu i skuplja nazad (components/ui/morph.ts). */
 [data-trip-hero] {
   view-transition-name: trip-photo;

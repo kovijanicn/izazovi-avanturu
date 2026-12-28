@@ -39,8 +39,8 @@ export function MerchSkeleton() {
 /** Stranica putovanja: hero, pill-ovi, paneli. */
 export function TripSkeleton() {
   return (
-    <main role="status" aria-label={sr.loading.page} className="min-h-dvh bg-bg">
-      <Bone className="h-[60svh] min-h-[420px] w-full lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]" />
+    <main role="status" aria-label={sr.loading.page} className="trip-page min-h-dvh bg-bg">
+      <Bone className="h-[66svh] min-h-[380px] w-full rounded-b-[var(--radius-panel)] lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]" />
       <div className="mx-auto mt-4 grid max-w-[1240px] gap-4 px-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
         <div className="space-y-3">
           <div className="flex gap-2">

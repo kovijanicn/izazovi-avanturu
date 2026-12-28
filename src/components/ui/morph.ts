@@ -13,8 +13,13 @@ function setNames(card: HTMLElement, on: boolean) {
   if (title) title.style.viewTransitionName = on ? "trip-title" : "";
 }
 
-/** Snimak u kartici zamenjuje slikom trenutnog kadra: pregledači video ne prenose pouzdano u animaciju. */
-function freezeVideo(card: HTMLElement) {
+/** Poslednji kadar snimka: sledeća stranica nastavlja isti snimak sa istog mesta. */
+type Frame = { slug: string; still: HTMLCanvasElement; time: number };
+let frame: Frame | null = null;
+export const frameFor = (slug: string) => (frame?.slug === slug ? frame : null);
+
+/** Snimak zamenjuje slikom trenutnog kadra: pregledači video ne prenose pouzdano u animaciju. */
+function freezeVideo(card: HTMLElement, slug: string) {
   const video = card.querySelector("video");
   if (!video || video.readyState < 2 || !video.videoWidth) return;
   const still = document.createElement("canvas");
@@ -22,6 +27,7 @@ function freezeVideo(card: HTMLElement) {
   still.height = video.videoHeight;
   still.getContext("2d")?.drawImage(video, 0, 0);
   still.className = "absolute inset-0 size-full object-cover";
+  frame = { slug, still, time: video.currentTime };
   video.pause();
   video.after(still);
   video.style.display = "none";
@@ -45,10 +51,8 @@ function run(router: Router, kind: "open" | "close", next: Omit<Pending, "done">
     router.push(next.path);
     return;
   }
-  if (kind === "open") {
-    freezeVideo(from);
-    setNames(from, true);
-  }
+  if (last) freezeVideo(from, last);
+  if (kind === "open") setNames(from, true);
   root.dataset.morph = kind;
   const transition = document.startViewTransition(
     () =>

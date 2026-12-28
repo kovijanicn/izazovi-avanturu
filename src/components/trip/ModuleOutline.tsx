@@ -1,7 +1,7 @@
 import type { TripDownload, TripFact, TripModulePreview, TripModuleSummary } from "@/types";
 import { sr } from "@/i18n/sr";
 import { formatBytes, formatClock, formatMinutes } from "@/components/ui/format";
-import { DocIcon, LockIcon } from "@/components/ui/icons";
+import { DocIcon, LockIcon, PlusIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/trip/Markdown";
 import { YouTubeEmbed } from "@/components/trip/YouTubeEmbed";
 import { VideoSoon } from "@/components/materials/ModuleParts";
@@ -152,6 +152,49 @@ export function ModuleOutline({
             <Markdown source={comingSoonMd} />
           </div>
         </section>
+      )}
+    </div>
+  );
+}
+
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group border-t border-hairline">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-t4 font-semibold [&::-webkit-details-marker]:hidden">
+        {title}
+        <PlusIcon className="size-5 shrink-0 text-ink-2 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
+
+/** Telefon: moduli i PDF-ovi u dva reda koja se otvaraju na dodir. */
+export function PhoneOutline({ modules, downloads, comingSoonMd }: { modules: TripModuleSummary[]; downloads: TripDownload[]; comingSoonMd: string | null }) {
+  const seconds = modules.reduce((s, m) => s + (m.video?.durationSec ?? 0), 0);
+  const soon = comingSoonLabel(comingSoonMd);
+  return (
+    <div className="mt-4 border-b border-hairline">
+      <Fold title={sr.trip.allModules(modules.length, formatMinutes(seconds))}>
+        <ol className="divide-y divide-hairline">
+          {modules.map((m) => (
+            <ModuleRow key={m.id} m={m} />
+          ))}
+        </ol>
+        {soon && <p className="border-t border-hairline pt-3 text-t5 text-ink-2">{sr.materials.comingSoonItem(soon)}</p>}
+      </Fold>
+      {downloads.length > 0 && (
+        <Fold title={sr.trip.downloadsTitle(downloads.length)}>
+          <ul className="divide-y divide-hairline">
+            {downloads.map((d) => (
+              <li key={d.id} className="flex items-center gap-4 py-3 text-t4">
+                <DocIcon className="size-6 shrink-0 text-ink-2" />
+                {d.title}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-t5 text-ink-2">{sr.trip.downloadsText}</p>
+        </Fold>
       )}
     </div>
   );

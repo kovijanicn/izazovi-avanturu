@@ -1,20 +1,20 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Trip } from "@/types";
 import type { PriceInfo } from "@/components/checkout/types";
 import { cardVideo } from "@/content/home-story";
+import { CardVideo } from "@/components/trip/CardVideo";
 import { sr } from "@/i18n/sr";
 import { btnPrimary } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Logo } from "@/components/ui/Logo";
 import { lastTrip, openTrip } from "@/components/ui/morph";
 import { MyTripsLink } from "@/components/ui/PhoneTabs";
-
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+import { useIsoLayoutEffect } from "@/components/ui/useIsoLayoutEffect";
 
 /** Koliko sledeće putovanje viri sa strane i razmak između kartica (px). */
 const SIDE = 26;
@@ -126,7 +126,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
               className="object-cover"
             />
             {i === active && cardVideo[t.slug] && (
-              <CardVideo src={cardVideo[t.slug]!} canvas={backdrop} onPlaying={(on) => setPlaying(on ? t.id : null)} />
+              <CardVideo slug={t.slug} src={cardVideo[t.slug]!} canvas={backdrop} onPlaying={(on) => setPlaying(on ? t.id : null)} />
             )}
             <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] px-5 pt-28 pb-5">
               <h2 data-trip-title className="w-fit text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em]">{t.title}</h2>
@@ -153,65 +153,5 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
         <p className="-mx-4 mt-2 text-center text-t5">{sr.home.whatIsIt}</p>
       </div>
     </main>
-  );
-}
-
-/**
- * Snimak na kartici. Ne učitava se na desktopu, uz „smanji pokrete" ni uz štednju podataka;
- * tada, i kad snimak ne može da se pusti, ostaje naslovna fotografija.
- */
-function CardVideo({ src, canvas, onPlaying }: { src: string; canvas: React.RefObject<HTMLCanvasElement | null>; onPlaying: (on: boolean) => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [visible, setVisible] = useState(false);
-  const report = useRef(onPlaying);
-  useEffect(() => {
-    report.current = onPlaying;
-  });
-
-  useEffect(() => {
-    const el = video.current;
-    if (!el) return;
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (saveData || !window.matchMedia("(max-width: 767px) and (prefers-reduced-motion: no-preference)").matches) return;
-
-    const draw = () => {
-      const ctx = canvas.current?.getContext("2d");
-      if (ctx && el.readyState >= 2 && !el.paused) ctx.drawImage(el, 0, 0, ctx.canvas.width, ctx.canvas.height);
-    };
-    const onPlay = () => {
-      draw();
-      setVisible(true);
-      report.current(true);
-    };
-    el.addEventListener("playing", onPlay);
-    el.src = src;
-    el.play().catch(() => {});
-    // Deset sličica u sekundi je dovoljno: pozadina je potpuno zamućena.
-    const timer = window.setInterval(draw, 100);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") el.play().catch(() => {});
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-      el.removeEventListener("playing", onPlay);
-      el.removeAttribute("src");
-      el.load();
-      report.current(false);
-    };
-  }, [src, canvas]);
-
-  return (
-    <video
-      ref={video}
-      muted
-      loop
-      playsInline
-      preload="none"
-      aria-hidden
-      tabIndex={-1}
-      className={`absolute inset-0 size-full object-cover transition-opacity duration-500 ${visible ? "opacity-100" : "opacity-0"}`}
-    />
   );
 }
