@@ -23,13 +23,14 @@ describe("rowToTrailer", () => {
 });
 
 describe("seed trailers", () => {
-  it("only offroad-bih has a trailer, with local paths under its own folder", () => {
+  it("only offroad-bih may have a trailer, with local paths under its own folder", () => {
     for (const t of seedTrips) {
       if (t.slug !== "offroad-bih") {
         expect(t.trailer ?? null).toBeNull();
         continue;
       }
-      const tr = t.trailer!;
+      const tr = t.trailer;
+      if (!tr) continue; // isključena dok ne stigne nova montaža
       for (const src of [tr.loopSrc, tr.fullSrc, tr.verticalSrc, tr.poster]) expect(src).toMatch(/^\/video\/offroad-bih\/[a-z0-9-]+\.(mp4|jpg)$/);
     }
   });
@@ -42,7 +43,7 @@ describe("seed images", () => {
     const m = seedMaterials.find((x) => x.slug === "offroad-bih")!;
     const paths = [
       offroad.coverImage,
-      offroad.trailer!.poster,
+      ...(offroad.trailer ? [offroad.trailer.poster] : []),
       ...offroad.gallery,
       ...m.days.map((d) => d.imageUrl),
       ...m.modules.map((x) => x.posterUrl),

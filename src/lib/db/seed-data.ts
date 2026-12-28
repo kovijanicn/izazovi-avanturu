@@ -18,12 +18,10 @@ export const SEED_SALE_ENDS_AT = "2027-01-03T22:59:59.000Z";
  * Petlja za hero je isečena bez pretapanja iz/u crno i bez završnog natpisa (inače bi hero
  * „trepnuo" kroz crno na svakom krugu). Posle izmene: `node --experimental-strip-types supabase/generate-seed.mjs`.
  */
-const OFFROAD_TRAILER: TripTrailer | null = {
-  loopSrc: "/video/offroad-bih/trailer-loop-720.mp4",
-  fullSrc: "/video/offroad-bih/trailer-1080.mp4",
-  verticalSrc: "/video/offroad-bih/trailer-vertical-1080.mp4",
-  poster: "/video/offroad-bih/trailer-poster.jpg",
-};
+// ISKLJUČENO dok ne stigne nova montaža (fajlovi nisu na sajtu). Kad stignu, umesto null:
+// { loopSrc: "/video/offroad-bih/trailer-loop-720.mp4", fullSrc: "/video/offroad-bih/trailer-1080.mp4",
+//   verticalSrc: "/video/offroad-bih/trailer-vertical-1080.mp4", poster: "/video/offroad-bih/trailer-poster.jpg" }
+const OFFROAD_TRAILER: TripTrailer | null = null;
 
 export const seedTrips: Trip[] = [
   {

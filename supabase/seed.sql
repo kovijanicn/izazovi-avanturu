@@ -41,7 +41,7 @@ Ruta od 530 km, od čega je 70% makadam, bez skretanja sa puta. Laka je i pogodn
     false,
     '[{"title":"Ukupna dužina","value":"530 km","note":"Sarajevo → Mostar"},{"title":"Van asfalta","value":"70%","note":"makadam, bez skretanja sa puta"},{"title":"Trajanje","value":"6–8 dana","note":"našim tempom: 8 dana"},{"title":"Težina","value":"Laka","note":"pogodna za početnike"},{"title":"Vozilo","value":"4×4","note":"blokade diferencijala nisu potrebne"},{"title":"Sezona","value":"maj – sept.","note":"najstabilnije: jun – avgust"}]'::jsonb,
     'Dani 3–8 (Treskavica, Kalinovik, Zelengora, Velež … do Mostara): video i PDF stižu uskoro, kao dopuna ovog vodiča.',
-    '{"loopSrc":"/video/offroad-bih/trailer-loop-720.mp4","fullSrc":"/video/offroad-bih/trailer-1080.mp4","verticalSrc":"/video/offroad-bih/trailer-vertical-1080.mp4","poster":"/video/offroad-bih/trailer-poster.jpg"}'::jsonb),
+    null),
   ('7b1e9f3a-1c2d-4e5f-8a9b-000000000001',
     'rosa-khutor',
     'Rosa Khutor',
