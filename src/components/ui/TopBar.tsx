@@ -22,9 +22,9 @@ export function TopBar({ className = "", actions }: { className?: string; action
     <header
       className={`relative z-20 px-4 pt-[calc(var(--safe-top)+13px)] md:px-8 md:pt-[calc(var(--safe-top)+16px)] ${className}`}
     >
-      <div className="mx-auto flex max-w-[720px] h-15 items-center justify-between md:h-14 md:rounded-full md:pr-3 md:pl-5 md:glass">
+      <div className="mx-auto flex max-w-[720px] h-15 items-center justify-between gap-2 md:h-14 md:rounded-full md:pr-3 md:pl-5 md:glass">
         <Logo />
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {actions}
           <MyTripsLink className="md:hidden" />
           <ThemeToggle className={circleButton} />
