@@ -22,7 +22,7 @@ export function TopBar({ className = "", actions }: { className?: string; action
     <header
       className={`relative z-20 px-4 pt-[calc(var(--safe-top)+13px)] md:px-8 md:pt-[calc(var(--safe-top)+16px)] ${className}`}
     >
-      <div className="mx-auto flex max-w-[720px] items-center justify-between md:h-14 md:rounded-full md:pr-3 md:pl-5 md:glass">
+      <div className="mx-auto flex max-w-[720px] h-15 items-center justify-between md:h-14 md:rounded-full md:pr-3 md:pl-5 md:glass">
         <Logo />
         <div className="flex items-center gap-2">
           {actions}

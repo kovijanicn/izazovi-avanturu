@@ -84,7 +84,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
             <span key={t.id} className={`h-[3px] flex-1 rounded-full bg-ink transition-opacity ${i === active ? "" : "opacity-25"}`} />
           ))}
         </div>
-        <div className="flex h-[78px] items-center">
+        <div className="flex h-15 items-center">
           <Logo className="mr-auto" />
           <MyTripsLink />
           <ThemeToggle className="-mr-3 grid size-12 shrink-0 place-items-center" />

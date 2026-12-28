@@ -9,7 +9,7 @@ function Bone({ className = "" }: { className?: string }) {
 export function HomeSkeleton() {
   return (
     <main role="status" aria-label={sr.loading.page} className="flex min-h-dvh flex-col items-center bg-bg">
-      <div className="flex h-dvh w-full flex-col px-[26px] pt-[calc(var(--safe-top)+91px)] pb-[calc(var(--safe-bottom)+172px)] md:hidden">
+      <div className="flex h-dvh w-full flex-col px-[26px] pt-[calc(var(--safe-top)+73px)] pb-[calc(var(--safe-bottom)+172px)] md:hidden">
         <Bone className="flex-1 rounded-[var(--radius-panel)]" />
       </div>
       <div className="hidden flex-col items-center md:flex">
