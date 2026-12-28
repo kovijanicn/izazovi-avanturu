@@ -50,7 +50,8 @@ export function CardVideo({
   useEffect(() => {
     const el = video.current;
     const src = pick(tall, wide);
-    if (!el || !src) return;
+    // Početna ima i raspored za telefon i za računar; sakriveni ne učitava snimak.
+    if (!el || !src || el.getClientRects().length === 0) return;
 
     let onScreen = true;
     const draw = () => {

@@ -280,9 +280,8 @@ html.theme-fade *::after {
 
 /* Početna na telefonu: zamućen kadar, posvetljen, a ka dnu prelazi u čistu belu (u tamnoj temi crnu). */
 .picker-scene {
-  /* Koliko sledeća kartica viri sa strane i razmak između kartica. */
+  /* Prostor sa strane kartice. */
   --side: 26px;
-  --gap: 10px;
   --scene: 0 0 0;
   background: rgb(var(--scene));
 }
@@ -292,13 +291,8 @@ html.theme-fade *::after {
 @media (min-width: 768px) {
   .picker-scene {
     /* Širina kartice prati visinu ekrana, pa uvek ima isti odnos strana. */
-    --card: min(82vw, max(440px, calc((100dvh - 224px) * var(--card-ratio, 1.25))));
+    --card: min(60vw, max(440px, calc((100dvh - 224px) * 1.25)));
     --side: calc((100vw - var(--card)) / 2);
-    --gap: 20px;
-  }
-  /* Pre pokretanja skripti: prva kartica je druga u nizu, pa je pomeri na sredinu. */
-  .picker-loop:not([data-ready]) > * {
-    translate: calc(-1 * (var(--card) + var(--gap)));
   }
 }
 /* Dok se kartica otvara, strelica na njenoj ivici ne smeta. */
