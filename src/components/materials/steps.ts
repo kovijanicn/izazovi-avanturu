@@ -39,6 +39,22 @@ export function buildSteps(
   return steps;
 }
 
+/** Celina na mapi vodiča: priprema pre polaska i sam put. */
+export type Stage = { id: "home" | "road"; steps: Step[] };
+
+/** Koraci podeljeni na „Kod kuće" i „Na putu". „Preuzimanja" nisu stanica, stoje ispod mape. */
+export function buildStages(steps: Step[]): Stage[] {
+  const isHome = (s: Step) => s.kind === "prep" || (s.kind === "module" && s.module.group === "prep");
+  const stages: Stage[] = [
+    { id: "home", steps: steps.filter(isHome) },
+    { id: "road", steps: steps.filter((s) => !isHome(s) && s.kind !== "downloads") },
+  ];
+  return stages.filter((s) => s.steps.length > 0);
+}
+
+/** Prvi korak koji još nije pređen; `null` kad je sve pređeno. */
+export const nextStep = (steps: Step[], done: ReadonlySet<StepId>): Step | null => steps.find((s) => !done.has(s.id)) ?? null;
+
 /**
  * Korak iz putanje. `null` = koren (`/moja-putovanja/[slug]`), `"unknown"` = putanja ne postoji
  * (npr. dan 12 kad putovanje ima 8 dana).

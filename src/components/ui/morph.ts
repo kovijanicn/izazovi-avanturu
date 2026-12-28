@@ -3,6 +3,7 @@
  * Pregledač bez podrške ili „smanji pokrete": običan prelaz, bez animacije.
  * Kartica nosi `data-trip-card="slug"`, a vrh stranice putovanja `data-trip-hero="slug"` (uvek imenovan u CSS-u).
  */
+type Tab = "trips" | "merch";
 type Router = { push: (href: string) => void };
 type Pending = { path: string; selector: string; name: boolean; done: () => void };
 
@@ -45,7 +46,7 @@ export const rememberTrip = (slug: string) => {
 const visible = (selector: string) =>
   [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.getClientRects().length > 0);
 
-function run(router: Router, kind: "open" | "close", next: Omit<Pending, "done">, from?: HTMLElement) {
+function run(router: Router, kind: "open" | "close" | Tab, next: Omit<Pending, "done">, from?: HTMLElement) {
   const root = document.documentElement;
   if (!document.startViewTransition || !from || pending || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     router.push(next.path);
@@ -88,6 +89,15 @@ export function closeTrip(router: Router, slug: string) {
   const hero = visible(`[data-trip-hero="${slug}"]`);
   const onScreen = hero && hero.getBoundingClientRect().bottom > 80;
   run(router, "close", { path: "/", selector: `[data-trip-card="${slug}"]`, name: true }, onScreen ? hero : undefined);
+}
+
+/** Prelaz između Putovanja i Mercha: jedno se spusti, drugo se podigne (animacija je u globals.css). */
+export function switchTab(router: Router, to: Tab) {
+  const from = visible(to === "merch" ? "[data-tab-cards]" : "[data-tab-merch]");
+  // Povratak na istu karticu, sa istim kadrom snimka.
+  if (from?.dataset.tabCards) last = from.dataset.tabCards;
+  const next = to === "merch" ? { path: "/merch", selector: "[data-tab-merch]" } : { path: "/", selector: "[data-tab-cards]" };
+  run(router, to, { ...next, name: false }, from);
 }
 
 /** Zove se kad se promeni putanja: čeka da nova stranica i njena slika budu spremne, pa pušta animaciju. */

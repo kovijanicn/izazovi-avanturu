@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TripDaySummary, TripModuleSummary } from "@/types";
-import { buildSteps, comingSoonLabel, countDone, mergeProgress, parseProgress, progressPayload, stepFromPath, toggleDone } from "./steps";
+import { buildStages, buildSteps, nextStep, comingSoonLabel, countDone, mergeProgress, parseProgress, progressPayload, stepFromPath, toggleDone } from "./steps";
 
 const day = (n: number): TripDaySummary => ({
   id: `d${n}`,
@@ -20,6 +20,17 @@ describe("koraci materijala", () => {
     expect(steps.map((s) => s.id)).toEqual(["priprema", "dan-1", "dan-2", "dan-3", "ruta"]);
     expect(steps[2].href).toBe("/moja-putovanja/rosa-khutor/dan/2");
     expect(buildSteps("x", [day(1)], false).map((s) => s.id)).toEqual(["priprema", "dan-1"]);
+  });
+
+  it("mapa: priprema i put su odvojeni, a sledeći je prvi nepređen", () => {
+    const stages = buildStages(steps);
+    expect(stages.map((s) => [s.id, s.steps.map((x) => x.id)])).toEqual([
+      ["home", ["priprema"]],
+      ["road", ["dan-1", "dan-2", "dan-3", "ruta"]],
+    ]);
+    expect(nextStep(steps, new Set())?.id).toBe("priprema");
+    expect(nextStep(steps, new Set(["priprema", "dan-2"] as const))?.id).toBe("dan-1");
+    expect(nextStep(steps, new Set(steps.map((s) => s.id)))).toBeNull();
   });
 
   it("korak iz putanje", () => {

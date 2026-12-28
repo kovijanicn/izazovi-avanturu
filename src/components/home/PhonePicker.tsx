@@ -71,6 +71,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
 
       <div
         ref={track}
+        data-tab-cards={trip.slug}
         role="region"
         aria-roledescription="carousel"
         aria-label={sr.home.carouselLabel}
@@ -115,7 +116,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
         ))}
       </div>
 
-      <div className="shrink-0 pt-3 pb-3" style={{ paddingInline: SIDE }}>
+      <div data-tab-action className="shrink-0 pt-3 pb-3" style={{ paddingInline: SIDE }}>
         <PickerButton trip={trip} price={prices[active]} onOpen={(e) => open(e, trip.slug)} />
       </div>
     </main>

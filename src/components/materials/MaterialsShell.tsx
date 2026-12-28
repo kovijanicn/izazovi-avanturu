@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { LockedError, MaterialsProgress, TripDayContent, TripMaterialsOverview, TripModuleContent } from "@/types";
 import { sr } from "@/i18n/sr";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronLeftIcon } from "@/components/ui/icons";
 import { btnPrimary, btnSecondary } from "@/components/ui/button";
 import { useToast } from "@/components/ui/Toast";
 import { Markdown } from "@/components/trip/Markdown";
@@ -19,14 +19,14 @@ import { PdfDownload } from "./PdfDownload";
 import { Watermark } from "./Watermark";
 import { RouteMap } from "./RouteMap";
 import { StepVideo } from "./StepVideo";
-import { DayInfo, DownloadsInfo, ModuleInfo, PrepInfo, RouteInfo } from "./StepInfo";
-import { StepsList, StepsSheet, stepName } from "./StepsList";
+import { DayInfo } from "./StepInfo";
+import { GuideMap } from "./GuideMap";
 import { DownloadList, ModuleResources, ModuleVideo } from "./ModuleParts";
 import { materialsFetch } from "./api";
 import {
+  buildStages,
   buildSteps,
   comingSoonLabel,
-  countDone,
   materialsBase,
   mergeProgress,
   parseProgress,
@@ -36,9 +36,10 @@ import {
   toggleDone,
   withLast,
   type Progress,
+  type StepId,
 } from "./steps";
 
-/** Koliko se čeka server pre nego što koren otvori korak samo iz localStorage-a. */
+/** Koliko se čeka napredak sa servera (do tada važi onaj iz localStorage-a). */
 const PROGRESS_FETCH_TIMEOUT_MS = 4000;
 /** Odlaganje upisa napretka na server (više izmena zaredom → jedan zahtev). */
 const PROGRESS_SAVE_DELAY_MS = 800;
@@ -56,23 +57,14 @@ type ModuleState = { status: "loading" } | { status: "error" } | { status: "read
 /** Saveti stižu sa tekstom dana (`/day/[n]`), ne iz pregleda. */
 const dayTips = (state: DayState | undefined) => (state?.status === "ready" ? (state.content.day.tipsMd ?? null) : null);
 
-/** Dugmad za kretanje kroz korake (bez spajanja klasa: svaka veličina je zadata samo jednom). */
-const navBase = "inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors";
-const toneAccent = "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed";
-const toneFill = "bg-fill text-ink hover:bg-fill-2 active:bg-fill-2";
-
-/** Bočna dugmad donje trake: uža, da primarno dugme u sredini stane i na 360 px. */
-const barSide =
-  "inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-full bg-fill px-3 text-t5 font-semibold text-ink transition-colors hover:bg-fill-2";
-
 const iconCircle =
   "grid size-12 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill";
 
 /**
- * Platforma materijala: koraci „Pre puta", „Dan 1…N", „Cela ruta", svaki na svom URL-u.
- * Desktop: 3 kolone (koraci · sadržaj · „Šta danas radiš"); tablet: 2 kolone; telefon: jedno ispod drugog,
- * „Svi koraci" u sheet-u i lepljiva donja traka. Tekst dana stiže dan po dan (`/day/[n]`, keš u memoriji).
- * 423 sa bilo kog poziva prebacuje na ekran za otključavanje.
+ * Platforma materijala. Koren je mapa vodiča (`GuideMap`), a svaki korak ima svoj URL i na ekranu je sam:
+ * jedan naslov, jedan video, ono što uz njega treba i jedno dugme „Gotovo" koje vraća na mapu.
+ * Tekst dana i modula stiže tek kad se korak otvori (keš u memoriji). 423 sa bilo kog poziva prebacuje
+ * na ekran za otključavanje.
  */
 export function MaterialsShell({
   materials,
@@ -127,50 +119,33 @@ export function MaterialsShell({
   );
 }
 
-function Header({ title, progress }: { title: string; progress?: { done: number; total: number } }) {
-  const pct = progress ? Math.round((progress.done / Math.max(1, progress.total)) * 100) : 0;
+function Header({ title, map, part }: { title: string; map?: string; part?: { label: string; index: number; total: number } }) {
   return (
     <header className="glass-solid sticky top-0 z-30 pt-[var(--safe-top)]">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-2 md:h-[72px] md:gap-4 md:px-6">
+      <div className="mx-auto grid h-16 max-w-[1080px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 md:h-[72px] lg:px-7">
         <Link
-          href="/account"
-          className="inline-flex h-12 shrink-0 items-center gap-1 rounded-full pr-4 pl-2 text-t4 font-semibold text-ink transition-colors hover:bg-fill"
+          href={map ?? "/account"}
+          scroll={!map}
+          className="inline-flex h-12 items-center gap-1 justify-self-start rounded-full pr-4 pl-2 text-t4 font-semibold text-ink transition-colors hover:bg-fill"
         >
           <ChevronLeftIcon className="size-5" />
-          <span className="lg:hidden">{sr.materials.backShort}</span>
-          <span className="hidden lg:inline">{sr.materials.back}</span>
+          {map ? sr.materials.backToMap : <span className="max-md:sr-only">{sr.materials.back}</span>}
         </Link>
-        <p className="min-w-0 flex-1 truncate text-t4 font-semibold md:border-l md:border-hairline md:pl-4">{title}</p>
-        {progress && (
-          <div className="hidden w-[240px] shrink-0 md:block">
-            <p className="text-t5 text-ink-2 tabular-nums">{sr.materials.progress(progress.done, progress.total)}</p>
-            <ProgressBar pct={pct} label={sr.materials.progress(progress.done, progress.total)} />
+        {part ? (
+          <div className="text-center">
+            <p className="text-t5 font-semibold tabular-nums">{part.label}</p>
+            <div aria-hidden className="mt-1.5 flex justify-center gap-1">
+              {Array.from({ length: part.total }, (_, i) => (
+                <span key={i} className={`h-1 w-4 rounded-full ${i <= part.index ? "bg-accent" : "bg-fill-2"}`} />
+              ))}
+            </div>
           </div>
+        ) : (
+          <p className="truncate text-t4 font-semibold">{title}</p>
         )}
-        <ThemeToggle className={iconCircle} />
+        <ThemeToggle className={`${iconCircle} justify-self-end`} />
       </div>
-      {progress && (
-        <div className="flex items-center gap-3 px-4 pb-3 md:hidden">
-          <ProgressBar pct={pct} label={sr.materials.progress(progress.done, progress.total)} />
-          <p className="shrink-0 text-t5 text-ink-2 tabular-nums">{sr.materials.progressShort(progress.done, progress.total)}</p>
-        </div>
-      )}
     </header>
-  );
-}
-
-function ProgressBar({ pct, label }: { pct: number; label: string }) {
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuenow={pct}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="mt-1 h-2 w-full overflow-hidden rounded-full bg-fill"
-    >
-      <div className="h-full origin-left rounded-full bg-ink transition-transform duration-500" style={{ transform: `scaleX(${pct / 100})` }} />
-    </div>
   );
 }
 
@@ -197,18 +172,16 @@ function Steps({
   const comingSoon = comingSoonLabel(m.comingSoonMd);
   const found = stepFromPath(pathname, m.slug, steps);
   const step = found && found !== "unknown" ? found : null;
-  const index = step ? steps.indexOf(step) : -1;
-  const prev = index > 0 ? steps[index - 1] : null;
-  const next = index >= 0 && index < steps.length - 1 ? steps[index + 1] : null;
+  const stages = useMemo(() => buildStages(steps), [steps]);
+  const base = materialsBase(m.slug);
 
   // Napredak: odmah iz localStorage-a (posle hidratacije), pa spojen sa serverom (unija pređenih,
   // noviji poslednji korak). Upis ide u localStorage odmah, a na server sa odlaganjem; greške servera su tihe.
   const key = progressKey(userId, m.slug);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [synced, setSynced] = useState(false);
-  const [resumed, setResumed] = useState<string | null>(null);
-  const [sheet, setSheet] = useState(false);
-  const closeSheet = useCallback(() => setSheet(false), []);
+  /** Korak koji je upravo završen: mapa odatle produžava put. */
+  const [arrivedFrom, setArrivedFrom] = useState<StepId | null>(null);
   const progressUrl = `/api/materials/${encodeURIComponent(m.slug)}/progress`;
   const sentRef = useRef<string | null>(null);
 
@@ -295,19 +268,10 @@ function Steps({
     };
   }, [payload, progressUrl]);
 
-  // Koren → poslednji korak („Nastavljaš gde si stao") ili prvi korak. Nepostojeći korak → prvi korak.
-  // Koren čeka spojen napredak (ili istek čekanja), da „Nastavi gde si stao" važi i sa drugog uređaja.
+  // Nepostojeći korak → mapa.
   useEffect(() => {
-    if (!progress) return;
-    if (found === "unknown") {
-      router.replace(steps[0]?.href ?? `${materialsBase(m.slug)}/priprema`, { scroll: false });
-    } else if (found === null) {
-      if (!synced) return;
-      const last = steps.find((s) => s.id === progress.last);
-      if (last && last !== steps[0]) setResumed(stepName(last));
-      router.replace((last ?? steps[0]).href, { scroll: false });
-    }
-  }, [found, progress, synced, steps, router, m.slug]);
+    if (found === "unknown") router.replace(base, { scroll: false });
+  }, [found, router, base]);
 
   // Pamti poslednji otvoren korak.
   const stepId = step?.id ?? null;
@@ -316,20 +280,19 @@ function Steps({
     save(withLast(progress, stepId));
   }, [stepId, progress, save]);
 
-  // Promena koraka: na vrh strane i fokus na naslov (ne pri prvom učitavanju).
+  // Promena ekrana: na vrh strane i fokus na naslov (ne pri prvom učitavanju). Mapu posle „Gotovo" pomera sama mapa.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstStep = useRef<string | null>(null);
+  const shown = useRef<string | null>(null);
+  const view = stepId ?? "mapa";
   useEffect(() => {
-    if (!stepId) return;
-    if (firstStep.current === null) {
-      firstStep.current = stepId;
-      return;
-    }
-    if (firstStep.current === stepId) return;
-    firstStep.current = stepId;
-    window.scrollTo({ top: 0 });
+    const before = shown.current;
+    shown.current = view;
+    if (before === null || before === view) return;
+    if (stepId) setArrivedFrom(null);
+    if (stepId || !arrivedFrom) window.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
-  }, [stepId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- samo na promenu ekrana
+  }, [view]);
 
   // Tekst dana: učitava se tek kad se dan otvori (jednom; posle greške samo na „Pokušaj ponovo").
   const [days, setDays] = useState<Record<number, DayState>>({});
@@ -400,171 +363,100 @@ function Steps({
   };
 
   const done = useMemo(() => new Set(progress?.done ?? []), [progress]);
-  const doneCount = progress ? countDone(progress, steps) : 0;
   const isDone = step ? done.has(step.id) : false;
 
-  const mark = () => {
+  const finish = () => {
     if (!step || !progress) return;
-    if (isDone) {
-      save(toggleDone(progress, step.id, false));
-      toast.show({ title: sr.materials.unmarked });
-      return;
+    if (!isDone) {
+      save(toggleDone(progress, step.id, true));
+      if (step.kind !== "downloads") setArrivedFrom(step.id);
     }
-    const nextProgress = toggleDone(progress, step.id, true);
-    save(nextProgress);
-    if (next) router.push(next.href, { scroll: false });
-    else if (countDone(nextProgress, steps) === steps.length) toast.show({ title: sr.materials.finished });
+    router.push(base, { scroll: false });
   };
-
-  const header = <Header title={trip.title} progress={{ done: doneCount, total: steps.length }} />;
+  const unmark = () => {
+    if (!step || !progress) return;
+    save(toggleDone(progress, step.id, false));
+    toast.show({ title: sr.materials.unmarked });
+  };
 
   if (!step) {
     return (
-      <main className="min-h-dvh bg-bg">
-        {header}
-        <StepSkeleton />
+      <main className="guide-page min-h-dvh bg-bg">
+        <Header title={trip.title} />
+        <GuideMap
+          m={m}
+          trip={trip}
+          stages={stages}
+          done={done}
+          ready={progress !== null}
+          arrivedFrom={arrivedFrom}
+          comingSoon={comingSoon}
+          downloadsHref={steps.find((s) => s.kind === "downloads")?.href ?? null}
+        />
         {children}
       </main>
     );
   }
 
-  const label =
-    step.kind === "day"
-      ? sr.materials.stepDayOf(step.day.dayNumber, m.days.length)
-      : step.kind === "prep"
-        ? sr.materials.stepPrep
-        : step.kind === "module"
-          ? step.module.label
-          : step.kind === "downloads"
-            ? sr.materials.stepDownloadsLabel
-            : sr.materials.stepRoute;
+  const stage = stages.find((s) => s.steps.includes(step));
+  const stageIndex = stage ? stage.steps.indexOf(step) : 0;
   const title =
     step.kind === "day"
-      ? step.day.title
+      ? `${sr.materials.stepDay(step.day.dayNumber)}: ${step.day.title}`
       : step.kind === "prep"
         ? sr.materials.stepPrepTitle
         : step.kind === "module"
-          ? step.module.title
+          ? step.module.dayNumber !== null
+            ? `${step.module.label}: ${step.module.title}`
+            : step.module.title
           : step.kind === "downloads"
             ? sr.materials.stepDownloadsTitle
             : sr.materials.stepRouteTitle;
   const stepDayNumber = step.kind === "day" ? step.day.dayNumber : step.kind === "module" ? step.module.dayNumber : null;
   const dayPlaces = stepDayNumber !== null ? m.places.filter((p) => p.dayNumber === stepDayNumber) : [];
   const moduleDay = step.kind === "module" && stepDayNumber !== null ? m.days.find((d) => d.dayNumber === stepDayNumber) : undefined;
-  // PDF-ovi uz modul: dodatak modula, pa kompletan vodič (prvi fajl u preuzimanjima).
-  const moduleFiles =
-    step.kind === "module"
-      ? [...new Set([step.module.attachmentId, m.downloads[0]?.id].filter((x): x is string => Boolean(x)))]
-          .map((id) => m.downloads.find((d) => d.id === id))
-          .filter((d): d is (typeof m.downloads)[number] => Boolean(d))
-      : [];
-  const info =
-    step.kind === "day" ? (
-      <DayInfo day={step.day} places={dayPlaces} tipsMd={dayTips(days[step.day.dayNumber])} />
-    ) : step.kind === "module" ? (
-      moduleDay ? <DayInfo day={moduleDay} places={dayPlaces} /> : <ModuleInfo module={step.module} files={moduleFiles} />
-    ) : step.kind === "downloads" ? (
-      <DownloadsInfo files={m.downloads} />
-    ) : step.kind === "prep" ? (
-      <PrepInfo m={m} />
-    ) : (
-      <RouteInfo steps={steps} />
-    );
-  const markLabel = isDone
-    ? [sr.materials.marked, sr.materials.markedShort]
-    : step.kind === "day"
-      ? [sr.materials.markDay, sr.materials.markDayShort]
-      : step.kind === "prep"
-        ? [sr.materials.markPrep, sr.materials.markPrepShort]
-        : step.kind === "module"
-          ? [sr.materials.markModule, sr.materials.markModuleShort]
-          : step.kind === "downloads"
-            ? [sr.materials.markDownloads, sr.materials.markDownloadsShort]
-            : [sr.materials.markRoute, sr.materials.markRouteShort];
-  const isModules = step.kind === "module" || step.kind === "downloads";
-  const prevLabel = isModules ? sr.materials.prev : prev ? stepName(prev) : "";
-  const nextLabel = !next ? "" : isModules ? (next.kind === "downloads" ? stepName(next) : sr.materials.nextModule) : stepName(next);
+  // Uz korak stoji samo njegov PDF; svi ostali su u „Preuzimanjima" ispod mape.
+  const attachment = step.kind === "module" ? m.downloads.find((d) => d.id === step.module.attachmentId) : undefined;
+  const infoDay = step.kind === "day" ? step.day : moduleDay;
+  const info = infoDay && (
+    <div className="panel mt-8 p-6">
+      <DayInfo day={infoDay} places={dayPlaces} tipsMd={step.kind === "day" ? dayTips(days[step.day.dayNumber]) : null} />
+    </div>
+  );
 
   const heading = (
     <div>
-      <p className="text-t5 font-semibold tracking-wide text-ink-2 uppercase tabular-nums">{label}</p>
-      <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-t2 font-semibold text-balance outline-none md:text-d2">
+      <h1 ref={headingRef} tabIndex={-1} className="text-t2 font-semibold text-balance outline-none md:text-d2">
         {title}
       </h1>
-      {step.kind === "day" && (
-        <p className="mt-2 text-t4 text-ink-2">
-          {step.day.routeFrom} → {step.day.routeTo}
-        </p>
-      )}
       {m.isExample && <p className="mt-3 text-t5 text-ink-2">{sr.materials.exampleNote}</p>}
     </div>
   );
-  const markTone = isDone ? toneFill : toneAccent;
 
   return (
-    <main className="min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+96px)] lg:pb-24">
-      {header}
+    <main className="guide-page min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+112px)]">
+      <Header title={trip.title} map={base} part={stage && { label: stage.id === "home" ? sr.materials.part(sr.materials.stage.home, stageIndex + 1, stage.steps.length) : sr.materials.stage.road, index: stageIndex, total: stage.steps.length }} />
 
-      <div className="mx-auto grid max-w-[1440px] gap-6 px-4 pt-6 md:grid-cols-[minmax(0,1fr)_280px] md:px-6 lg:grid-cols-[264px_minmax(0,1fr)_320px] lg:gap-12 lg:pt-8">
-        {/* Leva kolona: koraci (desktop). */}
-        <nav aria-label={sr.materials.stepsLabel} className="hidden lg:block">
-          <div className="sticky top-[calc(var(--safe-top)+104px)] max-h-[calc(100dvh-var(--safe-top)-128px)] overflow-y-auto overscroll-contain pb-4">
-            <p className="px-3 text-t5 font-semibold text-ink-2">{sr.materials.stepsLabel}</p>
-            <div className="mt-2">
-              <StepsList steps={steps} currentId={step.id} done={done} comingSoon={comingSoon} downloadsCount={m.downloads.length} />
-            </div>
-            <p className="mt-4 px-3 text-t5 text-ink-2">{sr.materials.savedHere}</p>
-          </div>
-        </nav>
-
-        {/* Srednja kolona: korak. */}
-        <article className="min-w-0">
-          <button
-            type="button"
-            onClick={() => setSheet(true)}
-            aria-haspopup="dialog"
-            className="flex h-14 w-full items-center gap-3 rounded-full bg-fill px-5 text-left transition-colors hover:bg-fill-2 lg:hidden"
-          >
-            <ListIcon className="size-6 shrink-0" />
-            <span className="flex-1 text-t4 font-semibold">{sr.materials.stepsAll(steps.length)}</span>
-            <ChevronRightIcon className="size-5 shrink-0 text-ink-2" />
-          </button>
-
-          {resumed && (
-            <div role="status" className="mt-6 flex items-center gap-4 border-y border-hairline py-3 lg:mt-0 lg:mb-8">
-              <p className="min-w-0 flex-1 text-t4">{sr.materials.resume(resumed)}</p>
-              <button
-                type="button"
-                onClick={() => setResumed(null)}
-                className="h-12 shrink-0 rounded-full bg-fill px-5 text-t4 font-semibold transition-colors hover:bg-fill-2"
-              >
-                {sr.materials.resumeOk}
-              </button>
-            </div>
-          )}
-
-          {step.kind !== "module" && <div className="mt-8 lg:mt-0">{heading}</div>}
-
-          <div className={step.kind === "module" ? "mt-6 lg:mt-0" : "mt-8"}>
-            {step.kind === "module" && (
-              <ModuleBody
-                m={m}
-                trip={trip}
-                index={index}
-                state={mods[step.module.id] ?? { status: "loading" }}
-                files={moduleFiles}
-                heading={heading}
-                info={info}
-                left={left}
-                onLeft={setLeft}
-                onRetry={retry}
-                onLocked={onLocked}
-                moduleStep={step}
-              />
-            )}
-            {step.kind === "downloads" && (
-              <DownloadsBody m={m} info={info} left={left} onLeft={setLeft} onLocked={onLocked} />
-            )}
+      <article className="mx-auto max-w-[760px] px-5 pt-6 lg:pt-10">
+        {heading}
+        {step.kind === "module" && (
+          <ModuleBody
+            m={m}
+            trip={trip}
+            index={steps.indexOf(step)}
+            state={mods[step.module.id] ?? { status: "loading" }}
+            files={attachment ? [attachment] : []}
+            info={info}
+            left={left}
+            onLeft={setLeft}
+            onRetry={retry}
+            onLocked={onLocked}
+            moduleStep={step}
+          />
+        )}
+        {step.kind !== "module" && (
+          <div className="mt-6">
+            {step.kind === "downloads" && <DownloadsBody m={m} left={left} onLeft={setLeft} onLocked={onLocked} />}
             {step.kind === "day" && (
               <DayBody
                 m={m}
@@ -577,111 +469,33 @@ function Steps({
                 onLocked={onLocked}
               />
             )}
-            {step.kind === "prep" && <PrepBody m={m} trip={trip} info={info} onLocked={onLocked} />}
-            {step.kind === "route" && <RouteBody m={m} info={info} />}
+            {step.kind === "prep" && <PrepBody m={m} trip={trip} onLocked={onLocked} />}
+            {step.kind === "route" && <RouteBody m={m} />}
           </div>
-
-          {/* Desktop: tri velika dugmeta na dnu. */}
-          <nav aria-label={sr.materials.stepsLabel} className="mt-12 hidden grid-cols-[1fr_auto_1fr] items-center gap-4 border-t border-hairline pt-8 lg:grid">
-            <div>
-              {prev && (
-                <Link href={prev.href} scroll={false} className={`${navBase} ${toneFill} h-12 gap-2 pr-6 pl-4 text-t4`}>
-                  <ChevronLeftIcon className="size-5" />
-                  {prevLabel}
-                </Link>
-              )}
-            </div>
-            <button type="button" onClick={mark} aria-pressed={isDone} title={isDone ? sr.materials.unmarkHint : undefined} className={`${navBase} ${markTone} h-14 gap-2 px-8 text-t4`}>
-              <CheckIcon className="size-5" />
-              {markLabel[0]}
-            </button>
-            <div className="text-right">
-              {next && (
-                <Link href={next.href} scroll={false} className={`${navBase} ${toneFill} h-12 gap-2 pr-4 pl-6 text-t4`}>
-                  {nextLabel}
-                  <ChevronRightIcon className="size-5" />
-                </Link>
-              )}
-            </div>
-          </nav>
-        </article>
-
-        {/* Desna kolona: „Šta danas radiš" (tablet i desktop). */}
-        <aside className="hidden md:block">
-          <StickyIfFits className="panel p-6">{info}</StickyIfFits>
-        </aside>
-      </div>
-
-      {/* Telefon i tablet: lepljiva donja traka. */}
-      <nav
-        aria-label={sr.materials.stepsLabel}
-        className="glass-solid fixed inset-x-0 bottom-0 z-30 px-3 pt-3 pb-[calc(var(--safe-bottom)+12px)] lg:hidden"
-      >
-        <div className="mx-auto flex max-w-[720px] gap-2">
-          {prev ? (
-            <Link href={prev.href} scroll={false} className={barSide}>
-              <ChevronLeftIcon className="size-[18px] shrink-0" />
-              {sr.materials.prev}
-            </Link>
-          ) : null}
-          <button type="button" onClick={mark} aria-pressed={isDone} className={`${navBase} ${markTone} h-12 min-w-0 flex-1 gap-1 px-3 text-t4`}>
-            <CheckIcon className="size-5 shrink-0" />
-            <span className="truncate">{markLabel[1]}</span>
+        )}
+        {isDone && step.kind !== "downloads" && (
+          <button
+            type="button"
+            onClick={unmark}
+            className="mx-auto mt-10 flex h-12 items-center gap-2 px-4 text-t5 text-ink-2 underline decoration-hairline underline-offset-4 hover:decoration-ink"
+          >
+            <CheckIcon className="size-[18px]" />
+            {sr.materials.unmark}
           </button>
-          {next ? (
-            <Link href={next.href} scroll={false} className={barSide}>
-              {sr.materials.next}
-              <ChevronRightIcon className="size-[18px] shrink-0" />
-            </Link>
-          ) : null}
-        </div>
-      </nav>
+        )}
+      </article>
 
-      <StepsSheet open={sheet} onClose={closeSheet}>
-        <StepsList
-          steps={steps}
-          currentId={step.id}
-          done={done}
-          onNavigate={closeSheet}
-          comingSoon={comingSoon}
-          downloadsCount={m.downloads.length}
-        />
-        <p className="mt-4 px-3 text-t5 text-ink-2">{sr.materials.savedHere}</p>
-      </StepsSheet>
+      {/* Jedno dugme, uvek na istom mestu. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-bg px-5 pt-3 pb-[calc(var(--safe-bottom)+14px)]">
+        <div className="mx-auto max-w-[480px]">
+        <button type="button" onClick={finish} className={`${btnPrimary} h-14 w-full`}>
+          {isDone || step.kind === "downloads" ? sr.materials.toMap : sr.materials.finishStep}
+        </button>
+        </div>
+      </div>
       {children}
     </main>
   );
-}
-
-/**
- * Lepljivo samo kad cela kolona staje u ekran; inače teče sa stranom (da kraj kolone nikad ne bude odsečen).
- */
-function StickyIfFits({ className, children }: { className: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [fits, setFits] = useState(true);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const check = () => setFits(el.offsetHeight + 128 <= window.innerHeight);
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    window.addEventListener("resize", check);
-    check();
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", check);
-    };
-  }, []);
-  return (
-    <div ref={ref} className={`${className} ${fits ? "sticky top-[calc(var(--safe-top)+104px)]" : ""}`}>
-      {children}
-    </div>
-  );
-}
-
-/** Na telefonu se „Šta danas radiš" prikazuje u toku sadržaja (posle videa); od tableta je u desnoj koloni. */
-function InlineInfo({ children }: { children: React.ReactNode }) {
-  return <div className="panel mt-8 p-6 md:hidden">{children}</div>;
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -750,7 +564,7 @@ function DayBody({
   return (
     <>
       {media}
-      <InlineInfo>{info}</InlineInfo>
+      {info}
       <div className="mt-8">
         {state.status === "ready" ? (
           <>
@@ -786,12 +600,10 @@ function DayBody({
 function PrepBody({
   m,
   trip,
-  info,
   onLocked,
 }: {
   m: TripMaterialsOverview;
   trip: MaterialsTrip;
-  info: React.ReactNode;
   onLocked: (l: LockedError) => void;
 }) {
   const videos = m.videos.filter((v) => v.dayNumber === null);
@@ -810,7 +622,6 @@ function PrepBody({
           />
         </div>
       )}
-      <InlineInfo>{info}</InlineInfo>
 
       {m.budget.length > 0 && (
         <section className="mt-12">
@@ -839,16 +650,13 @@ function PrepBody({
   );
 }
 
-/**
- * Modul: video, odmah ispod linkovi i PDF-ovi (video na kraju kaže da su ispod), pa oznaka, naslov i opis.
- */
+/** Modul: jedna rečenica, video i odmah ispod ono što uz njega treba (linkovi i PDF; za dan i podaci dana). */
 function ModuleBody({
   m,
   trip,
   index,
   state,
   files,
-  heading,
   info,
   left,
   onLeft,
@@ -861,7 +669,6 @@ function ModuleBody({
   index: number;
   state: ModuleState;
   files: TripMaterialsOverview["downloads"];
-  heading: React.ReactNode;
   info: React.ReactNode;
   left: Record<string, number>;
   onLeft: (id: string, n: number) => void;
@@ -875,22 +682,9 @@ function ModuleBody({
     mod.posterUrl || (index === 0 || trip.gallery.length === 0 ? trip.coverImage : trip.gallery[(index - 1) % trip.gallery.length]);
   return (
     <>
-      <ModuleVideo slug={m.slug} module={mod} poster={poster} watermark={m.watermark} onLocked={onLocked} />
-      <ModuleResources
-        slug={m.slug}
-        links={state.status === "ready" ? state.content.module.links : []}
-        files={files}
-        left={left}
-        onLeft={onLeft}
-        onLocked={onLocked}
-      />
-      <div className="mt-8">{heading}</div>
-      <div className="mt-6">
+      <div className="mt-2">
         {state.status === "ready" ? (
-          <>
-            <Markdown source={state.content.module.descriptionMd} />
-            <Watermark text={state.content.watermark} className="mt-8 border-t border-hairline pt-4" />
-          </>
+          <Markdown source={state.content.module.descriptionMd} />
         ) : state.status === "error" ? (
           <div role="alert" className="border-y border-hairline py-6">
             <p className="text-t4">{sr.materials.moduleError}</p>
@@ -899,13 +693,24 @@ function ModuleBody({
             </button>
           </div>
         ) : (
-          <div role="status" aria-label={sr.materials.moduleLoading} className="max-w-[640px] space-y-3">
-            <div className="h-4 w-full rounded-full bg-fill" />
+          <div role="status" aria-label={sr.materials.moduleLoading} className="py-1.5">
             <div className="h-4 w-4/5 rounded-full bg-fill" />
           </div>
         )}
       </div>
-      <InlineInfo>{info}</InlineInfo>
+      <div className="mt-6">
+        <ModuleVideo slug={m.slug} module={mod} poster={poster} watermark={m.watermark} onLocked={onLocked} />
+      </div>
+      <ModuleResources
+        slug={m.slug}
+        links={state.status === "ready" ? state.content.module.links : []}
+        files={files}
+        left={left}
+        onLeft={onLeft}
+        onLocked={onLocked}
+      />
+      {info}
+      {state.status === "ready" && <Watermark text={state.content.watermark} className="mt-8" />}
     </>
   );
 }
@@ -913,13 +718,11 @@ function ModuleBody({
 /** „Preuzimanja": svi PDF-ovi sa brojem preostalih preuzimanja, pa „Uskoro". */
 function DownloadsBody({
   m,
-  info,
   left,
   onLeft,
   onLocked,
 }: {
   m: TripMaterialsOverview;
-  info: React.ReactNode;
   left: Record<string, number>;
   onLeft: (id: string, n: number) => void;
   onLocked: (l: LockedError) => void;
@@ -940,12 +743,11 @@ function DownloadsBody({
         </section>
       )}
       <Watermark text={m.watermark} className="mt-8" />
-      <InlineInfo>{info}</InlineInfo>
     </>
   );
 }
 
-function RouteBody({ m, info }: { m: TripMaterialsOverview; info: React.ReactNode }) {
+function RouteBody({ m }: { m: TripMaterialsOverview }) {
   return (
     <>
       <p className="max-w-[640px] text-t4">{sr.materials.routeIntro}</p>
@@ -953,28 +755,24 @@ function RouteBody({ m, info }: { m: TripMaterialsOverview; info: React.ReactNod
         <MaterialsMap materials={m} />
       </div>
       <Watermark text={m.watermark} className="mt-6" />
-      <InlineInfo>{info}</InlineInfo>
     </>
   );
 }
 
-/** Skeleton koraka (kratko, dok se ne odluči koji korak se otvara). */
-export function StepSkeleton() {
+/** Skeleton mape, dok stiže vodič. */
+export function MapSkeleton() {
   return (
-    <div role="status" aria-label={sr.loading.page} className="mx-auto grid max-w-[1440px] gap-6 px-4 pt-6 md:grid-cols-[minmax(0,1fr)_280px] md:px-6 lg:grid-cols-[264px_minmax(0,1fr)_320px] lg:gap-12 lg:pt-8">
-      <div className="hidden space-y-2 lg:block">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-14 rounded-[var(--radius-inner)] bg-fill" />
+    <div role="status" aria-label={sr.loading.page} className="mx-auto max-w-[1080px] px-5 pt-6 lg:px-10 lg:pt-12">
+      <div className="h-9 w-3/4 max-w-[420px] rounded-full bg-fill" />
+      <div className="mt-4 h-4 w-11/12 max-w-[480px] rounded-full bg-fill" />
+      <div className="mt-28 space-y-11">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="flex items-center gap-4" style={{ paddingLeft: [8, 46, 68, 46, 8][i] }}>
+            <div className="size-[76px] shrink-0 rounded-full bg-fill" />
+            <div className="h-5 w-40 rounded-full bg-fill" />
+          </div>
         ))}
       </div>
-      <div>
-        <div className="h-14 rounded-full bg-fill lg:hidden" />
-        <div className="mt-8 h-4 w-32 rounded-full bg-fill lg:mt-0" />
-        <div className="mt-3 h-10 w-3/4 rounded-full bg-fill" />
-        <div className="mt-8 aspect-video rounded-[var(--radius-panel)] bg-fill" />
-      </div>
-      <div className="panel hidden h-[480px] md:block" />
     </div>
   );
 }
-

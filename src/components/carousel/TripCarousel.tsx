@@ -224,6 +224,7 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
 
       <motion.div
         ref={regionRef}
+        data-tab-cards={current.slug}
         role="region"
         aria-roledescription="carousel"
         aria-label={sr.home.carouselLabel}
@@ -261,7 +262,7 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
         )}
       </motion.div>
 
-      <div className="mx-auto w-full max-w-[380px] shrink-0 pt-5 pb-3">
+      <div data-tab-action className="mx-auto w-full max-w-[380px] shrink-0 pt-5 pb-3">
         <PickerButton
           trip={current}
           price={prices[active]}

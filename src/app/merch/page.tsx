@@ -13,7 +13,7 @@ export default async function MerchPage() {
   const [products, partner] = await Promise.all([getActiveProducts(), getPartnerPublic()]);
   return (
     <MerchChrome switcher>
-      <div className="mx-auto w-full max-w-[1240px] px-4 pt-6 pb-16 md:px-8 md:pt-16 md:pb-24">
+      <div data-tab-merch className="mx-auto w-full max-w-[1240px] px-4 pt-6 pb-16 md:px-8 md:pt-16 md:pb-24">
         <header className="text-center">
           <h1 className="text-t1 font-semibold md:text-d1">{merch.title}</h1>
           <p className="mt-2 text-t5 text-ink-2 md:text-t4">{merch.madeBy(partner.company.name)}</p>

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { sr } from "@/i18n/sr";
 import { UserIcon } from "@/components/ui/icons";
+import { switchTab } from "./morph";
 
 const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
@@ -34,10 +35,11 @@ const PAGES = ["/", "/merch", "/account"];
  */
 export function MainTabs() {
   const pathname = usePathname();
+  const router = useRouter();
   if (!PAGES.includes(pathname)) return null;
   const items = [
-    { href: "/", label: sr.nav.trips, Icon: RouteIcon },
-    { href: "/merch", label: sr.nav.merch, Icon: ShirtIcon },
+    { href: "/", tab: "trips" as const, label: sr.nav.trips, Icon: RouteIcon },
+    { href: "/merch", tab: "merch" as const, label: sr.nav.merch, Icon: ShirtIcon },
   ];
   const active = items.findIndex((i) => i.href === pathname);
   return (
@@ -54,10 +56,15 @@ export function MainTabs() {
             active === 1 ? "translate-x-full" : ""
           } ${active < 0 ? "opacity-0" : ""}`}
         />
-        {items.map(({ href, label, Icon }, i) => (
+        {items.map(({ href, tab, label, Icon }, i) => (
           <li key={href} className="relative">
             <Link
               href={href}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || href === pathname) return;
+                e.preventDefault();
+                switchTab(router, tab);
+              }}
               aria-current={i === active ? "page" : undefined}
               className={`flex h-full items-center justify-center gap-2 rounded-full text-t4 font-semibold transition-colors ${i === active ? "text-ink" : "text-ink/75"}`}
             >
