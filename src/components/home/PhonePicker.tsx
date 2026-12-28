@@ -117,8 +117,8 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
         ))}
       </div>
 
-      <div className="shrink-0 px-4 pt-3 pb-3">
-        <Link href={`/trip/${trip.slug}`} className={`${btnPrimary} h-14 w-full gap-3`}>
+      <div className="shrink-0 pt-3 pb-3" style={{ paddingInline: SIDE }}>
+        <Link href={`/trip/${trip.slug}`} className={`${btnPrimary} h-12 w-full gap-3`}>
           <span>{sr.home.viewTrip}</span>
           <span className="tabular-nums">
             {price.original && (
@@ -130,7 +130,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
             {price.current}
           </span>
         </Link>
-        <p className="mt-2 text-center text-t5">{sr.home.whatIsIt}</p>
+        <p className="-mx-4 mt-2 text-center text-t5">{sr.home.whatIsIt}</p>
       </div>
       <TabBar />
     </main>
