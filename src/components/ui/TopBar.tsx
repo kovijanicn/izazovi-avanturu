@@ -21,10 +21,13 @@ export function TopBar({ className = "", actions }: { className?: string; action
     >
       <div className="flex h-15 items-center justify-between gap-2">
         <Logo />
-        <div className="flex shrink-0 items-center gap-2">
-          {actions}
+        {/* Telefon: isti raspored kao na početnoj; `actions` (korpa) stoji na mestu teme, jer za oba nema širine. */}
+        <div className="flex shrink-0 items-center md:gap-2">
+          {actions && <div className="max-md:order-last max-md:-mr-2">{actions}</div>}
           <MyTripsLink />
-          <ThemeToggle className={circleButton} />
+          <div className={actions ? "max-md:hidden" : "max-md:-mr-3"}>
+            <ThemeToggle className={`${circleButton} max-md:size-12 max-md:[background:transparent] max-md:[box-shadow:none] max-md:[backdrop-filter:none]`} />
+          </div>
         </div>
       </div>
     </header>

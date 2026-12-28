@@ -226,7 +226,8 @@ html.theme-fade *::after {
 
 /* Stranica putovanja: čista podloga kao na početnoj, delovi bez kutija (okvir ima samo kupovina na računaru). */
 :root[data-theme="light"] .trip-page,
-:root[data-theme="light"] .guide-page {
+:root[data-theme="light"] .guide-page,
+:root[data-theme="light"] .merch-page {
   --bg: #ffffff;
 }
 .trip-page .panel:not(li, .buy-panel) {
@@ -281,54 +282,13 @@ html.theme-fade *::after {
   animation-delay: 0.14s;
 }
 
-/* Putovanja ↔ Merch: ono sa čega se odlazi spusti se ispod ekrana, a novo se podigne odozdo. Prekidač stoji iznad. */
-:root:is([data-morph="merch"], [data-morph="trips"]) {
-  & [data-tab-cards] {
-    view-transition-name: tab-cards;
-  }
-  & [data-tab-action] {
-    view-transition-name: tab-action;
-  }
-  & [data-tab-merch] {
-    view-transition-name: tab-merch;
-  }
-  & .phone-tabs {
-    view-transition-name: tabs;
-  }
+/* Putovanja ↔ Merch (tab-switch.ts): dok nova stranica stiže, vidi se samo čista podloga sa gornjom trakom. */
+:root[data-tab-wait] :is([data-tab-item], [data-tab-fade], [data-tab-skeleton]) {
+  visibility: hidden;
 }
-::view-transition-group(tabs) {
-  z-index: 5;
-}
-::view-transition-old(tabs) {
-  display: none;
-}
-::view-transition-new(tabs) {
-  animation: none;
-}
-::view-transition-old(tab-cards),
-::view-transition-old(tab-action),
-::view-transition-old(tab-merch) {
-  animation: tab-down 0.42s cubic-bezier(0.5, 0, 0.75, 0.3) both;
-}
-::view-transition-new(tab-cards),
-::view-transition-new(tab-action),
-::view-transition-new(tab-merch) {
-  animation: tab-up 0.62s cubic-bezier(0.2, 0.85, 0.25, 1) 0.34s both;
-}
-:root:is([data-morph="merch"], [data-morph="trips"])::view-transition-old(root),
-:root:is([data-morph="merch"], [data-morph="trips"])::view-transition-new(root) {
-  animation-duration: 0.5s;
-  animation-delay: 0.1s;
-}
-@keyframes tab-down {
-  to {
-    transform: translateY(100vh);
-  }
-}
-@keyframes tab-up {
-  from {
-    transform: translateY(100vh);
-  }
+/* Klizač pomera sve za svoju širinu pri zameni stranice, pa ga na Merchu nema (listanje radi). */
+html:has([data-tab-page="/merch"]) {
+  scrollbar-width: none;
 }
 
 /* Početna na telefonu: zamućen kadar, posvetljen, a ka dnu prelazi u čistu belu (u tamnoj temi crnu). */

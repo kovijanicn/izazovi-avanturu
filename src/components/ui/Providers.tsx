@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import { settle } from "./morph";
+import { arrive } from "./tab-switch";
+import { useIsoLayoutEffect } from "./useIsoLayoutEffect";
 import { MainTabs } from "./MainTabs";
 import { ToastProvider } from "./Toast";
 import { THEME_KEY, applyTheme, readTheme, storedTheme, syncThemeColor, systemTheme } from "./theme";
@@ -34,6 +36,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useThemeSync();
   const pathname = usePathname();
   useEffect(() => void settle(pathname), [pathname]);
+  useIsoLayoutEffect(() => arrive(pathname), [pathname]);
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>

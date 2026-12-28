@@ -23,10 +23,12 @@ export function MerchChrome({
         ? "pb-[calc(var(--safe-bottom)+104px)] lg:pb-[calc(var(--safe-bottom)+16px)]"
         : "";
   return (
-    <main className={`flex min-h-dvh flex-col bg-bg ${className}`}>
-      <TopBar actions={<CartButton />} />
+    <main data-tab-page={switcher ? "/merch" : undefined} className={`flex min-h-dvh flex-col bg-bg ${switcher ? "merch-page overflow-clip" : ""} ${className}`}>
+      <TopBar actions={switcher ? <div data-tab-fade><CartButton /></div> : <CartButton />} />
       <div className="flex-1">{children}</div>
-      <Footer className={footerPad} />
+      <div data-tab-fade={switcher ? "" : undefined}>
+        <Footer className={footerPad} />
+      </div>
     </main>
   );
 }

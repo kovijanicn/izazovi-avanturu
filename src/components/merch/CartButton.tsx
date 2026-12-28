@@ -10,7 +10,7 @@ import { useCartCount } from "./cart";
 export function CartButton() {
   const count = useCartCount();
   return (
-    <Link href="/merch/korpa" aria-label={merch.cart.open(count)} className={`${circleButton} relative`}>
+    <Link href="/merch/korpa" aria-label={merch.cart.open(count)} className={`${circleButton} relative max-md:[background:transparent] max-md:[box-shadow:none] max-md:[backdrop-filter:none]`}>
       <BagIcon className="size-5" />
       {count > 0 && (
         <span

@@ -218,12 +218,13 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
   const previous = trips[mod(active - 1, total)];
 
   return (
-    <main className="picker-scene relative isolate flex h-dvh min-h-[600px] flex-col overflow-hidden pb-[calc(var(--safe-bottom)+20px)]">
+    <main data-tab-page="/" className="picker-scene relative isolate flex h-dvh min-h-[600px] flex-col overflow-hidden pb-[calc(var(--safe-bottom)+20px)]">
       <PickerBackdrop trips={trips} active={active} canvas={backdrop} playing={playing === current.id} />
       <TopBar />
 
       <motion.div
         ref={regionRef}
+        data-tab-item
         data-tab-cards={current.slug}
         role="region"
         aria-roledescription="carousel"
@@ -262,7 +263,7 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
         )}
       </motion.div>
 
-      <div data-tab-action className="mx-auto w-full max-w-[380px] shrink-0 pt-5 pb-3">
+      <div data-tab-item className="mx-auto w-full max-w-[380px] shrink-0 pt-5 pb-3">
         <PickerButton
           trip={current}
           price={prices[active]}

@@ -53,11 +53,11 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
   };
 
   return (
-    <main className="picker-scene relative isolate flex h-dvh flex-col overflow-hidden pb-[calc(var(--safe-bottom)+68px)]">
+    <main data-tab-page="/" className="picker-scene relative isolate flex h-dvh flex-col overflow-hidden pb-[calc(var(--safe-bottom)+68px)]">
       <PickerBackdrop trips={trips} active={active} canvas={backdrop} playing={playing === trip.id} />
 
       <div className="shrink-0 px-4 pt-[calc(var(--safe-top)+10px)]">
-        <div aria-hidden className="flex gap-1">
+        <div aria-hidden data-tab-fade className="flex gap-1">
           {trips.map((t, i) => (
             <span key={t.id} className={`h-[3px] flex-1 rounded-full bg-ink transition-opacity ${i === active ? "" : "opacity-25"}`} />
           ))}
@@ -65,12 +65,15 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
         <div className="flex h-15 items-center">
           <Logo className="mr-auto" />
           <MyTripsLink />
-          <ThemeToggle className="-mr-3 grid size-12 shrink-0 place-items-center" />
+          <div data-tab-fade className="-mr-3">
+            <ThemeToggle className="grid size-12 shrink-0 place-items-center" />
+          </div>
         </div>
       </div>
 
       <div
         ref={track}
+        data-tab-item
         data-tab-cards={trip.slug}
         role="region"
         aria-roledescription="carousel"
@@ -116,7 +119,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
         ))}
       </div>
 
-      <div data-tab-action className="shrink-0 pt-3 pb-3" style={{ paddingInline: SIDE }}>
+      <div data-tab-item className="shrink-0 pt-3 pb-3" style={{ paddingInline: SIDE }}>
         <PickerButton trip={trip} price={prices[active]} onOpen={(e) => open(e, trip.slug)} />
       </div>
     </main>

@@ -24,7 +24,7 @@ export function PickerBackdrop({
 }) {
   const near = (i: number) => Math.min(Math.abs(i - active), trips.length - Math.abs(i - active)) <= 1;
   return (
-    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+    <div aria-hidden data-tab-fade className="absolute inset-0 -z-10 overflow-hidden">
       {trips.map((t, i) =>
         near(i) ? (
           <Image
