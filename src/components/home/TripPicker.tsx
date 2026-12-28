@@ -24,13 +24,21 @@ function step(track: HTMLElement | null) {
   return a && b ? b.offsetLeft - a.offsetLeft : track?.clientWidth || 1;
 }
 
-function showCard(track: HTMLElement | null, i: number) {
+/**
+ * Na računaru poslednja kartica stoji ispred prve (`md:-order-1`), da se putovanja vide sa obe strane.
+ * Mesto kartice u nizu je zato pomereno za jedan.
+ */
+const lead = (total: number) => (total > 2 && window.matchMedia("(min-width: 768px)").matches ? 1 : 0);
+const placeOf = (i: number, total: number) => (i + lead(total)) % total;
+const cardAt = (place: number, total: number) => (Math.max(0, Math.min(total - 1, place)) - lead(total) + total) % total;
+
+function showPlace(track: HTMLElement | null, i: number) {
   const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   track?.scrollTo({ left: i * step(track), behavior: smooth ? "smooth" : "auto" });
 }
 
 /**
- * Početna: biranje putovanja. Na telefonu kartica je velika kao story, na računaru široka kao film;
+ * Početna: biranje putovanja. Na telefonu kartica je velika kao story, na računaru šira;
  * sledeća uvek malo viri sa strane (mere: `.picker-scene` u globals.css).
  * Na aktivnoj kartici ide snimak bez zvuka, a isti kadar je zamućen i posvetljen u pozadini.
  */
@@ -44,18 +52,23 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
   const trip = trips[active];
   const price = prices[active];
 
-  const go = (i: number) => showCard(track.current, i);
+  const total = trips.length;
+  const go = (i: number) => showPlace(track.current, placeOf(i, total));
   /** Kartica ka kojoj vrteška upravo klizi: brzi uzastopni klikovi se broje od nje, a ne od one koja se još vidi. */
   const heading = useRef({ i: 0, until: 0 });
   const move = useCallback(
     (by: number) => {
-      const from = performance.now() < heading.current.until ? heading.current.i : active;
-      const i = Math.max(0, Math.min(trips.length - 1, from + by));
+      const from = performance.now() < heading.current.until ? heading.current.i : placeOf(active, total);
+      const i = Math.max(0, Math.min(total - 1, from + by));
       heading.current = { i, until: performance.now() + 700 };
-      showCard(track.current, i);
+      showPlace(track.current, i);
     },
-    [active, trips.length],
+    [active, total],
   );
+
+  // Strelice postoje samo na računaru; tamo niz počinje poslednjim putovanjem.
+  const first = total > 2 ? total - 1 : 0;
+  const ends = { left: active === first, right: active === (first - 1 + total) % total };
 
   // Računar: strelice na tastaturi.
   useEffect(() => {
@@ -71,7 +84,11 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
   // Povratak sa stranice putovanja: stani na kartici sa koje se otišlo.
   useIsoLayoutEffect(() => {
     const i = trips.findIndex((t) => t.slug === lastTrip());
-    if (i > 0 && track.current) track.current.scrollLeft = i * step(track.current);
+    const el = track.current;
+    if (!el) return;
+    // Do sada je prvu karticu na sredini držao CSS (`.picker-loop`); odavde je drži položaj skrola.
+    el.dataset.ready = "";
+    el.scrollLeft = placeOf(Math.max(0, i), trips.length) * step(el);
   }, [trips]);
 
   /** Otvara putovanje iz kartice; Ctrl/Cmd klik ostaje običan link. */
@@ -85,7 +102,7 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
     <main className="picker-scene relative isolate flex h-dvh flex-col overflow-hidden pb-[calc(var(--safe-bottom)+68px)] md:min-h-[600px] md:pb-[calc(var(--safe-bottom)+20px)]">
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
         {trips.map((t, i) =>
-          Math.abs(i - active) > 1 ? null : (
+          Math.abs(i - active) > 1 && Math.abs(i - active) < total - 1 ? null : (
             <Image
               key={t.id}
               src={t.coverImage}
@@ -127,8 +144,8 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
         role="region"
         aria-roledescription="carousel"
         aria-label={sr.home.carouselLabel}
-        className="no-scrollbar relative flex min-h-0 flex-1 snap-x snap-mandatory gap-(--gap) overflow-x-auto overscroll-x-contain scroll-px-(--side) px-(--side)"
-        onScroll={() => setActive(Math.max(0, Math.min(trips.length - 1, Math.round((track.current?.scrollLeft ?? 0) / step(track.current)))))}
+        className={`no-scrollbar relative flex min-h-0 flex-1 snap-x snap-mandatory gap-(--gap) overflow-x-auto overscroll-x-contain scroll-px-(--side) px-(--side) ${total > 2 ? "picker-loop" : ""}`}
+        onScroll={() => setActive(cardAt(Math.round((track.current?.scrollLeft ?? 0) / step(track.current)), total))}
       >
         {trips.map((t, i) => (
           <Link
@@ -142,7 +159,7 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
               e.preventDefault();
               go(i);
             }}
-            className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden rounded-[var(--radius-panel)] bg-fill text-on-photo"
+            className="relative h-full w-full shrink-0 snap-center snap-always md:nth-[n+3]:last:-order-1 overflow-hidden rounded-[var(--radius-panel)] bg-fill text-on-photo"
           >
             <Image
               src={t.coverImage}
@@ -151,7 +168,7 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
               draggable={false}
               fetchPriority={i === 0 ? "high" : "auto"}
               loading={i < 2 ? "eager" : "lazy"}
-              sizes="(max-width: 767px) 620px, 82vw"
+              sizes="(max-width: 767px) 620px, 1100px"
               quality={70}
               className="object-cover"
             />
@@ -166,10 +183,10 @@ export function TripPicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo
           </Link>
         ))}
       </div>
-        <ArrowButton side="left" label={active > 0 ? sr.home.showTrip(trips[active - 1].title) : ""} onClick={() => move(-1)} />
+        <ArrowButton side="left" label={ends.left ? "" : sr.home.showTrip(trips[(active - 1 + total) % total].title)} onClick={() => move(-1)} />
         <ArrowButton
           side="right"
-          label={active < trips.length - 1 ? sr.home.showTrip(trips[active + 1].title) : ""}
+          label={ends.right ? "" : sr.home.showTrip(trips[(active + 1) % total].title)}
           onClick={() => move(1)}
         />
       </div>

@@ -291,8 +291,14 @@ html.theme-fade *::after {
 }
 @media (min-width: 768px) {
   .picker-scene {
-    --side: max(9vw, calc((100vw - 1480px) / 2));
+    /* Širina kartice prati visinu ekrana, pa uvek ima isti odnos strana. */
+    --card: min(82vw, max(440px, calc((100dvh - 224px) * var(--card-ratio, 1.25))));
+    --side: calc((100vw - var(--card)) / 2);
     --gap: 20px;
+  }
+  /* Pre pokretanja skripti: prva kartica je druga u nizu, pa je pomeri na sredinu. */
+  .picker-loop:not([data-ready]) > * {
+    translate: calc(-1 * (var(--card) + var(--gap)));
   }
 }
 /* Dok se kartica otvara, strelica na njenoj ivici ne smeta. */
