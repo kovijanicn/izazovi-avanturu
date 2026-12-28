@@ -3,6 +3,8 @@
  * Pregledač bez podrške ili „smanji pokrete": običan prelaz, bez animacije.
  * Kartica nosi `data-trip-card="slug"`, a vrh stranice putovanja `data-trip-hero="slug"` (uvek imenovan u CSS-u).
  */
+import { holdClip, stillFor } from "@/components/trip/clips";
+
 type Router = { push: (href: string) => void };
 type Pending = { path: string; selector: string; name: boolean; done: () => void };
 
@@ -13,31 +15,16 @@ function setNames(card: HTMLElement, on: boolean) {
   if (title) title.style.viewTransitionName = on ? "trip-title" : "";
 }
 
-/** Poslednji kadar snimka: sledeća stranica nastavlja isti snimak sa istog mesta. */
-type Frame = { slug: string; still: HTMLCanvasElement; time: number };
-let frame: Frame | null = null;
-export const frameFor = (slug: string) => (frame?.slug === slug ? frame : null);
-
-/** Zaustavlja snimak i pamti trenutni kadar. */
-function captureFrame(card: HTMLElement, slug: string) {
-  const video = card.querySelector("video");
-  if (!video || video.readyState < 2 || !video.videoWidth) return null;
-  const still = document.createElement("canvas");
-  still.width = video.videoWidth;
-  still.height = video.videoHeight;
-  still.getContext("2d")?.drawImage(video, 0, 0);
-  still.className = "absolute inset-0 size-full object-cover";
-  frame = { slug, still, time: video.currentTime };
-  video.pause();
-  return { video, still };
-}
-
-/** Snimak zamenjuje slikom trenutnog kadra: pregledači video ne prenose pouzdano u animaciju. */
+/** Preko snimka stavlja sliku trenutnog kadra: pregledači video ne prenose pouzdano u animaciju. */
 function freezeVideo(card: HTMLElement, slug: string) {
-  const shot = captureFrame(card, slug);
-  if (!shot) return;
-  shot.video.after(shot.still);
-  shot.video.style.display = "none";
+  const video = card.querySelector("video");
+  if (!video) return;
+  holdClip(slug, video);
+  const still = stillFor(slug);
+  if (!still) return;
+  still.className = "absolute inset-0 size-full object-cover";
+  video.after(still);
+  video.style.display = "none";
 }
 
 let pending: Pending | null = null;
@@ -102,8 +89,10 @@ export function rememberCard(): () => void {
   const cards = visible("[data-tab-cards]");
   if (!cards?.dataset.tabCards) return () => {};
   last = cards.dataset.tabCards;
-  const shot = captureFrame(cards, last);
-  return () => void shot?.video.play().catch(() => {});
+  const video = cards.querySelector<HTMLVideoElement>(`[data-trip-card="${last}"] video`);
+  if (!video || video.paused) return () => {};
+  holdClip(last, video);
+  return () => void video.play().catch(() => {});
 }
 
 /** Zove se kad se promeni putanja: čeka da nova stranica i njena slika budu spremne, pa pušta animaciju. */

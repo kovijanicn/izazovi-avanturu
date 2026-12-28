@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { sr } from "@/i18n/sr";
 import { UserIcon } from "@/components/ui/icons";
 import { rememberCard } from "./morph";
+import { TAB_PAGES } from "./Logo";
 import { switchTab } from "./tab-switch";
 
 const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -28,9 +29,6 @@ function RouteIcon({ className }: { className?: string }) {
   );
 }
 
-/** Stranice na kojima prekidač stoji. Proizvod, korpa i putovanje na dnu imaju svoje dugme za kupovinu. */
-const PAGES = ["/", "/merch", "/account"];
-
 /**
  * Prekidač „Putovanja | Merch": na telefonu dole, na računaru gore u sredini. Živi u korenskom rasporedu, pa pri prelasku
  * sa stranice na stranicu ostaje na mestu, a samo oznaka klizne na izabrano.
@@ -41,7 +39,7 @@ export function MainTabs() {
   /** Izabrano, dok stranica još nije zamenjena: oznaka klizne odmah na klik. */
   const [chosen, setChosen] = useState<string | null>(null);
   useEffect(() => setChosen(null), [pathname]);
-  if (!PAGES.includes(pathname)) return null;
+  if (!TAB_PAGES.includes(pathname)) return null;
   const items = [
     { href: "/", label: sr.nav.trips, Icon: RouteIcon },
     { href: "/merch", label: sr.nav.merch, Icon: ShirtIcon },

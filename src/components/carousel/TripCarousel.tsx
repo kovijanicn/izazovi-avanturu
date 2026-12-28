@@ -19,9 +19,9 @@ import { TripCard } from "./TripCard";
 import { useIsoLayoutEffect } from "@/components/ui/useIsoLayoutEffect";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { CardVideo } from "@/components/trip/CardVideo";
-import { PickerBackdrop, PickerButton } from "@/components/home/PickerParts";
+import { PickerBackdrop, PickerButton, startIndex, useFrames } from "@/components/home/PickerParts";
 import { cardVideo } from "@/content/home-story";
-import { lastTrip, openTrip } from "@/components/ui/morph";
+import { openTrip } from "@/components/ui/morph";
 import { SPRING, geometryFor, initialGeometry, mod, wrapDelta, type Geometry } from "./coverflow";
 
 /**
@@ -34,11 +34,10 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
   const reduceMotion = useReducedMotion();
   const total = trips.length;
 
-  const progress = useMotionValue(0);
+  const [active, setActive] = useState(() => startIndex(trips));
+  const progress = useMotionValue(active);
   const geometry = useMotionValue<Geometry>(initialGeometry);
-  const [active, setActive] = useState(0);
-  /** Putovanje čiji se snimak stvarno pušta. */
-  const [playing, setPlaying] = useState<string | null>(null);
+  const { frames, onFrame } = useFrames(trips);
   const backdrop = useRef<HTMLCanvasElement>(null);
 
   const regionRef = useRef<HTMLDivElement>(null);
@@ -49,7 +48,7 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
   const panStart = useRef(0);
   const dragged = useRef(false);
   /** Zaokružena (neograničena) pozicija u krugu. */
-  const positionRef = useRef(0);
+  const positionRef = useRef(active);
 
   useMotionValueEvent(progress, "change", (v) => {
     const p = Math.round(v);
@@ -73,12 +72,6 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
       window.removeEventListener("resize", update);
     };
   }, [geometry]);
-
-  // Povratak sa stranice putovanja: stani na kartici sa koje se otišlo.
-  useIsoLayoutEffect(() => {
-    const i = trips.findIndex((t) => t.slug === lastTrip());
-    if (i > 0) progress.set(i);
-  }, [progress, trips]);
 
   /** Idi na poziciju u krugu (neograničen broj; npr. −1 je poslednje putovanje). */
   const goTo = useCallback(
@@ -219,7 +212,7 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
 
   return (
     <main data-tab-page="/" className="picker-scene relative isolate flex h-dvh min-h-[600px] flex-col overflow-hidden pb-[calc(var(--safe-bottom)+20px)]">
-      <PickerBackdrop trips={trips} active={active} canvas={backdrop} playing={playing === current.id} />
+      <PickerBackdrop trips={trips} active={active} canvas={backdrop} covered={frames.has(current.slug)} />
       <TopBar />
 
       <motion.div
@@ -250,8 +243,8 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
             active={i === active}
             onActivate={onActivate}
           >
-            {i === active && cardVideo[trip.slug] && (
-              <CardVideo slug={trip.slug} {...cardVideo[trip.slug]} canvas={backdrop} onPlaying={(on) => setPlaying(on ? trip.id : null)} />
+            {cardVideo[trip.slug] && (
+              <CardVideo slug={trip.slug} {...cardVideo[trip.slug]} active={i === active} canvas={backdrop} onFrame={onFrame} />
             )}
           </TripCard>
         ))}

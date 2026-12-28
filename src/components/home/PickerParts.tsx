@@ -1,26 +1,39 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Trip } from "@/types";
 import type { PriceInfo } from "@/components/checkout/types";
 import { sr } from "@/i18n/sr";
+import { stillFor } from "@/components/trip/clips";
+import { lastTrip } from "@/components/ui/morph";
 import { btnPrimary } from "@/components/ui/button";
 
 /** Zajedničko za početnu na telefonu (PhonePicker) i računaru (TripCarousel): pozadina i dugme. */
+
+/** Putovanja čiji snimak već ima kadar za pozadinu (posle povratka na početnu to se zna odmah). */
+export function useFrames(trips: Trip[]) {
+  const [frames, setFrames] = useState<ReadonlySet<string>>(() => new Set(trips.filter((t) => stillFor(t.slug)).map((t) => t.slug)));
+  const onFrame = useCallback((slug: string) => setFrames((prev) => (prev.has(slug) ? prev : new Set(prev).add(slug))), []);
+  return { frames, onFrame };
+}
+
+/** Kartica sa koje se otišlo: početna se odmah crta sa njom u sredini. */
+export const startIndex = (trips: Trip[]) => Math.max(0, trips.findIndex((t) => t.slug === lastTrip()));
 
 /** Zamućena slika aktivnog putovanja, sa prelazom u čistu podlogu dole. Dok ide snimak, prati ga kadar po kadar. */
 export function PickerBackdrop({
   trips,
   active,
   canvas,
-  playing,
+  covered,
 }: {
   trips: Trip[];
   active: number;
   canvas: React.RefObject<HTMLCanvasElement | null>;
-  /** Snimak aktivnog putovanja se stvarno pušta (tek tada platno pokriva fotografiju). */
-  playing: boolean;
+  /** Snimak aktivnog putovanja ima kadar, pa platno pokriva fotografiju. */
+  covered: boolean;
 }) {
   const near = (i: number) => Math.min(Math.abs(i - active), trips.length - Math.abs(i - active)) <= 1;
   return (
@@ -33,7 +46,7 @@ export function PickerBackdrop({
             alt=""
             fill
             sizes="64px"
-            className={`picker-blur object-cover transition-opacity duration-500 motion-reduce:transition-none ${i === active ? "opacity-100" : "opacity-0"}`}
+            className={`picker-blur object-cover transition-opacity duration-900 ease-in-out motion-reduce:transition-none ${i === active ? "opacity-100" : "opacity-0"}`}
           />
         ) : null,
       )}
@@ -42,7 +55,7 @@ export function PickerBackdrop({
         ref={canvas}
         width={36}
         height={64}
-        className={`picker-blur absolute inset-0 size-full transition-opacity duration-500 ${playing ? "opacity-100" : "opacity-0"}`}
+        className={`picker-blur absolute inset-0 size-full transition-opacity duration-900 ease-in-out ${covered ? "opacity-100" : "opacity-0"}`}
       />
       <div className="picker-veil absolute inset-0" />
     </div>

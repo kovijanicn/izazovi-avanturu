@@ -7,6 +7,7 @@ import { settle } from "./morph";
 import { arrive } from "./tab-switch";
 import { useIsoLayoutEffect } from "./useIsoLayoutEffect";
 import { MainTabs } from "./MainTabs";
+import { SharedLogo } from "./Logo";
 import { ToastProvider } from "./Toast";
 import { THEME_KEY, applyTheme, readTheme, storedTheme, syncThemeColor, systemTheme } from "./theme";
 
@@ -40,6 +41,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
+        <SharedLogo />
         {children}
         <MainTabs />
       </ToastProvider>

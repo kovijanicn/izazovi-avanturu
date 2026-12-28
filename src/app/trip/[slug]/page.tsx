@@ -89,7 +89,7 @@ export default async function TripPage({ params }: Params) {
           />
           {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
           {trip.trailer && <TrailerHero trailer={trip.trailer} />}
-          {!trip.trailer && cardVideo[trip.slug] && <CardVideo slug={trip.slug} {...cardVideo[trip.slug]} />}
+          {!trip.trailer && cardVideo[trip.slug] && <CardVideo slug={trip.slug} {...cardVideo[trip.slug]} hold={600} />}
           {/* Zatamnjenje ispod dugmadi gore i ispod naslova dole. */}
           <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
           <div className="absolute inset-x-0 bottom-0 h-72 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] lg:h-80" />

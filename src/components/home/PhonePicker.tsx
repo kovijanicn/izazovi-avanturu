@@ -11,9 +11,9 @@ import { CardVideo } from "@/components/trip/CardVideo";
 import { sr } from "@/i18n/sr";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Logo } from "@/components/ui/Logo";
-import { lastTrip, openTrip } from "@/components/ui/morph";
+import { openTrip } from "@/components/ui/morph";
 import { MyTripsLink } from "@/components/ui/MainTabs";
-import { PickerBackdrop, PickerButton } from "./PickerParts";
+import { PickerBackdrop, PickerButton, startIndex, useFrames } from "./PickerParts";
 import { useIsoLayoutEffect } from "@/components/ui/useIsoLayoutEffect";
 
 /** Koliko sledeće putovanje viri sa strane i razmak između kartica (px). */
@@ -28,9 +28,8 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
   const router = useRouter();
   const track = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLCanvasElement>(null);
-  const [active, setActive] = useState(0);
-  /** Putovanje čiji se snimak stvarno pušta (tek tada platno u pozadini pokriva fotografiju). */
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [active, setActive] = useState(() => startIndex(trips));
+  const { frames, onFrame } = useFrames(trips);
   const trip = trips[active];
 
   const step = () => (track.current ? track.current.clientWidth - 2 * SIDE + GAP : 1);
@@ -41,7 +40,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
 
   // Povratak sa stranice putovanja: stani na kartici sa koje se otišlo.
   useIsoLayoutEffect(() => {
-    const i = trips.findIndex((t) => t.slug === lastTrip());
+    const i = startIndex(trips);
     if (i > 0 && track.current) track.current.scrollLeft = i * step();
   }, [trips]);
 
@@ -54,7 +53,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
 
   return (
     <main data-tab-page="/" className="picker-scene relative isolate flex h-dvh flex-col overflow-hidden pb-[calc(var(--safe-bottom)+68px)]">
-      <PickerBackdrop trips={trips} active={active} canvas={backdrop} playing={playing === trip.id} />
+      <PickerBackdrop trips={trips} active={active} canvas={backdrop} covered={frames.has(trip.slug)} />
 
       <div className="shrink-0 px-4 pt-[calc(var(--safe-top)+10px)]">
         <div aria-hidden data-tab-fade className="flex gap-1">
@@ -107,8 +106,8 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
               quality={70}
               className="object-cover"
             />
-            {i === active && cardVideo[t.slug] && (
-              <CardVideo slug={t.slug} tall={cardVideo[t.slug]?.tall} canvas={backdrop} onPlaying={(on) => setPlaying(on ? t.id : null)} />
+            {cardVideo[t.slug] && (
+              <CardVideo slug={t.slug} tall={cardVideo[t.slug]?.tall} active={i === active} canvas={backdrop} onFrame={onFrame} />
             )}
             <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] px-5 pt-28 pb-5">
               <h2 data-trip-title className="w-fit text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em]">{t.title}</h2>
