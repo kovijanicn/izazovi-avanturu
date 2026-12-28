@@ -16,7 +16,7 @@ export default async function HomePage() {
       {trips.length > 0 ? (
         <>
           <div className="md:hidden">
-            <PhonePicker trips={trips} prices={prices} layout="big" />
+            <PhonePicker trips={trips} prices={prices} />
           </div>
           <div className="hidden md:block">{carousel}</div>
         </>

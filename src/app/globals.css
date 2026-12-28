@@ -225,6 +225,33 @@ html.theme-fade *::after {
   border-radius: var(--radius-panel);
 }
 
+/* Početna na telefonu: zamućen kadar, posvetljen, a ka dnu prelazi u čistu belu (u tamnoj temi crnu). */
+.picker-scene {
+  --scene: 0 0 0;
+  --switch: #242426;
+  --switch-on: #4a4a4e;
+  background: rgb(var(--scene));
+}
+:root[data-theme="light"] .picker-scene {
+  --scene: 255 255 255;
+  --switch: #ececf0;
+  --switch-on: #ffffff;
+}
+.picker-blur {
+  filter: blur(28px) saturate(1.2);
+  scale: 1.25;
+}
+.picker-veil {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--scene) / 0.5) 0%,
+    rgb(var(--scene) / 0.28) 24%,
+    rgb(var(--scene) / 0.34) 56%,
+    rgb(var(--scene) / 0.94) 76%,
+    rgb(var(--scene)) 84%
+  );
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
