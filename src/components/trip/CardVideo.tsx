@@ -3,20 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import { frameFor } from "@/components/ui/morph";
 import { useIsoLayoutEffect } from "@/components/ui/useIsoLayoutEffect";
+import type { CardVideoSrc } from "@/content/home-story";
+
+/** Snimak za ovaj ekran, ili ništa: „smanji pokrete", štednja podataka ili nema snimka u tom odnosu strana. */
+function pick(tall?: string, wide?: string) {
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+  return window.matchMedia("(min-width: 768px) and (orientation: landscape)").matches ? wide : tall;
+}
 
 /**
- * Tihi snimak putovanja na telefonu: na kartici i na vrhu stranice putovanja. Kad se kartica otvori (ili zatvori),
- * snimak nastavlja od istog kadra. Ne učitava se na desktopu, uz „smanji pokrete" ni uz štednju podataka;
- * tada, i kad snimak ne može da se pusti, ostaje naslovna fotografija.
+ * Tihi snimak putovanja: na kartici početne i (na telefonu) na vrhu stranice putovanja. Kad se kartica otvori ili
+ * zatvori, snimak nastavlja od istog kadra. Kad snimka nema ili ne može da se pusti, ostaje naslovna fotografija.
  */
 export function CardVideo({
   slug,
-  src,
+  tall,
+  wide,
   canvas,
   onPlaying,
-}: {
+}: CardVideoSrc & {
   slug: string;
-  src: string;
   /** Sitno platno na koje se snimak precrtava (zamućena pozadina početne). */
   canvas?: React.RefObject<HTMLCanvasElement | null>;
   onPlaying?: (on: boolean) => void;
@@ -33,18 +40,17 @@ export function CardVideo({
   useIsoLayoutEffect(() => {
     const frame = frameFor(slug);
     const el = still.current;
-    if (!frame || !el) return;
+    if (!frame || !el || !pick(tall, wide)) return;
     el.width = frame.still.width;
     el.height = frame.still.height;
     el.getContext("2d")?.drawImage(frame.still, 0, 0);
     el.style.display = "block";
-  }, [slug]);
+  }, [slug, tall, wide]);
 
   useEffect(() => {
     const el = video.current;
-    if (!el) return;
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (saveData || !window.matchMedia("(max-width: 767px) and (prefers-reduced-motion: no-preference)").matches) return;
+    const src = pick(tall, wide);
+    if (!el || !src) return;
 
     let onScreen = true;
     const draw = () => {
@@ -82,11 +88,11 @@ export function CardVideo({
       el.load();
       report.current?.(false);
     };
-  }, [slug, src, canvas]);
+  }, [slug, tall, wide, canvas]);
 
   return (
     <>
-      <canvas ref={still} aria-hidden className="absolute inset-0 hidden size-full object-cover md:hidden!" />
+      <canvas ref={still} aria-hidden className="absolute inset-0 hidden size-full object-cover" />
       <video
         ref={video}
         muted

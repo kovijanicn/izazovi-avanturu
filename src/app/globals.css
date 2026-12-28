@@ -150,17 +150,6 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  /*
-   * Širina kartice u vrtešci: mobilni 78vw, desktop ~340px, ograničeno visinom ekrana
-   * (ostatak ekrana: gornja traka, naslov, statistika, traka sa cenom).
-   */
-  --card-w: max(200px, min(76vw, 340px, calc((100svh - 400px) * 0.714)));
-}
-
-@media (min-width: 768px) {
-  :root {
-    --card-w: max(200px, min(340px, calc((100svh - 400px) * 0.714)));
-  }
 }
 
 html {
@@ -225,7 +214,7 @@ html.theme-fade *::after {
   border-radius: var(--radius-panel);
 }
 
-/* Donji prekidač na telefonu (PhoneTabs). */
+/* Donji prekidač na telefonu (MainTabs). */
 .phone-tabs {
   --switch: #242426;
   --switch-on: #4a4a4e;
@@ -291,11 +280,24 @@ html.theme-fade *::after {
 
 /* Početna na telefonu: zamućen kadar, posvetljen, a ka dnu prelazi u čistu belu (u tamnoj temi crnu). */
 .picker-scene {
+  /* Koliko sledeća kartica viri sa strane i razmak između kartica. */
+  --side: 26px;
+  --gap: 10px;
   --scene: 0 0 0;
   background: rgb(var(--scene));
 }
 :root[data-theme="light"] .picker-scene {
   --scene: 255 255 255;
+}
+@media (min-width: 768px) {
+  .picker-scene {
+    --side: max(9vw, calc((100vw - 1480px) / 2));
+    --gap: 20px;
+  }
+}
+/* Dok se kartica otvara, strelica na njenoj ivici ne smeta. */
+:root[data-morph] .picker-arrow {
+  visibility: hidden;
 }
 .picker-blur {
   filter: blur(28px) saturate(1.2);
@@ -323,23 +325,6 @@ html.theme-fade *::after {
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * Isečak u gornjem desnom uglu kartice („notch"), geometrija iz stila B:
- * isečak 72×40 px, konkavni prelazi 14 px.
- * CSS mask iz tri sloja: SVG pločica 86×54 u gornjem desnom uglu + dva pravougaonika za ostatak kartice.
- */
-@utility card-notch {
-  --notch-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='86' height='54' viewBox='0 0 86 54'%3E%3Cpath d='M0 0A14 14 0 0 1 14 14V26A14 14 0 0 0 28 40H72A14 14 0 0 1 86 54H0Z' fill='%23000'/%3E%3C/svg%3E");
-  -webkit-mask-image: var(--notch-tile), linear-gradient(#000, #000), linear-gradient(#000, #000);
-  mask-image: var(--notch-tile), linear-gradient(#000, #000), linear-gradient(#000, #000);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: right top, left top, left bottom;
-  mask-position: right top, left top, left bottom;
-  -webkit-mask-size: 86px 54px, calc(100% - 85px) 100%, 100% calc(100% - 53px);
-  mask-size: 86px 54px, calc(100% - 85px) 100%, 100% calc(100% - 53px);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -351,18 +336,7 @@ html.theme-fade *::after {
   }
 }
 
-/* Veličina kartice u vrtešci: odnos 3:4.2. */
-@utility card-size {
-  width: var(--card-w);
-  aspect-ratio: 3 / 4.2;
-}
-
-/* Visina vrteške: kartica + prostor za senku. */
-@utility carousel-height {
-  height: calc(var(--card-w) * 1.4 + 32px);
-}
-
-/* Zamućena fotografija iza vrteške (filter po temi). */
+/* Zamućena fotografija u pozadini plaćanja (filter po temi). */
 @utility backdrop-photo {
   filter: var(--backdrop-filter);
   transform: scale(1.2);

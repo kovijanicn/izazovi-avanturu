@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedTrips, getTripBySlug } from "@/lib/db/trips";
 import { sr } from "@/i18n/sr";
-import { BlurredBackdrop } from "@/components/carousel/BlurredBackdrop";
+import { BlurredBackdrop } from "@/components/ui/BlurredBackdrop";
 import { TopBar } from "@/components/ui/TopBar";
 import { CheckoutRoute } from "@/components/checkout/CheckoutRoute";
 import { priceInfo } from "@/components/checkout/price";

@@ -77,8 +77,8 @@ export default async function TripPage({ params }: Params) {
       <TripOpenTracker slug={trip.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />
       <main className="trip-page relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pb-0">
-        {/* Hero: na telefonu ista slika, snimak i naslov kao na kartici; na desktopu fotografija prelazi u boju pozadine. */}
-        <div data-trip-hero={trip.slug} className="relative h-[66svh] min-h-[380px] w-full overflow-hidden rounded-b-[var(--radius-panel)] max-lg:text-on-photo lg:mx-auto lg:min-h-[420px] lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
+        {/* Hero: ista slika, snimak i naslov kao na kartici sa početne. */}
+        <div data-trip-hero={trip.slug} className="relative h-[66svh] min-h-[380px] w-full overflow-hidden rounded-b-[var(--radius-panel)] text-on-photo lg:mx-auto lg:min-h-[420px] lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
           <Image
             src={trip.coverImage}
             alt={sr.trip.coverAlt(trip.title, trip.region)}
@@ -89,14 +89,13 @@ export default async function TripPage({ params }: Params) {
           />
           {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
           {trip.trailer && <TrailerHero trailer={trip.trailer} />}
-          {!trip.trailer && cardVideo[trip.slug] && <CardVideo slug={trip.slug} src={cardVideo[trip.slug]!} />}
-          {/* Gore: blago zatamnjenje ispod plutajućih dugmadi. Dole: prelaz u pozadinu, ispod teksta (na desktopu ranije,
-              da red sa regionom ostane čitljiv i preko svetlog snimka). */}
+          {!trip.trailer && cardVideo[trip.slug] && <CardVideo slug={trip.slug} {...cardVideo[trip.slug]} />}
+          {/* Zatamnjenje ispod dugmadi gore i ispod naslova dole. */}
           <div className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent)]" />
-          <div className="absolute inset-x-0 bottom-0 h-72 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] lg:inset-0 lg:h-auto lg:bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--bg)_85%,transparent)_62%,var(--bg)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-72 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] lg:h-80" />
 
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] lg:px-6 lg:pt-6">
-            <BackToTrips slug={trip.slug} className={`${glassCircle} max-lg:flex max-lg:w-auto max-lg:gap-1 max-lg:pr-4 max-lg:pl-3`} />
+            <BackToTrips slug={trip.slug} />
             <div className="flex items-center gap-2">
               <ThemeToggle className={glassCircle} />
               <Link href="/account" aria-label={sr.nav.account} className={glassCircle}>
@@ -105,16 +104,10 @@ export default async function TripPage({ params }: Params) {
             </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 px-5 pb-6 lg:px-12 lg:pb-12">
-            <p className="text-t5 text-ink-2 max-lg:hidden">
-              {trip.region} · {trip.country}
-            </p>
-            <h1 className="trip-hero-title w-fit text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em] lg:mt-1 lg:text-d1">{trip.title}</h1>
-            <p className="mt-2 text-t4 lg:hidden">{trip.region}</p>
-            <p className="text-t5 tabular-nums lg:mt-1 lg:text-t4">
-              <span className="lg:hidden">{trip.dateLabel.replace(" · ", ", ")}</span>
-              <span className="max-lg:hidden">{trip.dateLabel}</span>
-            </p>
+          <div className="absolute inset-x-0 bottom-0 px-5 pb-6 md:px-10 md:pb-9">
+            <h1 className="trip-hero-title w-fit text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em] md:text-d1">{trip.title}</h1>
+            <p className="mt-2 text-t4 md:text-d3 md:font-normal">{trip.region}</p>
+            <p className="text-t5 tabular-nums md:mt-1 md:text-t4">{trip.dateLabel.replace(" · ", ", ")}</p>
             {trip.trailer && <TrailerButton trailer={trip.trailer} title={trip.title} />}
           </div>
         </div>

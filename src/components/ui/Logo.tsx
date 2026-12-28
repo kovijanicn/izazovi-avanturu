@@ -13,7 +13,7 @@ export function Logo({ className = "" }: { className?: string }) {
         height={270}
         sizes="128px"
         loading="eager"
-        className="h-9 w-[120px] min-w-0 object-contain object-left md:h-6 md:w-20"
+        className="h-9 w-[120px] min-w-0 object-contain object-left"
       />
     </Link>
   );

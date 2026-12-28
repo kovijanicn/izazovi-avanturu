@@ -28,14 +28,11 @@ function RouteIcon({ className }: { className?: string }) {
 /** Stranice na kojima prekidač stoji. Proizvod, korpa i putovanje na dnu imaju svoje dugme za kupovinu. */
 const PAGES = ["/", "/merch", "/account"];
 
-/** Prostor koji stranica ostavlja na dnu za prekidač. */
-export const tabsPad = "pb-[calc(var(--safe-bottom)+84px)]";
-
 /**
- * Donji prekidač na telefonu („Putovanja | Merch"). Živi u korenskom rasporedu, pa pri prelasku
+ * Prekidač „Putovanja | Merch": na telefonu dole, na računaru gore u sredini. Živi u korenskom rasporedu, pa pri prelasku
  * sa stranice na stranicu ostaje na mestu, a samo oznaka klizne na izabrano.
  */
-export function PhoneTabs() {
+export function MainTabs() {
   const pathname = usePathname();
   if (!PAGES.includes(pathname)) return null;
   const items = [
@@ -46,8 +43,8 @@ export function PhoneTabs() {
   return (
     <nav
       aria-label={sr.nav.main}
-      className={`phone-tabs pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--safe-bottom)+12px)] md:hidden ${
-        pathname === "/" ? "" : "bg-[linear-gradient(180deg,transparent,var(--bg)_45%)] pt-8"
+      className={`phone-tabs pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--safe-bottom)+12px)] md:absolute md:inset-x-auto md:top-[calc(var(--safe-top)+18px)] md:bottom-auto md:left-[44%] md:w-[248px] md:-translate-x-1/2 md:p-0 lg:left-1/2 lg:w-[320px] ${
+        pathname === "/" ? "" : "max-md:bg-[linear-gradient(180deg,transparent,var(--bg)_45%)] max-md:pt-8"
       }`}
     >
       <ul className="pointer-events-auto relative grid h-14 grid-cols-2 rounded-full bg-[var(--switch)] p-1">

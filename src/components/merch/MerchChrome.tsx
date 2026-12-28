@@ -1,9 +1,8 @@
 import { TopBar } from "@/components/ui/TopBar";
 import { Footer } from "@/components/ui/Footer";
 import { CartButton } from "./CartButton";
-import { MerchSwitcher } from "./MerchSwitcher";
 
-/** Okvir merch stranica: gornja traka sa korpom, sadržaj, futer; opciono plutajući prekidač „Rute | Merch". */
+/** Okvir merch stranica: gornja traka sa korpom, sadržaj, futer; na telefonu prostor za donji prekidač. */
 export function MerchChrome({
   children,
   switcher = false,
@@ -17,7 +16,7 @@ export function MerchChrome({
   className?: string;
 }) {
   const footerPad = switcher
-    ? "pb-[calc(var(--safe-bottom)+88px)]" // isto na telefonu (PhoneTabs) i desktopu (MerchSwitcher)
+    ? "max-md:pb-[calc(var(--safe-bottom)+88px)]"
     : bottomBar === "md"
       ? "pb-[calc(var(--safe-bottom)+104px)] md:pb-[calc(var(--safe-bottom)+16px)]"
       : bottomBar === "lg"
@@ -28,11 +27,6 @@ export function MerchChrome({
       <TopBar actions={<CartButton />} />
       <div className="flex-1">{children}</div>
       <Footer className={footerPad} />
-      {switcher && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--safe-bottom)+16px)] z-30 hidden justify-center md:flex md:bottom-[calc(var(--safe-bottom)+24px)]">
-          <MerchSwitcher active="merch" className="pointer-events-auto" />
-        </div>
-      )}
     </main>
   );
 }

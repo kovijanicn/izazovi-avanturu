@@ -5,19 +5,12 @@ function Bone({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`bg-fill ${className}`} />;
 }
 
-/** Početna i sve ostalo: na telefonu velika kartica, na desktopu naslov i centralna kartica. */
+/** Početna i sve ostalo: jedna velika kartica. */
 export function HomeSkeleton() {
   return (
     <main role="status" aria-label={sr.loading.page} className="flex min-h-dvh flex-col items-center bg-bg">
-      <div className="flex h-dvh w-full flex-col px-[26px] pt-[calc(var(--safe-top)+73px)] pb-[calc(var(--safe-bottom)+172px)] md:hidden">
+      <div className="picker-scene flex h-dvh w-full flex-col px-(--side) pt-[calc(var(--safe-top)+73px)] pb-[calc(var(--safe-bottom)+172px)] md:min-h-[600px] md:pt-[calc(var(--safe-top)+88px)] md:pb-[calc(var(--safe-bottom)+136px)]">
         <Bone className="flex-1 rounded-[var(--radius-panel)]" />
-      </div>
-      <div className="hidden flex-col items-center md:flex">
-        <Bone className="mt-28 h-16 w-80 rounded-full" />
-        <Bone className="mt-3 h-4 w-40 rounded-full" />
-        <div className="carousel-height mt-6 grid place-items-center">
-          <Bone className="card-size rounded-[var(--radius-panel)]" />
-        </div>
       </div>
     </main>
   );
