@@ -29,7 +29,7 @@ export default async function ProductPage({ params }: Props) {
   const [product, partner] = await Promise.all([getProductBySlug((await params).slug), getPartnerPublic()]);
   if (!product) notFound();
   return (
-    <MerchChrome bottomBar="md">
+    <MerchChrome bottomBar="md" photoTop>
       <ProductDetail product={product} partner={partner} />
     </MerchChrome>
   );

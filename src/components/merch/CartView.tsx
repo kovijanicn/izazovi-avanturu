@@ -10,6 +10,7 @@ import { btnPrimary, btnSecondary } from "@/components/ui/button";
 import { PlusIcon } from "@/components/ui/icons";
 import { cart, useCart } from "./cart";
 import { BagIcon, MinusIcon } from "./icons";
+import { BottomBar } from "./BottomBar";
 import { Summary } from "./Summary";
 import { useQuote } from "./useQuote";
 
@@ -35,8 +36,8 @@ export function CartView() {
   if (lines === null || (lines.length > 0 && state.status === "loading")) {
     return (
       <div role="status" aria-label={c.checking} className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="panel h-64" />
-        <div className="panel h-56" />
+        <div className="h-40 rounded-[var(--radius-panel)] bg-field" />
+        <div className="h-56 rounded-[var(--radius-panel)] bg-field" />
       </div>
     );
   }
@@ -70,37 +71,37 @@ export function CartView() {
   const quote = state.quote;
   const blocked = !quote.ok;
 
-  const continueBtn = (label: string) =>
+  const continueBtn = (label: React.ReactNode) =>
     blocked ? (
-      <span aria-disabled className={`${btnPrimary} pointer-events-none w-full opacity-60`}>
+      <span aria-disabled className={`${btnPrimary} pointer-events-none h-14 w-full gap-3 opacity-60`}>
         {label}
       </span>
     ) : (
-      <Link href="/merch/porudzbina" className={`${btnPrimary} w-full`}>
+      <Link href="/merch/porudzbina" className={`${btnPrimary} h-14 w-full gap-3`}>
         {label}
       </Link>
     );
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-      <ul className="panel divide-y divide-hairline px-4 md:px-6">
+    <div className="mt-4 grid gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-16">
+      <ul className="divide-y divide-hairline">
         {quote.lines.map((l) => {
           const issue = issueText(l);
           const variant = [l.colorLabel, l.size].filter(Boolean).join(" · ");
           return (
-            <li key={l.variantId} className="flex gap-4 py-4">
+            <li key={l.variantId} className="flex gap-4 py-5 md:gap-6">
               <Link
                 href={l.slug ? `/merch/${l.slug}` : "/merch"}
-                className="relative size-18 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill md:size-24"
+                className="relative h-30 w-24 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill md:h-40 md:w-32"
                 tabIndex={-1}
                 aria-hidden
               >
-                {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="96px" className="object-cover" />}
+                {l.imageUrl && <Image src={l.imageUrl} alt="" fill sizes="128px" className="object-cover" />}
               </Link>
-              <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="truncate text-t4 font-semibold">{l.name || "—"}</p>
+                    <p className="text-t4 font-semibold md:text-t3">{l.name || "—"}</p>
                     {variant && <p className="text-t5 text-ink-2">{variant}</p>}
                   </div>
                   <p className="shrink-0 text-t4 font-semibold tabular-nums">{rsd(l.lineTotalCents)}</p>
@@ -110,7 +111,7 @@ export function CartView() {
                     {issue}
                   </p>
                 )}
-                <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                   {l.maxQuantity > 0 ? (
                     <div role="group" aria-label={c.qty} className="-ml-1 flex items-center rounded-full bg-fill">
                       <button
@@ -152,7 +153,7 @@ export function CartView() {
         })}
       </ul>
 
-      <aside className="panel p-6 lg:sticky lg:top-24">
+      <aside className="panel buy-panel border-hairline p-6 max-lg:border-t max-lg:pt-6! lg:sticky lg:top-8">
         <Summary quote={quote} />
         {blocked && (
           <p role="alert" className="mt-4 text-t5 text-danger">
@@ -160,18 +161,18 @@ export function CartView() {
           </p>
         )}
         <div className="mt-6 hidden lg:block">{continueBtn(c.continue)}</div>
-        <p className="mt-4 text-t6 text-ink-2">{c.seller(quote.partner.company.name)}</p>
-        <p className="mt-1 text-t6 text-ink-2">{c.separate}</p>
+        <p className="mt-4 text-t5 text-ink-2">{c.seller(quote.partner.company.name)}</p>
+        <p className="mt-1 text-t5 text-ink-2">{c.separate}</p>
       </aside>
 
-      {/* Telefon/tablet: lepljiva traka sa ukupnim iznosom i dugmetom. */}
-      <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-40 flex h-18 items-center justify-between gap-4 rounded-full pr-3 pl-6 lg:hidden">
-        <div className="min-w-0">
-          <p className="text-t3 font-semibold tabular-nums">{rsd(quote.totalCents)}</p>
-          <p className="text-t6 text-ink-2">{c.total}</p>
-        </div>
-        <div className="shrink-0">{continueBtn(c.continueShort)}</div>
-      </div>
+      <BottomBar hideFrom="lg">
+        {continueBtn(
+          <>
+            {c.continue}
+            <span className="tabular-nums">{rsd(quote.totalCents)}</span>
+          </>,
+        )}
+      </BottomBar>
     </div>
   );
 }

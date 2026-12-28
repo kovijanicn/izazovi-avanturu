@@ -16,17 +16,17 @@ export default async function LoginPage({
   const target = sanitizeNextPath(next, "/account");
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col bg-bg">
+    <main className="relative isolate flex clean-page min-h-dvh flex-col bg-bg">
       <TopBar />
-      <div className="mx-auto mt-8 w-full max-w-[440px] px-4 md:mt-16">
-        <div className="panel p-6 md:p-8">
+      <div className="mx-auto mt-8 w-full max-w-[440px] px-5 md:mt-16">
+        <div>
           <LoginScreen
             next={target}
             error={error === "link_expired" ? sr.login.linkExpired : error ? sr.login.authError : null}
           />
         </div>
       </div>
-      <Footer className="mt-auto pt-20" />
+      <Footer className="mt-auto pt-20 max-md:px-5" />
     </main>
   );
 }

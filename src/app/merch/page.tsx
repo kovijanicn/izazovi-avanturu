@@ -22,10 +22,10 @@ export default async function MerchPage() {
         {products.length === 0 ? (
           <p className="mt-16 text-center text-t4 text-ink-2">{merch.empty}</p>
         ) : (
-          <ul aria-label={merch.gridLabel} className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-12 md:grid-cols-3 md:gap-x-6 md:gap-y-12 lg:grid-cols-4">
+          <ul aria-label={merch.gridLabel} className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-12 md:grid-cols-3 md:gap-x-6 md:gap-y-12">
             {products.map((p, i) => (
               <li key={p.id} data-tab-item>
-                <ProductCard product={p} priority={i < 2} />
+                <ProductCard product={p} priority={i < 3} />
               </li>
             ))}
           </ul>

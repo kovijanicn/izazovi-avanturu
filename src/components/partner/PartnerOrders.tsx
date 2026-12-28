@@ -72,7 +72,7 @@ export function PartnerOrders() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t.orders.search}
             aria-label={t.orders.searchLabel}
-            className={`${inputCls.replace("light:bg-bg", "light:bg-elevated")} h-12 pl-12 md:max-w-[480px]`}
+            className={`${inputCls.replace("bg-field", "bg-fill light:bg-elevated")} h-12 pl-12 md:max-w-[480px]`}
           />
         </div>
         <div role="group" aria-label={t.orders.filterLabel} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">

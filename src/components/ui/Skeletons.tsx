@@ -23,10 +23,10 @@ export function HomeSkeleton() {
 /** Merch: mreža proizvoda (bez kartice sa početne, da pri prelasku ništa ne trepne). */
 export function MerchSkeleton() {
   return (
-    <main role="status" aria-label={sr.loading.page} className="merch-page relative min-h-dvh bg-bg px-4 pt-[calc(var(--safe-top)+230px)] md:px-8">
+    <main role="status" aria-label={sr.loading.page} className="clean-page relative min-h-dvh bg-bg px-4 pt-[calc(var(--safe-top)+230px)] md:px-8">
       <TopBar className="absolute! inset-x-0 top-0" />
-      <div data-tab-skeleton className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
+      <div data-tab-skeleton className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-6">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
           <Bone key={i} className="aspect-[4/5] rounded-[var(--radius-panel)]" />
         ))}
       </div>
@@ -56,19 +56,12 @@ export function TripSkeleton() {
   );
 }
 
-/** Lista kupljenih putovanja (nalog). */
-export function ListSkeleton({ rows = 2 }: { rows?: number }) {
+/** Kupljena putovanja: velike kartice sa fotografijom. */
+export function ListSkeleton() {
   return (
-    <ul className="mt-6 space-y-3" role="status" aria-label={sr.loading.page}>
-      {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="panel flex gap-4 p-3">
-          <Bone className="size-24 shrink-0 rounded-[var(--radius-inner)]" />
-          <div className="flex-1 pt-3">
-            <Bone className="h-4 w-3/5 rounded-full" />
-            <Bone className="mt-3 h-3 w-2/5 rounded-full" />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-2 md:gap-6" role="status" aria-label={sr.loading.page}>
+      <Bone className="aspect-[5/4] rounded-[var(--radius-panel)]" />
+      <Bone className="hidden aspect-[5/4] rounded-[var(--radius-panel)] md:block" />
+    </div>
   );
 }

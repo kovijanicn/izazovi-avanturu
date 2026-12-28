@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { DevicesResponse } from "@/types";
 import { sr } from "@/i18n/sr";
 import { btnSecondary } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { formatDateTime } from "@/components/ui/format";
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: DevicesResponse };
 
-/** „Uređaji": prijavljeni uređaji (najviše 3), odjava jednog i „Odjavi sve uređaje". */
+/** Red „Uređaji" koji se otvara na dodir: prijavljeni uređaji (najviše 3), odjava jednog i „Odjavi sve uređaje". */
 export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
@@ -25,10 +25,6 @@ export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void 
       setState({ status: "error" });
     }
   }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   async function signOut(id: string) {
     setBusy(id);
@@ -58,21 +54,28 @@ export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void 
   }
 
   return (
-    <section aria-labelledby="devices-title" className="mt-12">
-      <h2 id="devices-title" className="px-1 text-t3 font-semibold">
+    <details
+      className="group"
+      onToggle={(e) => {
+        if (e.currentTarget.open) void load();
+      }}
+    >
+      <summary className="flex h-14 cursor-pointer list-none items-center justify-between text-t4 transition-opacity hover:opacity-70 [&::-webkit-details-marker]:hidden">
         {sr.account.devices.title}
-      </h2>
-      {state.status === "ready" && <p className="mt-1 px-1 text-t5 text-ink-2">{sr.account.devices.text(state.data.maxDevices)}</p>}
+        <ChevronRightIcon className="size-5 text-ink-2 transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="pb-4">
+      {state.status === "ready" && <p className="text-t5 text-ink-2">{sr.account.devices.text(state.data.maxDevices)}</p>}
 
       {state.status === "loading" && (
-        <div role="status" aria-label={sr.account.devices.loading} className="panel mt-4 space-y-4 px-6 py-5">
+        <div role="status" aria-label={sr.account.devices.loading} className="space-y-4 py-4">
           <div className="h-4 w-40 rounded-full bg-fill" />
           <div className="h-4 w-56 rounded-full bg-fill" />
         </div>
       )}
 
       {state.status === "error" && (
-        <div className="panel mt-4 p-6">
+        <div className="py-2">
           <p role="alert" className="text-t4">
             {sr.account.devices.error}
           </p>
@@ -83,7 +86,7 @@ export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void 
       )}
 
       {state.status === "ready" && (
-        <div className="panel mt-4 divide-y divide-hairline px-6">
+        <div className="mt-2 divide-y divide-hairline">
           <ul className="divide-y divide-hairline">
             {state.data.devices.map((d) => (
               <li key={d.id} className="flex min-h-16 items-center gap-4 py-3">
@@ -118,6 +121,7 @@ export function DevicesSection({ onSignedOutAll }: { onSignedOutAll: () => void 
           </button>
         </div>
       )}
-    </section>
+      </div>
+    </details>
   );
 }

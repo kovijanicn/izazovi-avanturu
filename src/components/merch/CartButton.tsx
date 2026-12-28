@@ -7,10 +7,10 @@ import { BagIcon } from "./icons";
 import { useCartCount } from "./cart";
 
 /** Ikonica korpe u gornjoj traci sa brojem stavki (broj je neutralan, ne akcenat). */
-export function CartButton() {
+export function CartButton({ className = `${circleButton} max-md:[background:transparent] max-md:[box-shadow:none] max-md:[backdrop-filter:none]` }: { className?: string }) {
   const count = useCartCount();
   return (
-    <Link href="/merch/korpa" aria-label={merch.cart.open(count)} className={`${circleButton} relative max-md:[background:transparent] max-md:[box-shadow:none] max-md:[backdrop-filter:none]`}>
+    <Link href="/merch/korpa" aria-label={merch.cart.open(count)} className={`${className} relative`}>
       <BagIcon className="size-5" />
       {count > 0 && (
         <span

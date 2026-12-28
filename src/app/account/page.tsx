@@ -24,7 +24,7 @@ export default async function AccountPage({
   }));
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col bg-bg">
+    <main className="relative isolate flex clean-page min-h-dvh flex-col bg-bg">
       <TopBar />
       <AccountView
         trips={trips}
@@ -35,7 +35,7 @@ export default async function AccountPage({
         unlocked={unlocked === "1"}
         unlockError={unlockError === "1"}
       />
-      <Footer className="mt-auto pt-20 max-md:pb-[calc(var(--safe-bottom)+88px)]" />
+      <Footer className="mt-auto pt-20 max-md:px-5 max-md:pb-[calc(var(--safe-bottom)+88px)]" />
     </main>
   );
 }

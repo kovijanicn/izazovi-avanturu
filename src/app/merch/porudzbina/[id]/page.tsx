@@ -123,35 +123,33 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
 
   return (
     <MerchChrome>
-      <div className="mx-auto w-full max-w-[1080px] px-4 pt-6 pb-24 md:px-8 md:pt-12">
+      <div className="mx-auto w-full max-w-[1080px] px-5 pt-6 pb-24 md:px-8 md:pt-12">
         {fresh && (
-          <section className="panel mb-6 flex gap-4 p-6 md:p-8" aria-labelledby="ord-ok">
-            <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
-              <CheckIcon className="size-6" />
+          <section className="mx-auto max-w-[620px] pb-12 text-center md:pb-20" aria-labelledby="ord-ok">
+            <span aria-hidden className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-on-accent">
+              <CheckIcon className="size-8" />
             </span>
-            <div className="min-w-0">
-              <h2 id="ord-ok" className="text-t2 font-semibold">
-                {o.confirmedTitle}
-              </h2>
-              <p className="mt-2 text-t4">
-                {o.confirmedText(company.name)} {o.next[order.paymentMethod](order.deliveryDays.min, order.deliveryDays.max)}
-              </p>
-              <p className="mt-2 text-t5 text-ink-2">{order.customer.email ? o.emailSent(order.customer.email) : o.noEmail}</p>
-            </div>
+            <h2 id="ord-ok" className="mt-6 text-[36px] leading-[1.05] font-semibold tracking-[-0.02em] text-balance md:text-d2">
+              {o.confirmedTitle}
+            </h2>
+            <p className="mt-4 text-t4 text-pretty">
+              {o.confirmedText(company.name)} {o.next[order.paymentMethod](order.deliveryDays.min, order.deliveryDays.max)}
+            </p>
+            <p className="mt-3 text-t5 text-ink-2">{order.customer.email ? o.emailSent(order.customer.email) : o.noEmail}</p>
           </section>
         )}
 
-        <div className="px-1">
+        <div>
           <h1 className="text-t2 font-semibold md:text-d3">{o.title(order.number)}</h1>
           <p className="mt-1 text-t5 text-ink-2">
             {o.placed(formatDateLong(order.createdAt))} · {merch.status[order.status]}
           </p>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
-          <div className="space-y-6">
+        <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-20">
+          <div className="space-y-12">
             {(showPay || showBank) && (
-              <section className="panel p-6 md:p-8" aria-labelledby="ord-pay">
+              <section className="panel" aria-labelledby="ord-pay">
                 <h2 id="ord-pay" className="text-t3 font-semibold">
                   {showPay ? merch.checkout.payment : o.bank}
                 </h2>
@@ -175,7 +173,7 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
               </section>
             )}
 
-            <section className="panel p-6 md:p-8" aria-labelledby="ord-tl">
+            <section className="panel" aria-labelledby="ord-tl">
               <h2 id="ord-tl" className="mb-6 text-t3 font-semibold">
                 {o.timeline}
               </h2>
@@ -189,14 +187,14 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
               {order.status === "cancelled" && <p className="mt-6 text-t5 text-ink-2">{o.cancelledNote}</p>}
             </section>
 
-            <section className="panel p-6 md:p-8" aria-labelledby="ord-items">
+            <section className="panel" aria-labelledby="ord-items">
               <h2 id="ord-items" className="mb-4 text-t3 font-semibold">
                 {o.items}
               </h2>
               <ul className="divide-y divide-hairline">
                 {order.items.map((it) => (
                   <li key={it.id} className="flex items-center gap-4 py-3">
-                    <span className="relative size-16 shrink-0 overflow-hidden rounded-[12px] bg-fill">
+                    <span className="relative size-16 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
                       {it.imageUrl && <Image src={it.imageUrl} alt="" fill sizes="64px" className="object-cover" />}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -226,8 +224,8 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
             </section>
           </div>
 
-          <aside className="space-y-6 lg:sticky lg:top-24">
-            <section className="panel p-6" aria-labelledby="ord-addr">
+          <aside className="space-y-10 lg:sticky lg:top-8">
+            <section className="panel" aria-labelledby="ord-addr">
               <h2 id="ord-addr" className="text-t4 font-semibold">
                 {o.deliveryTo}
               </h2>
@@ -244,7 +242,7 @@ export default async function MerchOrderPage({ params, searchParams }: Props) {
               <p className="mt-1 text-t5">{merch.checkout.methods[order.paymentMethod].label}</p>
             </section>
 
-            <section className="panel p-6" aria-labelledby="ord-seller">
+            <section className="panel" aria-labelledby="ord-seller">
               <h2 id="ord-seller" className="text-t4 font-semibold">
                 {o.seller}
               </h2>

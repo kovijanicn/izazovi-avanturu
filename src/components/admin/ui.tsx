@@ -3,7 +3,7 @@
 import { useId } from "react";
 
 export const inputCls =
-  "w-full rounded-[var(--radius-inner)] bg-fill px-4 text-t4 text-ink placeholder:text-ink-2 focus:shadow-[inset_0_0_0_2px_var(--ink)] focus:outline-none light:bg-bg aria-invalid:shadow-[inset_0_0_0_2px_var(--danger)]";
+  "w-full rounded-[var(--radius-inner)] bg-field px-4 text-t4 text-ink placeholder:text-ink-2 focus:shadow-[inset_0_0_0_2px_var(--ink)] focus:outline-none aria-invalid:shadow-[inset_0_0_0_2px_var(--danger)]";
 
 /** Polje forme: labela iznad, greška ispod (u ravni sa poljem). */
 export function Field({

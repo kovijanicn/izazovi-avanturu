@@ -20,7 +20,7 @@ export function ProductCard({ product, priority = false }: { product: MerchProdu
             alt={product.images[0]?.alt ?? ""}
             fill
             priority={priority}
-            sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+            sizes="(min-width: 1240px) 400px, (min-width: 768px) 33vw, 50vw"
             className={`object-cover transition-transform duration-500 ease-[var(--ease-spring-out)] group-hover:scale-[1.03] ${soldOut ? "opacity-55" : ""}`}
           />
         )}
@@ -30,8 +30,8 @@ export function ProductCard({ product, priority = false }: { product: MerchProdu
           </span>
         )}
       </div>
-      <h2 className="mt-3 px-1 text-t5 font-semibold md:text-t4">{product.name}</h2>
-      <p className="px-1 text-t5 text-ink-2 tabular-nums">{price.varies ? merch.from(priceLabel) : priceLabel}</p>
+      <h2 className="mt-3 px-1 text-t4 font-semibold md:mt-4 md:text-t3">{product.name}</h2>
+      <p className="px-1 text-t5 text-ink-2 tabular-nums md:text-t4">{price.varies ? merch.from(priceLabel) : priceLabel}</p>
     </Link>
   );
 }

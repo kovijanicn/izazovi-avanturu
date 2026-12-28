@@ -55,8 +55,8 @@ export function CheckoutForm() {
   if (lines === null || (lines.length > 0 && state.status === "loading")) {
     return (
       <div role="status" aria-label={merch.cart.checking} className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="panel h-[520px]" />
-        <div className="panel h-72" />
+        <div className="h-[520px] rounded-[var(--radius-panel)] bg-field" />
+        <div className="h-72 rounded-[var(--radius-panel)] bg-field" />
       </div>
     );
   }
@@ -164,8 +164,8 @@ export function CheckoutForm() {
     <Field label={label} error={errors[k]}>
       {(p) => (
         <>
-          <input {...p} {...props} name={k} value={form[k]} onChange={set(k)} className={`${inputCls} h-12`} />
-          {hint && !errors[k] && <p className="mt-2 text-t6 text-ink-2">{hint}</p>}
+          <input {...p} {...props} name={k} value={form[k]} onChange={set(k)} className={`${inputCls} h-14`} />
+          {hint && !errors[k] && <p className="mt-2 text-t5 text-ink-2">{hint}</p>}
         </>
       )}
     </Field>
@@ -178,17 +178,17 @@ export function CheckoutForm() {
   );
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
-      <div className="space-y-6">
+    <form ref={formRef} onSubmit={submit} noValidate className="mt-6 grid gap-12 md:mt-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-16">
+      <div className="space-y-12">
         {/* Telefon: ukupno odmah vidljivo (rezime je na dnu forme). */}
-        <Link href="/merch/korpa" className="panel flex h-16 items-center justify-between gap-4 px-6 lg:hidden">
+        <Link href="/merch/korpa" className="flex h-14 items-center justify-between gap-4 rounded-[var(--radius-inner)] px-4 shadow-[inset_0_0_0_1px_var(--hairline)] lg:hidden">
           <span className="text-t5 text-ink-2">
             {merch.cart.title} · {quote.lines.reduce((n, l) => n + l.quantity, 0)} kom.
           </span>
           <span className="text-t4 font-semibold tabular-nums">{rsd(quote.totalCents)}</span>
         </Link>
-        <section className="panel p-6 md:p-8" aria-labelledby="co-contact">
-          <h2 id="co-contact" className="mb-6 text-t3 font-semibold">
+        <section className="panel" aria-labelledby="co-contact">
+          <h2 id="co-contact" className="mb-5 text-t3 font-semibold md:text-d3">
             {t.contact}
           </h2>
           <div className="space-y-4">
@@ -200,8 +200,8 @@ export function CheckoutForm() {
           </div>
         </section>
 
-        <section className="panel p-6 md:p-8" aria-labelledby="co-address">
-          <h2 id="co-address" className="mb-6 text-t3 font-semibold">
+        <section className="panel" aria-labelledby="co-address">
+          <h2 id="co-address" className="mb-5 text-t3 font-semibold md:text-d3">
             {t.address}
           </h2>
           <div className="space-y-4">
@@ -227,8 +227,8 @@ export function CheckoutForm() {
           </div>
         </section>
 
-        <fieldset className="panel p-6 md:p-8">
-          <legend className="float-left mb-6 w-full text-t3 font-semibold">{t.payment}</legend>
+        <fieldset className="panel">
+          <legend className="float-left mb-5 w-full text-t3 font-semibold md:text-d3">{t.payment}</legend>
           <div className="clear-both space-y-3">
             {methods.map((m) => {
               const on = selected === m;
@@ -236,7 +236,7 @@ export function CheckoutForm() {
                 <label
                   key={m}
                   className={`flex cursor-pointer gap-4 rounded-[var(--radius-inner)] p-4 transition-shadow ${
-                    on ? "bg-fill shadow-[inset_0_0_0_2px_var(--ink)]" : "bg-fill/60 hover:bg-fill"
+                    on ? "shadow-[inset_0_0_0_2px_var(--ink)]" : "shadow-[inset_0_0_0_1px_var(--hairline)] hover:bg-field"
                   }`}
                 >
                   <input
@@ -266,9 +266,9 @@ export function CheckoutForm() {
         </div>
       </div>
 
-      <aside className="space-y-4 lg:sticky lg:top-24">
-        <section className="panel p-6" aria-labelledby="co-summary">
-          <h2 id="co-summary" className="mb-4 text-t3 font-semibold">
+      <aside className="panel buy-panel p-6 lg:sticky lg:top-8">
+        <section aria-labelledby="co-summary">
+          <h2 id="co-summary" className="mb-5 text-t3 font-semibold max-lg:md:text-d3">
             {t.summary}
           </h2>
           <ul className="mb-6 space-y-3">
@@ -281,7 +281,7 @@ export function CheckoutForm() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-t5 font-semibold">{l.name}</span>
-                    <span className="block text-t6 text-ink-2">
+                    <span className="block text-t5 text-ink-2">
                       {[l.colorLabel, l.size, `${l.quantity} kom.`].filter(Boolean).join(" · ")}
                     </span>
                   </span>
@@ -296,7 +296,7 @@ export function CheckoutForm() {
           </Link>
         </section>
 
-        <section className="panel p-6">
+        <section className="mt-6 border-t border-hairline pt-6">
           <label className="flex cursor-pointer gap-3">
             <input
               type="checkbox"
@@ -308,7 +308,7 @@ export function CheckoutForm() {
               }}
               aria-invalid={Boolean(errors.terms)}
               aria-describedby={errors.terms ? "co-terms-err" : undefined}
-              className="mt-0.5 size-5 shrink-0 accent-[var(--ink)]"
+              className="size-6 shrink-0 accent-[var(--ink)]"
             />
             <span className="text-t5">
               {t.terms(partner.company.name)}{" · "}
@@ -328,8 +328,8 @@ export function CheckoutForm() {
             </p>
           )}
           <div className="mt-6">{submitBtn}</div>
-          <p className="mt-4 text-t6 text-ink-2">{t.sellerNote(partner.company.name)}</p>
-          <p className="mt-1 text-t6 text-ink-2">
+          <p className="mt-4 text-t5 text-ink-2">{t.sellerNote(partner.company.name)}</p>
+          <p className="mt-1 text-t5 text-ink-2">
             {t.privacy}{" "}
             <Link href="/privatnost" className="underline underline-offset-2">
               {t.privacyLink}

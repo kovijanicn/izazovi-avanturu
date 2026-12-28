@@ -9,7 +9,10 @@ import { formatPrice } from "@/lib/pricing";
 import { variantAvailability, variantPrice } from "@/lib/merch/availability";
 import { btnPrimary } from "@/components/ui/button";
 import { ChevronLeftIcon } from "@/components/ui/icons";
-import { useToast } from "@/components/ui/Toast";
+import { glassCircle } from "@/components/ui/TopBar";
+import { sr } from "@/i18n/sr";
+import { BottomBar } from "./BottomBar";
+import { CartButton } from "./CartButton";
 import { cart } from "./cart";
 import { ReturnIcon, RulerIcon, StoreIcon, TruckIcon } from "./icons";
 import { Sheet } from "./Sheet";
@@ -19,7 +22,6 @@ const rsd = (c: number) => formatPrice(c, "RSD");
 
 /** Stranica proizvoda: galerija, boja, veličina, tabela veličina, stanje, isporuka, lepljivo „Dodaj u korpu" na telefonu. */
 export function ProductDetail({ product, partner }: { product: MerchProduct; partner: MerchPartnerPublic }) {
-  const toast = useToast();
   const hasColors = product.colors.length > 0;
   const hasSizes = product.sizes.length > 0;
   const active = product.variants.filter((v) => v.active);
@@ -30,6 +32,8 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
   );
   const [size, setSize] = useState<string | null>(null);
   const [sizeError, setSizeError] = useState(false);
+  /** Izabrano je upravo dodato: dugme postaje „Otvori korpu" dok se izbor ne promeni. */
+  const [added, setAdded] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
   const sizesRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +58,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
 
   const selectColor = (key: string) => {
     setColor(key);
+    setAdded(false);
     setSlide(0);
     galleryRef.current?.scrollTo({ left: 0 });
     if (size && !variantFor(key, size)) setSize(null);
@@ -68,8 +73,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
     }
     if (!variant || availability === "sold_out") return;
     cart.add(variant.id);
-    const label = [product.colors.find((c) => c.key === variant.color)?.label, variant.size].filter(Boolean).join(", ");
-    toast.show({ title: merch.cart.added, text: merch.cart.addedText(product.name, label), durationMs: 3500 });
+    setAdded(true);
   };
 
   const disabled = Boolean(variant && availability === "sold_out");
@@ -89,33 +93,47 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
           ? t.unavailable
           : null;
 
-  const addButton = (
-    <button type="button" onClick={add} disabled={disabled} className={`${btnPrimary} md:w-full`}>
+  const choice = [product.colors.find((c) => c.key === color)?.label, size].filter(Boolean).join(", ");
+  const action = added ? (
+    <Link href="/merch/korpa" className={`${btnPrimary} h-14 w-full`}>
+      {t.openCart}
+    </Link>
+  ) : (
+    <button type="button" onClick={add} disabled={disabled} className={`${btnPrimary} h-14 w-full gap-3`}>
       {t.add}
+      <span className="tabular-nums md:hidden">{rsd(priceCents)}</span>
     </button>
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 pb-[calc(var(--safe-bottom)+120px)] md:px-8 md:pb-24">
-      <Link href="/merch" className="-ml-1 inline-flex h-11 items-center gap-1 pr-2 text-t5 text-ink-2 transition-colors hover:text-ink">
+    <div className="mx-auto w-full max-w-[1240px] px-5 pb-16 md:px-8 md:pb-24">
+      <Link href="/merch" className="-ml-1 hidden h-11 md:inline-flex items-center gap-1 pr-2 text-t5 text-ink-2 transition-colors hover:text-ink">
         <ChevronLeftIcon className="size-5" />
         {t.back}
       </Link>
 
-      <div className="mt-2 grid gap-8 md:mt-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
+      <div className="grid gap-6 md:mt-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
         {/* Galerija */}
-        <section aria-label={t.galleryLabel(product.name)} className="md:sticky md:top-24 md:self-start">
+        <section aria-label={t.galleryLabel(product.name)} className="relative -mx-5 md:sticky md:top-8 md:mx-0 md:self-start">
+          {/* Telefon: ista fotografija preko cele širine i ista dugmad kao na stranici putovanja. */}
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] md:hidden">
+            <Link href="/merch" className="flex h-11 items-center gap-1 rounded-full pr-4 pl-3 text-t5 font-semibold text-ink glass">
+              <ChevronLeftIcon className="size-5" />
+              {sr.nav.back}
+            </Link>
+            <CartButton className={glassCircle} />
+          </div>
           <div
             ref={galleryRef}
             onScroll={(e) => {
               const el = e.currentTarget;
               setSlide(Math.round(el.scrollLeft / el.clientWidth));
             }}
-            className="no-scrollbar -mx-4 flex snap-x snap-mandatory overflow-x-auto md:mx-0"
+            className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-b-[var(--radius-panel)] md:rounded-[var(--radius-panel)]"
           >
             {images.map((img, i) => (
-              <div key={img.url} className="w-full shrink-0 snap-center px-4 md:px-0">
-                <div className="relative aspect-square overflow-hidden rounded-[var(--radius-panel)] bg-fill">
+              <div key={img.url} className="w-full shrink-0 snap-center">
+                <div className="relative aspect-[1/1.1] max-h-[62svh] w-full bg-fill md:aspect-square md:max-h-none">
                   <Image
                     src={img.url}
                     alt={img.alt || t.photo(i + 1, images.length)}
@@ -129,7 +147,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
             ))}
           </div>
           {images.length > 1 && (
-            <div className="mt-3 flex justify-center gap-2 md:justify-start">
+            <div className="mt-1 flex justify-center md:mt-4 md:justify-start md:gap-3">
               {images.map((img, i) => (
                 <button
                   key={img.url}
@@ -141,7 +159,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
                     if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
                     setSlide(i);
                   }}
-                  className="grid size-11 place-items-center md:size-auto"
+                  className="grid size-9 place-items-center md:size-auto"
                 >
                   <span className={`block h-2 w-2 rounded-full transition-colors md:hidden ${i === slide ? "bg-ink" : "bg-fill-2"}`} />
                   <span
@@ -162,9 +180,9 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
           {product.isExample && (
             <p className="mb-2 inline-flex h-7 items-center rounded-full bg-fill px-3 text-t6 font-semibold text-ink-2">{merch.example}</p>
           )}
-          <h1 className="text-t2 font-semibold md:text-d2">{product.name}</h1>
-          <p className="mt-2 text-t3 font-semibold tabular-nums md:text-d3">{rsd(priceCents)}</p>
-          <p className="mt-4 text-t4 text-ink-2">{product.description}</p>
+          <h1 className="text-[36px] leading-[1.05] font-semibold tracking-[-0.02em] md:text-d2">{product.name}</h1>
+          <p className="mt-2 text-t3 font-normal tabular-nums md:text-d3 md:font-normal">{rsd(priceCents)}</p>
+          <p className="mt-4 max-w-[520px] text-t4 text-pretty">{product.description}</p>
 
           {hasColors && (
             <fieldset className="mt-8">
@@ -213,7 +231,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
                   </button>
                 )}
               </div>
-              <div ref={sizesRef} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2">
+              <div ref={sizesRef} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2">
                 {product.sizes.map((s) => {
                   const v = variantFor(color, s);
                   const out = !v || variantAvailability(v) === "sold_out";
@@ -227,6 +245,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
                       aria-label={out ? t.soldOutVariant(s) : s}
                       onClick={() => {
                         setSize(s);
+                        setAdded(false);
                         setSizeError(false);
                       }}
                       className={`relative h-14 overflow-hidden rounded-[var(--radius-inner)] text-t4 font-semibold tabular-nums transition-colors ${
@@ -255,14 +274,14 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
             </fieldset>
           )}
 
-          <p className="mt-6 min-h-6 text-t5 font-semibold" aria-live="polite">
-            {stockLine ?? (hasSizes ? t.chooseSize : "")}
+          <p className="mt-6 hidden min-h-6 text-t5 font-semibold md:block" aria-live="polite">
+            {added ? merch.cart.added : (stockLine ?? (hasSizes ? t.chooseSize : ""))}
           </p>
 
-          <div className="mt-4 hidden md:block">{addButton}</div>
+          <div className="mt-4 hidden md:block">{action}</div>
 
-          <ul className="mt-8 divide-y divide-hairline border-y border-hairline">
-            <li className="flex gap-4 py-4">
+          <ul className="mt-10 space-y-5 md:mt-12">
+            <li className="flex gap-4">
               <TruckIcon className="mt-0.5 size-5 shrink-0 text-ink-2" />
               <p className="text-t5">
                 {delivery.priceCents === 0 ? t.deliveryFree(etaMin, etaMax) : t.delivery(rsd(delivery.priceCents), etaMin, etaMax)}
@@ -271,7 +290,7 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
                 )}
               </p>
             </li>
-            <li className="flex gap-4 py-4">
+            <li className="flex gap-4">
               <ReturnIcon className="mt-0.5 size-5 shrink-0 text-ink-2" />
               <p className="text-t5">
                 {partner.returnsSummary}{" "}
@@ -280,11 +299,11 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
                 </Link>
               </p>
             </li>
-            <li className="flex gap-4 py-4">
+            <li className="flex gap-4">
               <StoreIcon className="mt-0.5 size-5 shrink-0 text-ink-2" />
               <p className="text-t5">
                 {t.soldBy(partner.company.name)}
-                <span className="block text-t6 text-ink-2">
+                <span className="block text-t5 text-ink-2">
                   {partner.company.address} · {merch.order.sellerLine(partner.company.pib, partner.company.mb)}
                 </span>
               </p>
@@ -306,14 +325,9 @@ export function ProductDetail({ product, partner }: { product: MerchProduct; par
         </section>
       </div>
 
-      {/* Telefon: lepljiva traka sa cenom i dugmetom. */}
-      <div className="glass-solid fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-40 flex h-18 items-center justify-between gap-4 rounded-full pr-3 pl-6 md:hidden">
-        <div className="min-w-0">
-          <p className="text-t3 font-semibold tabular-nums">{rsd(priceCents)}</p>
-          <p className="truncate text-t6 text-ink-2">{[product.colors.find((c) => c.key === color)?.label, size].filter(Boolean).join(" · ") || product.name}</p>
-        </div>
-        {addButton}
-      </div>
+      <BottomBar hideFrom="md" note={<span aria-live="polite">{added ? merch.cart.added : (stockLine && [choice, stockLine].filter(Boolean).join(" · ")) || (hasSizes ? t.chooseSize : t.inStock)}</span>}>
+        {action}
+      </BottomBar>
 
       {product.sizeChart && (
         <Sheet open={chartOpen} onClose={() => setChartOpen(false)} title={t.sizeChartTitle} closeLabel={t.close}>

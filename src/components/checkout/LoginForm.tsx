@@ -102,8 +102,8 @@ export function LoginForm({ next, onSignedIn, initialError = null }: Props) {
   if (sentTo) {
     return (
       <div>
-        <h1 className="text-t2 font-semibold">{sr.login.sentTitle}</h1>
-        <p className="mt-2 text-t5 text-ink-2">{sr.login.sentText(sentTo)}</p>
+        <h1 className="text-[36px] leading-[1.05] font-semibold tracking-[-0.02em]">{sr.login.sentTitle}</h1>
+        <p className="mt-3 text-t4 text-ink-2">{sr.login.sentText(sentTo)}</p>
         {error && (
           <p role="alert" className="mt-4 text-t5 text-danger">
             {error}
@@ -135,8 +135,8 @@ export function LoginForm({ next, onSignedIn, initialError = null }: Props) {
 
   return (
     <div>
-      <h1 className="text-t2 font-semibold">{sr.login.title}</h1>
-      <p className="mt-2 text-t5 text-ink-2">{sr.login.text}</p>
+      <h1 className="text-[36px] leading-[1.05] font-semibold tracking-[-0.02em]">{sr.login.title}</h1>
+      <p className="mt-3 text-t4 text-ink-2">{sr.login.text}</p>
 
       {error && (
         <p role="alert" className="mt-4 text-t5 text-danger">
@@ -165,7 +165,7 @@ export function LoginForm({ next, onSignedIn, initialError = null }: Props) {
           placeholder={sr.checkout.emailPlaceholder}
           aria-invalid={Boolean(fieldError)}
           aria-describedby={fieldError ? "login-email-error" : undefined}
-          className={`h-14 w-full rounded-[var(--radius-inner)] bg-fill px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none light:bg-bg ${
+          className={`h-14 w-full rounded-[var(--radius-inner)] bg-field px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none ${
             fieldError ? "shadow-[inset_0_0_0_2px_var(--danger)]" : "focus:shadow-[inset_0_0_0_2px_var(--ink)]"
           }`}
         />
@@ -190,7 +190,7 @@ export function LoginForm({ next, onSignedIn, initialError = null }: Props) {
         {sr.checkout.google}
       </button>
 
-      {!hasSupabase && <p className="mt-4 text-center text-t6 text-ink-2">{sr.login.demoNote}</p>}
+      {!hasSupabase && <p className="mt-4 text-center text-t5 text-ink-2">{sr.login.demoNote}</p>}
     </div>
   );
 }

@@ -221,50 +221,32 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={onDragEnd}
-            className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[var(--radius-panel)] bg-elevated px-6 pt-2 pb-[calc(var(--safe-bottom)+24px)] shadow-[inset_0_1px_0_var(--hairline)] focus:outline-none md:max-w-[440px] md:rounded-[var(--radius-panel)] md:p-8"
+            className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[var(--radius-panel)] bg-elevated px-6 pb-[calc(var(--safe-bottom)+24px)] shadow-[inset_0_1px_0_var(--hairline)] outline-none! md:max-w-[440px] md:rounded-[var(--radius-panel)] md:px-8 md:pb-8"
           >
+            {/* Ista fotografija i naslov kao na kartici: odmah se vidi šta se kupuje. Na telefonu se povlači nadole. */}
             <div
-              aria-hidden
               onPointerDown={(e) => dragControls.start(e)}
-              className="-mx-6 -mt-2 flex h-6 touch-none items-center justify-center md:hidden"
+              className="relative -mx-6 flex h-44 touch-none flex-col justify-end overflow-hidden bg-fill px-6 pb-5 text-on-photo md:-mx-8 md:h-52 md:touch-auto md:px-8"
             >
-              <span className="h-1 w-9 rounded-full bg-fill-2" />
-            </div>
-
-            <div className="flex items-center justify-between gap-4">
-              <h2 id="checkout-title" className="text-t3 font-semibold">
-                {sr.checkout.title}
+              <Image src={trip.coverImage} alt="" fill sizes="(min-width: 768px) 440px, 100vw" draggable={false} className="object-cover" />
+              <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.15),transparent_35%,rgb(0_0_0/0.8))]" />
+              <span aria-hidden className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-on-photo/80 md:hidden" />
+              <h2 id="checkout-title" className="relative text-t2 font-semibold">
+                <span className="sr-only">{sr.checkout.title}: </span>
+                {trip.title}
               </h2>
+              <p className="relative mt-1 text-t5">
+                {trip.region}, {sr.checkout.digitalAccess}
+              </p>
               <button
                 type="button"
                 onClick={onClose}
+                onPointerDown={(e) => e.stopPropagation()}
                 aria-label={sr.checkout.close}
-                className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
+                className="absolute top-4 right-4 grid size-11 place-items-center rounded-full text-ink glass transition-colors hover:[background:var(--fill)]"
               >
                 <CloseIcon className="size-5" />
               </button>
-            </div>
-
-            {/* Putovanje */}
-            <div className="mt-6 flex items-center gap-4">
-              <div className="relative size-18 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
-                <Image src={trip.coverImage} alt="" fill sizes="72px" className="object-cover" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-t4 font-semibold">{trip.title}</p>
-                <p className="truncate text-t5 text-ink-2">
-                  {trip.region} · {sr.checkout.digitalAccess}
-                </p>
-              </div>
-              <div className="text-right tabular-nums">
-                <p className="text-t4 font-semibold">{price.current}</p>
-                {price.original && (
-                  <s className="text-t6 text-ink-2">
-                    <span className="sr-only">{sr.trip.oldPrice}: </span>
-                    {price.original}
-                  </s>
-                )}
-              </div>
             </div>
 
             <AnimatePresence mode="wait" initial={false}>
@@ -276,7 +258,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                 transition={{ duration: 0.2 }}
               >
                 {step.name === "loading" && (
-                  <div className="mt-6 space-y-4 border-t border-hairline pt-6" role="status" aria-label={sr.checkout.loading}>
+                  <div className="mt-6 space-y-4" role="status" aria-label={sr.checkout.loading}>
                     <div className="h-14 rounded-[var(--radius-inner)] bg-fill" />
                     <div className="h-14 rounded-full bg-fill" />
                   </div>
@@ -284,7 +266,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
 
                 {(step.name === "form" || step.name === "redirecting") && (
                   <form onSubmit={pay} noValidate>
-                    <div className="mt-6 border-t border-hairline pt-4">
+                    <div className="mt-5">
                       {discount?.quote.discount && (
                         <div className="mb-2 flex items-baseline justify-between gap-4 text-t5 text-ink-2">
                           <span>{sr.checkout.discountLine(discount.code)}</span>
@@ -294,13 +276,21 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                         </div>
                       )}
                       <div className="flex items-baseline justify-between gap-4">
-                        <span className="text-t4 text-ink-2">{sr.checkout.total}</span>
-                        <span className="text-t3 font-semibold tabular-nums">{total}</span>
+                        <span className="text-t4">{sr.checkout.total}</span>
+                        <span className="text-t2 font-semibold tabular-nums">
+                          {price.original && (
+                            <s className="mr-2 text-t4 font-normal text-ink-2">
+                              <span className="sr-only">{sr.trip.oldPrice}: </span>
+                              {price.original}
+                            </s>
+                          )}
+                          {total}
+                        </span>
                       </div>
                     </div>
 
                     {step.email ? (
-                      <p className="mt-6 text-t5 text-ink-2">{sr.checkout.signedInAs(step.email)}</p>
+                      <p className="mt-4 text-t5 text-ink-2">{sr.checkout.signedInAs(step.email)}</p>
                     ) : (
                       <div className="mt-6">
                         <label htmlFor="checkout-email" className="mb-2 block text-t5 text-ink-2">
@@ -325,7 +315,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                           aria-invalid={Boolean(emailError)}
                           aria-describedby={emailError ? "checkout-email-error" : "checkout-email-hint"}
                           disabled={step.name === "redirecting"}
-                          className={`h-14 w-full rounded-[var(--radius-inner)] bg-fill px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none light:bg-bg ${
+                          className={`h-14 w-full rounded-[var(--radius-inner)] bg-field px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none ${
                             emailError ? "shadow-[inset_0_0_0_2px_var(--danger)]" : "focus:shadow-[inset_0_0_0_2px_var(--ink)]"
                           }`}
                         />
@@ -362,7 +352,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                     >
                       {step.name === "redirecting" ? sr.checkout.paying : sr.checkout.pay(total)}
                     </button>
-                    <p className="mt-4 text-center text-t6 text-ink-2">{sr.checkout.guarantee}</p>
+                    <p className="mt-4 text-center text-t5 text-ink-2">{sr.checkout.guarantee}</p>
                     <p className="mt-2 flex items-center justify-center gap-2 text-center text-t6 text-ink-2">
                       <LockIcon className="size-4 shrink-0" />
                       {demo ? sr.demo.payNote : sr.checkout.secureGuest}
@@ -371,7 +361,7 @@ export function CheckoutSheet({ open, onClose, trip, price }: Props) {
                 )}
 
                 {step.name === "owned" && (
-                  <div className="mt-6 border-t border-hairline pt-6 text-center">
+                  <div className="mt-8 text-center">
                     <div className="mx-auto grid size-14 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
                       <CheckIcon className="size-7" />
                     </div>

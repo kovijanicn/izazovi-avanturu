@@ -18,7 +18,7 @@ export function Summary({ quote }: { quote: MerchQuote }) {
         <dt className="text-ink-2">{c.delivery}</dt>
         <dd>{quote.deliveryCents === 0 ? c.deliveryFree : rsd(quote.deliveryCents)}</dd>
       </div>
-      <p className="text-t6 text-ink-2">
+      <p className="text-t5 text-ink-2">
         {c.deliveryEta(quote.deliveryDays.min, quote.deliveryDays.max)}
         {d.freeOverCents !== null && quote.deliveryCents > 0 && ` ${c.deliveryFreeOver(rsd(d.freeOverCents))}`}
       </p>

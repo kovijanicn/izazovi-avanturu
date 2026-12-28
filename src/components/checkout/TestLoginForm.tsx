@@ -6,7 +6,7 @@ import { sr } from "@/i18n/sr";
 import { btnLarge, btnSecondary } from "@/components/ui/button";
 
 const inputClass =
-  "h-14 w-full rounded-[var(--radius-inner)] bg-fill px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none focus:shadow-[inset_0_0_0_2px_var(--ink)] light:bg-bg";
+  "h-14 w-full rounded-[var(--radius-inner)] bg-field px-4 text-t4 text-ink placeholder:text-ink-2 focus:outline-none focus-visible:outline-none focus:shadow-[inset_0_0_0_2px_var(--ink)]";
 
 /**
  * Test nalog (samo demo režim, `GET /api/me` → `demo: true`): `POST /api/dev/test-login`.

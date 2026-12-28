@@ -14,7 +14,6 @@ import { useToast } from "@/components/ui/Toast";
 import { ListSkeleton } from "@/components/ui/Skeletons";
 import { btnPrimary, btnSecondary } from "@/components/ui/button";
 import { track } from "@/components/analytics/track";
-import { formatDateLong } from "@/components/ui/format";
 import { DevicesSection } from "./DevicesSection";
 
 export type AccountTrip = { id: string; slug: string; title: string; region: string; coverImage: string };
@@ -121,25 +120,21 @@ export function AccountView({
   const byId = new Map(trips.map((t) => [t.id, t]));
 
   const me = state.status === "ready" ? state.me : null;
+  const owned = (me?.purchases ?? []).flatMap((purchase) => {
+    const trip = byId.get(purchase.tripId);
+    return trip ? [{ purchase, trip }] : [];
+  });
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 pt-4 md:pt-12">
-
-      <h1 className="px-1 text-t2 font-semibold md:text-d2">{sr.account.myTrips}</h1>
-      {me?.user && (
-        <p className="mt-1 px-1 text-t5 text-ink-2">
-          {me.user.email}
-          {me.demo && <span className="text-t6"> · {sr.demo.label}</span>}
-        </p>
-      )}
-
+    <div className="mx-auto w-full max-w-[1000px] px-5 pt-4 md:pt-12">
+      <h1 className="text-[36px] leading-[1.05] font-semibold tracking-[-0.02em] md:text-d2">{sr.account.myTrips}</h1>
       {error && (
-        <p role="alert" className="mt-4 px-1 text-t5 text-danger">
+        <p role="alert" className="mt-4 text-t5 text-danger">
           {sr.checkout.error}
         </p>
       )}
       {unlockError && (
-        <p role="alert" className="mt-4 px-1 text-t5 text-danger">
+        <p role="alert" className="mt-4 text-t5 text-danger">
           {sr.account.unlockError}
         </p>
       )}
@@ -147,7 +142,7 @@ export function AccountView({
       {state.status === "loading" && <ListSkeleton />}
 
       {state.status === "error" && (
-        <div className="panel mt-6 p-6">
+        <div className="mt-6 max-w-[520px]">
           <p role="alert" className="text-t4">
             {sr.account.error}
           </p>
@@ -158,7 +153,7 @@ export function AccountView({
       )}
 
       {me && !me.user && checkEmailPanel && (
-        <div className="panel mt-6 p-6 text-center md:p-8">
+        <div className="mx-auto mt-10 max-w-[520px] text-center md:mt-16">
           <div className="mx-auto grid size-20 place-items-center rounded-full text-ink shadow-[inset_0_0_0_1.5px_var(--ink)]">
             <CheckIcon className="size-9" />
           </div>
@@ -172,15 +167,14 @@ export function AccountView({
       )}
 
       {me && !me.user && !checkEmailPanel && (
-        <div className="panel mt-6 p-6">
-          <p className="text-t4 font-semibold">{sr.account.notSignedIn}</p>
-          <p className="mt-1 text-t5 text-ink-2">{sr.account.notSignedInText}</p>
+        <div className="mt-6 max-w-[520px]">
+          <p className="text-t4 text-pretty">{sr.account.notSignedInText}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/" className={btnPrimary}>
-              {sr.account.browse}
-            </Link>
-            <Link href="/login?next=/account" className={btnSecondary}>
+            <Link href="/login?next=/account" className={`${btnPrimary} h-14 max-md:w-full`}>
               {sr.account.signIn}
+            </Link>
+            <Link href="/" className={`${btnSecondary} h-14 max-md:w-full`}>
+              {sr.account.browse}
             </Link>
           </div>
         </div>
@@ -188,56 +182,62 @@ export function AccountView({
 
       {me?.user && (
         <>
-          {me.purchases.length === 0 ? (
-            <div className="panel mt-6 p-6">
+          {owned.length === 0 ? (
+            <div className="mt-6 max-w-[520px]">
               <p className="text-t4 font-semibold">{sr.account.empty}</p>
               <Link href="/" className={`${btnPrimary} mt-6`}>
                 {sr.account.browse}
               </Link>
             </div>
           ) : (
-            <ul className="mt-6 space-y-3">
-              {me.purchases.map((p, i) => {
-                const trip = byId.get(p.tripId);
-                if (!trip) return null;
-                return (
-                  <motion.li
-                    key={p.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.05 * i, type: "spring", stiffness: 260, damping: 30 }}
+            <ul className={`mt-6 grid gap-4 md:mt-8 md:gap-6 ${owned.length > 1 ? "md:grid-cols-2" : ""}`}>
+              {owned.map(({ purchase: p, trip }, i) => (
+                <motion.li
+                  key={p.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.05 * i, type: "spring", stiffness: 260, damping: 30 }}
+                >
+                  {/* Ista kartica kao na početnoj: fotografija, naslov na njoj, jedno dugme. */}
+                  <Link
+                    href={p.status === "paid" ? `/moja-putovanja/${trip.slug}` : `/trip/${trip.slug}`}
+                    className={`group relative flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[var(--radius-panel)] bg-fill p-5 text-on-photo focus-visible:outline-offset-4 md:p-7 ${owned.length > 1 ? "" : "md:aspect-[2/1]"}`}
                   >
-                    <Link
-                      href={p.status === "paid" ? `/moja-putovanja/${trip.slug}` : `/trip/${trip.slug}`}
-                      className="panel flex gap-4 p-3 transition-colors hover:bg-fill"
-                    >
-                      <div className="relative size-24 shrink-0 overflow-hidden rounded-[var(--radius-inner)] bg-fill">
-                        <Image src={trip.coverImage} alt="" fill sizes="96px" className="object-cover" />
-                      </div>
-                      <div className="min-w-0 flex-1 pt-1">
-                        <p className="truncate text-t4 font-semibold">{trip.title}</p>
-                        <p className="text-t6 text-ink-2">
-                          {p.status !== "paid" && `${sr.account.status[p.status]} · `}
-                          {sr.account.purchasedOn(formatDateLong(p.createdAt))}
-                        </p>
-                        {p.status === "paid" && (
-                          <span className="mt-3 inline-flex h-9 items-center rounded-full bg-fill px-4 text-t5 font-semibold light:bg-fill-2">
-                            {sr.account.open}
-                          </span>
-                        )}
-                      </div>
-                      <ChevronRightIcon className="size-5 shrink-0 self-center text-ink-2" />
-                    </Link>
-                  </motion.li>
-                );
-              })}
+                    <Image
+                      src={trip.coverImage}
+                      alt=""
+                      fill
+                      priority={i < 2}
+                      sizes={owned.length > 1 ? "(min-width: 768px) 480px, 100vw" : "(min-width: 1000px) 960px, 100vw"}
+                      className="object-cover transition-transform duration-500 ease-[var(--ease-spring-out)] group-hover:scale-[1.03]"
+                    />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/4 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))]" />
+                    <span className="relative text-t2 font-semibold">{trip.title}</span>
+                    <span className="relative mt-1 text-t5">
+                      {p.status === "paid" ? trip.region : `${trip.region} · ${sr.account.status[p.status]}`}
+                    </span>
+                    {p.status === "paid" && (
+                      <span className="relative mt-4 inline-flex h-12 items-center self-start rounded-full bg-accent px-6 text-t4 font-semibold text-on-accent transition-colors group-hover:bg-accent-hover">
+                        {sr.account.open}
+                      </span>
+                    )}
+                  </Link>
+                </motion.li>
+              ))}
             </ul>
           )}
 
-          <p className="mt-6 px-1 text-t5 text-ink-2">{sr.account.otherDevice}</p>
-          {me.demo && <p className="mt-2 px-1 text-t6 text-ink-2">{sr.demo.accountNote}</p>}
-
-          <div className="panel mt-4 divide-y divide-hairline px-6">
+          <section aria-labelledby="account-title" className="mt-14 max-w-[640px] md:mt-20">
+            <h2 id="account-title" className="text-t3 font-semibold md:text-d3">
+              {sr.account.title}
+            </h2>
+            <p className="mt-1 text-t4 break-words">
+              {me.user.email}
+              {me.demo && <span className="text-ink-2"> · {sr.demo.label}</span>}
+            </p>
+            <p className="mt-2 text-t5 text-ink-2">{sr.account.otherDevice}</p>
+            {me.demo && <p className="mt-2 text-t5 text-ink-2">{sr.demo.accountNote}</p>}
+            <div className="mt-4 divide-y divide-hairline border-y border-hairline">
             <button
               type="button"
               onClick={() => void resendLink(me.user!.email)}
@@ -246,6 +246,7 @@ export function AccountView({
               {sr.account.sendLinkAgain}
               <ChevronRightIcon className="size-5 text-ink-2" />
             </button>
+            <DevicesSection onSignedOutAll={() => router.push("/login?next=/account")} />
             <button
               type="button"
               onClick={logout}
@@ -254,9 +255,8 @@ export function AccountView({
               {sr.account.logout}
               <ChevronRightIcon className="size-5 text-ink-2" />
             </button>
-          </div>
-
-          <DevicesSection onSignedOutAll={() => router.push("/login?next=/account")} />
+            </div>
+          </section>
         </>
       )}
     </div>

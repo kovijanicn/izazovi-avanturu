@@ -116,7 +116,7 @@ export function DiscountField({
           placeholder={sr.checkout.discountPlaceholder}
           aria-invalid={Boolean(status && !ok)}
           aria-describedby={message ? `${id}-msg` : undefined}
-          className={`h-12 min-w-0 flex-1 rounded-[var(--radius-inner)] bg-fill px-4 text-t4 text-ink uppercase placeholder:text-ink-2 placeholder:normal-case focus:outline-none focus-visible:outline-none light:bg-bg ${
+          className={`h-12 min-w-0 flex-1 rounded-[var(--radius-inner)] bg-field px-4 text-t4 text-ink uppercase placeholder:text-ink-2 placeholder:normal-case focus:outline-none focus-visible:outline-none ${
             status && !ok ? "shadow-[inset_0_0_0_2px_var(--danger)]" : "focus:shadow-[inset_0_0_0_2px_var(--ink)]"
           }`}
         />
