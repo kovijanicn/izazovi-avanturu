@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { sr } from "@/i18n/sr";
 import { UserIcon } from "@/components/ui/icons";
+import { Logo } from "@/components/ui/Logo";
+import { MyTripsLink } from "@/components/ui/PhoneTabs";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 /** Okrugla ikonica-dugme (44 px). Na telefonu stoji sama pa je staklena; na desktopu je u staklenoj traci. */
@@ -18,19 +20,15 @@ export const glassCircle =
 export function TopBar({ className = "", actions }: { className?: string; actions?: React.ReactNode }) {
   return (
     <header
-      className={`relative z-20 px-4 pt-[calc(var(--safe-top)+8px)] md:px-8 md:pt-[calc(var(--safe-top)+16px)] ${className}`}
+      className={`relative z-20 px-4 pt-[calc(var(--safe-top)+13px)] md:px-8 md:pt-[calc(var(--safe-top)+16px)] ${className}`}
     >
-      <div className="mx-auto flex max-w-[720px] items-center justify-between md:h-14 md:rounded-full md:pr-2 md:pl-6 md:glass">
-        <Link
-          href="/"
-          className="flex h-11 items-center pl-1 text-t5 font-semibold text-ink transition-opacity hover:opacity-70 md:pl-0"
-        >
-          {sr.nav.logo}
-        </Link>
+      <div className="mx-auto flex max-w-[720px] items-center justify-between md:h-14 md:rounded-full md:pr-3 md:pl-5 md:glass">
+        <Logo />
         <div className="flex items-center gap-2">
           {actions}
+          <MyTripsLink className="md:hidden" />
           <ThemeToggle className={circleButton} />
-          <Link href="/account" aria-label={sr.nav.account} className={circleButton}>
+          <Link href="/account" aria-label={sr.nav.account} className={`max-md:hidden ${circleButton}`}>
             <UserIcon className="size-5" />
           </Link>
         </div>

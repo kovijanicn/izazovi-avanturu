@@ -11,7 +11,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Footer } from "@/components/ui/Footer";
 import { glassCircle } from "@/components/ui/TopBar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { ChevronLeftIcon, ShieldIcon, UserIcon, StatIcon } from "@/components/ui/icons";
+import { ShieldIcon, UserIcon, StatIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/trip/Markdown";
 import { Gallery } from "@/components/trip/Gallery";
 import { Faq } from "@/components/trip/Faq";
@@ -21,6 +21,7 @@ import { BuyButton, PriceTag, PurchaseProvider } from "@/components/checkout/Pur
 import { priceInfo } from "@/components/checkout/price";
 import { IncludesList } from "@/components/trip/IncludesList";
 import { MapPreview } from "@/components/trip/MapPreview";
+import { BackToTrips } from "@/components/trip/BackToTrips";
 import { TripOpenTracker } from "@/components/trip/TripOpenTracker";
 import { DayCard } from "@/components/materials/DayCard";
 import { FactsGrid, FreeModule, ModuleOutline } from "@/components/trip/ModuleOutline";
@@ -74,14 +75,14 @@ export default async function TripPage({ params }: Params) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />
       <main className="relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+88px)] lg:pb-0">
         {/* Hero: ista fotografija kao na kartici; prelazi u boju pozadine. */}
-        <div className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
+        <div data-trip-hero={trip.slug} className="relative h-[60svh] min-h-[420px] w-full overflow-hidden lg:mx-auto lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
           <Image
             src={trip.coverImage}
             alt={sr.trip.coverAlt(trip.title, trip.region)}
             fill
             priority
             sizes="(max-width: 1023px) 100vw, 1240px"
-            className="hero-in object-cover"
+            className="object-cover"
           />
           {/* Najava: tiha petlja preko fotografije (ili samo poster), kad putovanje ima najavu. */}
           {trip.trailer && <TrailerHero trailer={trip.trailer} />}
@@ -91,9 +92,7 @@ export default async function TripPage({ params }: Params) {
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,color-mix(in_srgb,var(--bg)_80%,transparent)_72%,var(--bg)_100%)] lg:bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--bg)_85%,transparent)_62%,var(--bg)_100%)]" />
 
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-top)+8px)] lg:px-6 lg:pt-6">
-            <Link href="/" aria-label={sr.nav.back} className={glassCircle}>
-              <ChevronLeftIcon className="size-5" />
-            </Link>
+            <BackToTrips slug={trip.slug} className={glassCircle} />
             <div className="flex items-center gap-2">
               <ThemeToggle className={glassCircle} />
               <Link href="/account" aria-label={sr.nav.account} className={glassCircle}>
@@ -106,7 +105,7 @@ export default async function TripPage({ params }: Params) {
             <p className="text-t5 text-ink-2">
               {trip.region} · {trip.country}
             </p>
-            <h1 className="mt-1 text-t1 font-semibold lg:text-d1">{trip.title}</h1>
+            <h1 className="trip-hero-title mt-1 w-fit text-t1 font-semibold lg:text-d1">{trip.title}</h1>
             <p className="mt-1 text-t5 tabular-nums lg:text-t4">{trip.dateLabel}</p>
             {trip.trailer && <TrailerButton trailer={trip.trailer} title={trip.title} />}
           </div>

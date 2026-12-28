@@ -35,7 +35,7 @@ export default async function AccountPage({
         unlocked={unlocked === "1"}
         unlockError={unlockError === "1"}
       />
-      <Footer className="mt-auto pt-20" />
+      <Footer className="mt-auto pt-20 max-md:pb-[calc(var(--safe-bottom)+88px)]" />
     </main>
   );
 }

@@ -14,7 +14,6 @@ type Props = {
   progress: MotionValue<number>;
   geometry: MotionValue<Geometry>;
   active: boolean;
-  opening: boolean;
   onActivate: (index: number, e: React.MouseEvent<HTMLAnchorElement>) => void;
 };
 
@@ -23,7 +22,7 @@ type Props = {
  * sa decimalama dok se prevlači), pa se sve transformacije računaju u istom frejmu.
  * Fotografija i tekst na njoj su „tamni" u obe teme; menja se samo scena oko kartice.
  */
-export function TripCard({ trip, index, total, progress, geometry, active, opening, onActivate }: Props) {
+export function TripCard({ trip, index, total, progress, geometry, active, onActivate }: Props) {
   const t = useTransform(() => cardTransform(wrapDelta(index - progress.get(), total), geometry.get(), total));
   const x = useTransform(t, (v) => v.x);
   const scale = useTransform(t, (v) => v.scale);
@@ -48,11 +47,7 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
         className="card-size pointer-events-auto relative will-change-transform"
         style={{ x, scale, rotateY, opacity }}
       >
-        <motion.div
-          className="size-full"
-          animate={{ scale: opening && active ? 1.05 : 1 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="size-full">
           <Link
             href={`/trip/${trip.slug}`}
             draggable={false}
@@ -61,7 +56,7 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
             onClick={(e) => onActivate(index, e)}
             className="group relative block size-full rounded-[var(--radius-panel)] outline-offset-4 [filter:drop-shadow(var(--shadow-card))] select-none"
           >
-            <div className={`${active ? "card-notch" : ""} absolute inset-0 overflow-hidden rounded-[var(--radius-panel)] bg-fill`}>
+            <div data-trip-card={trip.slug} className={`${active ? "card-notch" : ""} absolute inset-0 overflow-hidden rounded-[var(--radius-panel)] bg-fill`}>
               <Image
                 src={trip.coverImage}
                 alt={sr.trip.coverAlt(trip.title, trip.region)}
@@ -77,7 +72,7 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
               <div className="absolute inset-x-0 bottom-0 p-6">
                 <div className="grid">
                   <motion.div style={{ opacity: bigTitle }} className="col-start-1 row-start-1 self-end">
-                    <h2 className="text-t2 font-semibold text-on-photo">{trip.title}</h2>
+                    <h2 data-trip-title className="w-fit text-t2 font-semibold text-on-photo">{trip.title}</h2>
                     <p className="mt-1 text-t5 text-on-photo-2">{trip.region}</p>
                   </motion.div>
                   <motion.div style={{ opacity: smallTitle }} aria-hidden className="col-start-1 row-start-1 self-end">
@@ -97,7 +92,7 @@ export function TripCard({ trip, index, total, progress, geometry, active, openi
               {sr.home.counter(index + 1, total)}
             </motion.span>
           </Link>
-        </motion.div>
+        </div>
       </motion.div>
     </motion.div>
   );

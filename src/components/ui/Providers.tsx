@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
+import { settle } from "./morph";
+import { PhoneTabs } from "./PhoneTabs";
 import { ToastProvider } from "./Toast";
 import { THEME_KEY, applyTheme, readTheme, storedTheme, syncThemeColor, systemTheme } from "./theme";
 
@@ -29,9 +32,14 @@ function useThemeSync() {
 /** Globalna podešavanja: animacije poštuju prefers-reduced-motion; tema prati uređaj. */
 export function Providers({ children }: { children: React.ReactNode }) {
   useThemeSync();
+  const pathname = usePathname();
+  useEffect(() => void settle(pathname), [pathname]);
   return (
     <MotionConfig reducedMotion="user">
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        {children}
+        <PhoneTabs />
+      </ToastProvider>
     </MotionConfig>
   );
 }

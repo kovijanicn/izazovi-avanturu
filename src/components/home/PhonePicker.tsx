@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Trip } from "@/types";
 import type { PriceInfo } from "@/components/checkout/types";
 import { cardVideo } from "@/content/home-story";
 import { sr } from "@/i18n/sr";
 import { btnPrimary } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { MyTripsLink, TabBar } from "./TabBar";
+import { Logo } from "@/components/ui/Logo";
+import { lastTrip, openTrip } from "@/components/ui/morph";
+import { MyTripsLink } from "@/components/ui/PhoneTabs";
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Koliko sledeće putovanje viri sa strane i razmak između kartica (px). */
 const SIDE = 26;
@@ -20,6 +25,7 @@ const GAP = 10;
  * Na aktivnoj kartici ide snimak bez zvuka, a isti kadar je zamućen i posvetljen u pozadini.
  */
 export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInfo[] }) {
+  const router = useRouter();
   const track = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLCanvasElement>(null);
   const [active, setActive] = useState(0);
@@ -34,8 +40,21 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
     track.current?.scrollTo({ left: i * step(), behavior: smooth ? "smooth" : "auto" });
   };
 
+  // Povratak sa stranice putovanja: stani na kartici sa koje se otišlo.
+  useIsoLayoutEffect(() => {
+    const i = trips.findIndex((t) => t.slug === lastTrip());
+    if (i > 0 && track.current) track.current.scrollLeft = i * step();
+  }, [trips]);
+
+  /** Otvara putovanje iz kartice; Ctrl/Cmd klik ostaje običan link. */
+  const open = (e: React.MouseEvent, slug: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openTrip(router, slug);
+  };
+
   return (
-    <main className="picker-scene relative isolate flex h-dvh flex-col overflow-hidden">
+    <main className="picker-scene relative isolate flex h-dvh flex-col overflow-hidden pb-[calc(var(--safe-bottom)+68px)]">
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
         {trips.map((t, i) =>
           Math.abs(i - active) > 1 ? null : (
@@ -65,8 +84,8 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
             <span key={t.id} className={`h-[3px] flex-1 rounded-full bg-ink transition-opacity ${i === active ? "" : "opacity-25"}`} />
           ))}
         </div>
-        <div className="flex h-15 items-center">
-          <p className="mr-auto text-t4 font-semibold whitespace-nowrap max-[349px]:text-t6">{sr.nav.logo}</p>
+        <div className="flex h-[78px] items-center">
+          <Logo className="mr-auto" />
           <MyTripsLink />
           <ThemeToggle className="-mr-3 grid size-12 shrink-0 place-items-center" />
         </div>
@@ -85,10 +104,11 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
           <Link
             key={t.id}
             href={`/trip/${t.slug}`}
+            data-trip-card={t.slug}
             draggable={false}
             aria-label={i === active ? sr.home.openTrip(t.title) : sr.home.showTrip(t.title)}
             onClick={(e) => {
-              if (i === active) return;
+              if (i === active) return open(e, t.slug);
               e.preventDefault();
               go(i);
             }}
@@ -109,7 +129,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
               <CardVideo src={cardVideo[t.slug]!} canvas={backdrop} onPlaying={(on) => setPlaying(on ? t.id : null)} />
             )}
             <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.8))] px-5 pt-28 pb-5">
-              <h2 className="text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em]">{t.title}</h2>
+              <h2 data-trip-title className="w-fit text-[min(44px,11.5vw)] leading-[1.02] font-semibold tracking-[-0.025em]">{t.title}</h2>
               <p className="mt-2 text-t4">{t.region}</p>
               <p className="text-t5">{t.dateLabel.replace(" · ", ", ")}</p>
             </div>
@@ -118,7 +138,7 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
       </div>
 
       <div className="shrink-0 pt-3 pb-3" style={{ paddingInline: SIDE }}>
-        <Link href={`/trip/${trip.slug}`} className={`${btnPrimary} h-12 w-full gap-3`}>
+        <Link href={`/trip/${trip.slug}`} onClick={(e) => open(e, trip.slug)} className={`${btnPrimary} h-12 w-full gap-3`}>
           <span>{sr.home.viewTrip}</span>
           <span className="tabular-nums">
             {price.original && (
@@ -132,7 +152,6 @@ export function PhonePicker({ trips, prices }: { trips: Trip[]; prices: PriceInf
         </Link>
         <p className="-mx-4 mt-2 text-center text-t5">{sr.home.whatIsIt}</p>
       </div>
-      <TabBar />
     </main>
   );
 }

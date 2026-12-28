@@ -5,19 +5,31 @@ function Bone({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`bg-fill ${className}`} />;
 }
 
-/** Početna: naslov, centralna kartica i pill-ovi na mestima gde će stajati. */
+/** Početna i sve ostalo: na telefonu velika kartica, na desktopu naslov i centralna kartica. */
 export function HomeSkeleton() {
   return (
     <main role="status" aria-label={sr.loading.page} className="flex min-h-dvh flex-col items-center bg-bg">
-      <div className="h-[calc(var(--safe-top)+68px)] md:h-[calc(var(--safe-top)+88px)]" />
-      <Bone className="mt-6 h-11 w-48 rounded-full md:h-16 md:w-80" />
-      <Bone className="mt-3 h-4 w-40 rounded-full" />
-      <div className="carousel-height mt-6 grid place-items-center">
-        <Bone className="card-size rounded-[var(--radius-panel)]" />
+      <div className="flex h-dvh w-full flex-col px-[26px] pt-[calc(var(--safe-top)+91px)] pb-[calc(var(--safe-bottom)+172px)] md:hidden">
+        <Bone className="flex-1 rounded-[var(--radius-panel)]" />
       </div>
-      <div className="mt-4 flex gap-2">
-        {[0, 1, 2].map((i) => (
-          <Bone key={i} className="h-9 w-24 rounded-full" />
+      <div className="hidden flex-col items-center md:flex">
+        <Bone className="mt-28 h-16 w-80 rounded-full" />
+        <Bone className="mt-3 h-4 w-40 rounded-full" />
+        <div className="carousel-height mt-6 grid place-items-center">
+          <Bone className="card-size rounded-[var(--radius-panel)]" />
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** Merch: mreža proizvoda (bez kartice sa početne, da pri prelasku ništa ne trepne). */
+export function MerchSkeleton() {
+  return (
+    <main role="status" aria-label={sr.loading.page} className="min-h-dvh bg-bg px-4 pt-[calc(var(--safe-top)+230px)] md:px-8">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Bone key={i} className="aspect-[4/5] rounded-[var(--radius-panel)]" />
         ))}
       </div>
     </main>

@@ -23,6 +23,7 @@ import { StatPills } from "./StatPills";
 import { BlurredBackdrop } from "./BlurredBackdrop";
 import { StoriesProgress } from "./StoriesProgress";
 import { MerchSwitcher } from "@/components/merch/MerchSwitcher";
+import { lastTrip, openTrip } from "@/components/ui/morph";
 import { SPRING, geometryFor, initialGeometry, mod, wrapDelta, type Geometry } from "./coverflow";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -39,7 +40,6 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
   const progress = useMotionValue(0);
   const geometry = useMotionValue<Geometry>(initialGeometry);
   const [active, setActive] = useState(0);
-  const [opening, setOpening] = useState(false);
 
   const regionRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -72,12 +72,11 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
     };
   }, [geometry]);
 
-  // Vraćanje na početnu (bfcache): skloni zatamnjenje.
-  useEffect(() => {
-    const reset = () => setOpening(false);
-    window.addEventListener("pageshow", reset);
-    return () => window.removeEventListener("pageshow", reset);
-  }, []);
+  // Povratak sa stranice putovanja: stani na kartici sa koje se otišlo.
+  useIsoLayoutEffect(() => {
+    const i = trips.findIndex((t) => t.slug === lastTrip());
+    if (i > 0) progress.set(i);
+  }, [progress, trips]);
 
   /** Idi na poziciju u krugu (neograničen broj; npr. −1 je poslednje putovanje). */
   const goTo = useCallback(
@@ -94,16 +93,9 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
 
   const open = useCallback(
     (index: number) => {
-      const href = `/trip/${trips[index].slug}`;
-      if (reduceMotion) {
-        router.push(href);
-        return;
-      }
-      setOpening(true);
-      router.prefetch(href);
-      window.setTimeout(() => router.push(href), 260);
+      openTrip(router, trips[index].slug);
     },
-    [reduceMotion, router, trips],
+    [router, trips],
   );
 
   useEffect(() => {
@@ -291,7 +283,6 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
               progress={progress}
               geometry={geometry}
               active={i === active}
-              opening={opening}
               onActivate={onActivate}
             />
           ))}
@@ -312,19 +303,6 @@ export function TripCarousel({ trips, prices }: { trips: Trip[]; prices: PriceIn
       <div className="glass fixed inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-30 flex h-18 items-center justify-between gap-4 rounded-full pr-3 pl-6 md:hidden">
         {cta}
       </div>
-
-      {/* Prelaz ka stranici putovanja: fade. */}
-      <AnimatePresence>
-        {opening && (
-          <motion.div
-            key="fade"
-            className="pointer-events-none fixed inset-0 z-[200] bg-bg"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.26, delay: 0.04 } }}
-            exit={{ opacity: 0 }}
-          />
-        )}
-      </AnimatePresence>
     </main>
   );
 }
