@@ -1,10 +1,9 @@
 import type { TripDownload, TripFact, TripModulePreview, TripModuleSummary } from "@/types";
 import { sr } from "@/i18n/sr";
-import { formatBytes, formatClock, formatMinutes } from "@/components/ui/format";
+import { formatClock, formatMinutes } from "@/components/ui/format";
 import { DocIcon, LockIcon, PlusIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/trip/Markdown";
 import { YouTubeEmbed } from "@/components/trip/YouTubeEmbed";
-import { VideoSoon } from "@/components/materials/ModuleParts";
 import { comingSoonLabel } from "@/components/materials/steps";
 
 /**
@@ -29,15 +28,11 @@ export function FactsGrid({ facts }: { facts: TripFact[] }) {
   );
 }
 
-/** Besplatni uvodni modul: video (YouTube kad postoji, inače „Video stiže uskoro"), naslov i opis. */
+/** Besplatni uvodni modul: video, naslov i opis. Prikazuje se tek kad video postoji. */
 export function FreeModule({ module, poster, tripTitle }: { module: TripModulePreview; poster: string; tripTitle: string }) {
   return (
     <div>
-      {module.youtubeId ? (
-        <YouTubeEmbed url={`https://www.youtube.com/watch?v=${module.youtubeId}`} title={tripTitle} poster={poster} />
-      ) : (
-        <VideoSoon poster={poster} priority={false} />
-      )}
+      <YouTubeEmbed url={`https://www.youtube.com/watch?v=${module.youtubeId}`} title={tripTitle} poster={poster} />
       <p className="mt-6 text-t5 font-semibold tracking-wide text-ink-2 uppercase tabular-nums">
         {module.label}
         {module.video ? ` · ${formatClock(module.video.durationSec)}` : ""}
@@ -79,84 +74,6 @@ function ModuleRow({ m }: { m: TripModuleSummary }) {
   );
 }
 
-function GroupTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mt-6 text-t5 font-semibold text-ink-2 first:mt-0">{children}</h3>;
-}
-
-/** Spisak svih modula (zaključani), preuzimanja i „Uskoro". */
-export function ModuleOutline({
-  modules,
-  downloads,
-  comingSoonMd,
-}: {
-  modules: TripModuleSummary[];
-  downloads: TripDownload[];
-  comingSoonMd: string | null;
-}) {
-  const seconds = modules.reduce((s, m) => s + (m.video?.durationSec ?? 0), 0);
-  const prep = modules.filter((m) => m.group === "prep");
-  const route = modules.filter((m) => m.group === "route");
-  const soon = comingSoonLabel(comingSoonMd);
-  return (
-    <div>
-      <p className="-mt-2 mb-4 text-t5 text-ink-2 tabular-nums">{sr.trip.modulesCount(modules.length, formatMinutes(seconds))}</p>
-      {prep.length > 0 && (
-        <>
-          <GroupTitle>{sr.materials.groupPrep}</GroupTitle>
-          <ol className="divide-y divide-hairline">
-            {prep.map((m) => (
-              <ModuleRow key={m.id} m={m} />
-            ))}
-          </ol>
-        </>
-      )}
-      {(route.length > 0 || soon) && (
-        <>
-          <GroupTitle>{sr.materials.groupRoute}</GroupTitle>
-          <ol className="divide-y divide-hairline">
-            {route.map((m) => (
-              <ModuleRow key={m.id} m={m} />
-            ))}
-            {soon && (
-              <li className="flex min-h-14 items-center gap-4 py-3 text-ink-2">
-                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full shadow-[inset_0_0_0_1.5px_var(--hairline)]">
-                  …
-                </span>
-                <span className="min-w-0 flex-1 text-t4">{sr.materials.comingSoonItem(soon)}</span>
-              </li>
-            )}
-          </ol>
-        </>
-      )}
-
-      {downloads.length > 0 && (
-        <section className="mt-8 border-t border-hairline pt-6">
-          <h3 className="text-t4 font-semibold">{sr.trip.downloadsTitle(downloads.length)}</h3>
-          <p className="mt-1 text-t5 text-ink-2">{sr.trip.downloadsText}</p>
-          <ul className="mt-2 divide-y divide-hairline">
-            {downloads.map((d) => (
-              <li key={d.id} className="flex items-center gap-4 py-3">
-                <DocIcon className="size-6 shrink-0 text-ink-2" />
-                <span className="min-w-0 flex-1 text-t4">{d.title}</span>
-                {d.sizeBytes ? <span className="shrink-0 text-t5 text-ink-2 tabular-nums">{formatBytes(d.sizeBytes)}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {comingSoonMd && (
-        <section className="mt-8 border-t border-hairline pt-6">
-          <h3 className="text-t4 font-semibold">{sr.trip.comingSoonTitle}</h3>
-          <div className="mt-2">
-            <Markdown source={comingSoonMd} />
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
-
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="group border-t border-hairline">
@@ -169,8 +86,8 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-/** Telefon: moduli i PDF-ovi u dva reda koja se otvaraju na dodir. */
-export function PhoneOutline({ modules, downloads, comingSoonMd }: { modules: TripModuleSummary[]; downloads: TripDownload[]; comingSoonMd: string | null }) {
+/** Moduli i PDF-ovi u dva reda koja se otvaraju na dodir. */
+export function ModuleOutline({ modules, downloads, comingSoonMd }: { modules: TripModuleSummary[]; downloads: TripDownload[]; comingSoonMd: string | null }) {
   const seconds = modules.reduce((s, m) => s + (m.video?.durationSec ?? 0), 0);
   const soon = comingSoonLabel(comingSoonMd);
   return (

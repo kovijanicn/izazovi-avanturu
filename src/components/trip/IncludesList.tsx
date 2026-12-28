@@ -60,7 +60,7 @@ export function IncludesList({ includes, counts }: { includes: string[]; counts:
   return (
     <ul className="divide-y divide-hairline">
       {rows.map((row) => (
-        <li key={row.key} className="flex gap-4 py-3 text-t5 tabular-nums first:pt-0 last:pb-0">
+        <li key={row.key} className="flex gap-4 py-3 text-t5 tabular-nums lg:text-t4 first:pt-0 last:pb-0">
           {row.icon}
           {row.text}
         </li>

@@ -27,7 +27,7 @@ import { CardVideo } from "@/components/trip/CardVideo";
 import { PhoneBuyBar } from "@/components/trip/PhoneBuyBar";
 import { cardVideo } from "@/content/home-story";
 import { DayCard } from "@/components/materials/DayCard";
-import { FactsGrid, FreeModule, ModuleOutline, PhoneOutline } from "@/components/trip/ModuleOutline";
+import { FactsGrid, FreeModule, ModuleOutline } from "@/components/trip/ModuleOutline";
 
 export const revalidate = 300;
 
@@ -76,9 +76,9 @@ export default async function TripPage({ params }: Params) {
     >
       <TripOpenTracker slug={trip.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(tripJsonLd(trip)) }} />
-      <main className="trip-page relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pb-0">
+      <main className="trip-page relative isolate min-h-dvh bg-bg pb-[calc(var(--safe-bottom)+120px)] lg:pt-6 lg:pb-0">
         {/* Hero: ista slika, snimak i naslov kao na kartici sa početne. */}
-        <div data-trip-hero={trip.slug} className="relative h-[66svh] min-h-[380px] w-full overflow-hidden rounded-b-[var(--radius-panel)] text-on-photo lg:mx-auto lg:min-h-[420px] lg:mt-6 lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
+        <div data-trip-hero={trip.slug} className="relative h-[66svh] min-h-[380px] w-full overflow-hidden rounded-b-[var(--radius-panel)] text-on-photo lg:mx-auto lg:min-h-[420px] lg:h-[62vh] lg:max-h-[640px] lg:w-[calc(100%-64px)] lg:max-w-[1240px] lg:rounded-[var(--radius-panel)]">
           <Image
             src={trip.coverImage}
             alt={sr.trip.coverAlt(trip.title, trip.region)}
@@ -112,9 +112,9 @@ export default async function TripPage({ params }: Params) {
           </div>
         </div>
 
-        <div className="mx-auto mt-6 grid max-w-[1240px] gap-4 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8">
-          <div className="min-w-0 space-y-7 lg:space-y-4">
-            <p className="px-5 text-t4 text-pretty lg:hidden">{trip.summary}</p>
+        <div className="mx-auto mt-6 grid max-w-[1240px] gap-4 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16 lg:px-10">
+          <div className="min-w-0 space-y-7 lg:space-y-12">
+            <p className="max-w-[640px] px-5 text-t4 text-pretty lg:px-0 lg:text-d3 lg:font-normal">{trip.summary}</p>
             {facts.length > 0 ? (
               <div className="px-5 lg:px-0">
                 <FactsGrid facts={facts} />
@@ -135,13 +135,12 @@ export default async function TripPage({ params }: Params) {
             )}
 
             {trip.gallery.length > 0 && (
-              <section aria-label={sr.trip.galleryTitle} className="lg:hidden">
-                <Gallery images={trip.gallery} title={trip.title} className="scroll-px-5 px-5" />
+              <section aria-label={sr.trip.galleryTitle}>
+                <Gallery images={trip.gallery} title={trip.title} />
               </section>
             )}
 
-            <div className="space-y-10 px-5 pt-3 lg:space-y-4 lg:px-0 lg:pt-0">
-              <p className="max-lg:hidden max-w-[640px] px-1 pt-2 pb-2 text-t4">{trip.summary}</p>
+            <div className="space-y-10 px-5 pt-3 lg:space-y-16 lg:px-0 lg:pt-4">
 
               {trip.youtubeUrl && (
                 <Panel title={sr.trip.episodeTitle} id="episode">
@@ -149,8 +148,8 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              {preview?.previewModule && (
-                <Panel title={sr.trip.freeModuleTitle} id="free-module" className={preview.previewModule.youtubeId ? "" : "max-lg:hidden"}>
+              {preview?.previewModule?.youtubeId && (
+                <Panel title={sr.trip.freeModuleTitle} id="free-module">
                   <FreeModule
                     module={preview.previewModule}
                     poster={preview.previewModule.posterUrl || trip.coverImage}
@@ -159,16 +158,10 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              {/* Telefon: jedan kratak spisak, a moduli i PDF-ovi se otvaraju na dodir. */}
+              {/* Jedan kratak spisak; moduli i PDF-ovi se otvaraju na dodir. */}
               {hasModules && (
-                <Panel title={sr.trip.includesTitle} id="includes-phone" className="lg:hidden">
+                <Panel title={sr.trip.includesTitle} id="includes">
                   <IncludesList includes={trip.includes} counts={null} />
-                  <PhoneOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} />
-                </Panel>
-              )}
-
-              {hasModules && (
-                <Panel title={sr.trip.modulesTitle} id="modules" className="max-lg:hidden">
                   <ModuleOutline modules={modules} downloads={preview?.downloads ?? []} comingSoonMd={preview?.comingSoonMd ?? null} />
                 </Panel>
               )}
@@ -195,9 +188,11 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              <Panel title={sr.trip.includesTitle} id="includes" className={hasModules ? "max-lg:hidden" : ""}>
-                <IncludesList includes={trip.includes} counts={hasModules ? null : (preview?.counts ?? null)} />
-              </Panel>
+              {!hasModules && (
+                <Panel title={sr.trip.includesTitle} id="includes">
+                  <IncludesList includes={trip.includes} counts={preview?.counts ?? null} />
+                </Panel>
+              )}
 
               {preview?.day && (
                 <Panel id="sample">
@@ -224,12 +219,6 @@ export default async function TripPage({ params }: Params) {
                 </Panel>
               )}
 
-              {trip.gallery.length > 0 && (
-                <Panel title={sr.trip.galleryTitle} id="gallery" className="overflow-hidden max-lg:hidden">
-                  <Gallery images={trip.gallery} title={trip.title} />
-                </Panel>
-              )}
-
               <Panel title={sr.trip.faqTitle} id="faq">
                 <Faq />
               </Panel>
@@ -238,7 +227,7 @@ export default async function TripPage({ params }: Params) {
 
           {/* Desktop: lepljivi desni panel. */}
           <aside className="hidden lg:block">
-            <div className="panel sticky top-6 p-6">
+            <div className="buy-panel panel sticky top-8 p-6">
               <p className="text-t5 text-ink-2">{sr.trip.price}</p>
               <div className="mt-2">
                 <PriceTag size="lg" />

@@ -121,8 +121,6 @@ export const sr = {
     freeModuleTitle: "Pogledaj besplatno",
     freeModuleText: "Uvodni modul je otključan. Ostali moduli se otvaraju kupovinom.",
     free: "Besplatno",
-    modulesTitle: "Šta je u blueprintu",
-    modulesCount: (n: number, minutes: string) => `${n}\u00a0modula · ${minutes} videa`,
     allModules: (n: number, minutes: string) => `Svi moduli (${n}) · ${minutes} videa`,
     moduleLocked: "Zaključano",
     downloadsTitle: (n: number) => `Preuzimanja (${n}\u00a0PDF-a)`,
