@@ -224,34 +224,67 @@ export function productArt(slug: string, color: string | null): string | null {
   }
 }
 
-/** Kombi iz emisije vozi pakete: traka na dnu Merch stranice (viewBox 800×260). Predeo klizi, kombi se ljulja. */
+/**
+ * Kombi iz emisije (zelenkasto-sivi VW T3 Syncro, podizni krov, terenske gume) na makadamu: traka na dnu Merch stranice
+ * (viewBox 800×260). Predeo klizi, a točkovi prelaze preko kamena: kamen je na 200 ispred prednjeg točka (x 452),
+ * put se ponavlja na 400, pa prednji točak naiđe na njega na 50%, a zadnji (x 336) na 79% kruga (`art-front`, `art-rear`).
+ */
 export function vanArt(): string {
   const trees = (x: number) => `<g transform="translate(${x} 0)">${spruce(40, 196, 0.62, GREEN)}${spruce(84, 200, 0.86, GREEN)}${spruce(236, 197, 0.7, GREEN)}${spruce(420, 200, 0.95, GREEN)}${spruce(462, 198, 0.6, GREEN)}${spruce(610, 199, 0.78, GREEN)}${spruce(742, 197, 0.66, GREEN)}</g>`;
-  const peaks = (x: number) => `<g transform="translate(${x} 0)"><path d="M0 200 L90 104 L132 146 L196 74 L268 150 L330 112 L420 190 L520 96 L574 148 L640 88 L720 164 L800 200 Z" fill="${STONE}"/><path d="M196 74 L220 99 L203 112 L192 97 L178 106 L172 101 Z M520 96 L540 115 L523 126 L510 113 L499 121 Z M640 88 L662 109 L646 122 L634 106 L618 118 L613 114 Z M90 104 L106 120 L92 130 L82 119 L74 121 Z" fill="${CREAM}"/></g>`;
-  const wheel = (x: number) => `<g transform="translate(${x} 224)"><circle r="17" fill="${NAVY}"/><g class="a-wheel"><circle r="9" fill="${CREAM}"/><path d="M0 -9 V9 M-9 0 H9" stroke="${NAVY}" stroke-width="2.4"/></g><circle r="3" fill="${NAVY}"/></g>`;
+  const peaks = (x: number) => `<g transform="translate(${x} 0)"><path d="M0 200 L90 104 L132 146 L196 74 L268 150 L330 112 L420 190 L520 96 L574 148 L640 88 L720 164 L800 200 Z" fill="#7da9b9"/><path d="M196 74 L220 99 L203 112 L192 97 L178 106 L172 101 Z M520 96 L540 115 L523 126 L510 113 L499 121 Z M640 88 L662 109 L646 122 L634 106 L618 118 L613 114 Z M90 104 L106 120 L92 130 L82 119 L74 121 Z" fill="${CREAM}"/></g>`;
+  const track = (x: number) => `<g transform="translate(${x} 0)">
+    <path d="M230 241 Q234 231 246 230 Q262 228 270 241 Z" fill="#8d8a94"/><path d="M236 237 Q240 232 250 232 L256 235 Z" fill="#b3b0b8"/>
+    <path d="M20 252 h26 M96 247 h12 M150 255 h34 M300 249 h18 M344 256 h22" stroke="#8a5f34" stroke-width="4" stroke-linecap="round"/>
+    <path d="M60 246 q5 -6 11 0 Z M190 248 q4 -5 9 0 Z M330 246 q6 -7 13 0 Z M384 253 q4 -5 9 0 Z" fill="${CREAM}" opacity=".8"/>
+    <path d="M118 226 l-4 -9 M120 226 l1 -12 M122 226 l5 -8 M356 226 l-4 -8 M358 226 l2 -11 M360 226 l5 -7" stroke="#0c5a38" stroke-width="2.6" stroke-linecap="round"/>
+  </g>`;
+  const holes = Array.from({ length: 8 }, (_, i) => `<circle cx="0" cy="-7.4" r="1.7" transform="rotate(${i * 45})" fill="#17151c"/>`).join("");
+  const wheel = (x: number, at: string) => `<g transform="translate(${x} 219)"><g class="${at}"><g class="a-wheel">
+    <circle r="20.5" fill="none" stroke="#1d1a24" stroke-width="4" stroke-dasharray="5 3.05"/><circle r="19.5" fill="#1d1a24"/><circle r="15.5" fill="none" stroke="#38343f" stroke-width="1.6"/>
+    <circle r="11.5" fill="#3a3842"/><circle r="11.5" fill="none" stroke="#56535f" stroke-width="1.4"/>${holes}<circle r="3.6" fill="#65626e"/>
+  </g></g></g>`;
+  const glass = "#24303c";
   return `
   <circle cx="612" cy="98" r="30" fill="${ORANGE}"/>
   <g class="a-far">${peaks(-800)}${peaks(0)}${peaks(800)}</g>
-  <path d="M-800 196 H1600 V260 H-800 Z" fill="#0c5a38"/>
+  <path d="M-800 196 H1600 V260 H-800 Z" fill="${GREEN}"/>
   <g class="a-near">${trees(-800)}${trees(0)}${trees(800)}</g>
-  <path d="M-800 214 H1600 V260 H-800 Z" fill="#4a4358"/>
-  <path class="a-road" d="M-800 249 H1600" stroke="${CREAM}" stroke-width="4" stroke-dasharray="34 26" stroke-linecap="round"/>
-  <ellipse cx="400" cy="241" rx="112" ry="5" fill="${NAVY}" opacity=".45"/>
-  <g class="a-bob">
-    <path d="M322 114 H458" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/><path d="M334 114 V122 M446 114 V122" stroke="${NAVY}" stroke-width="4"/>
-    <rect x="330" y="82" width="46" height="30" rx="3" fill="#c98a50"/><path d="M353 82 V112" stroke="${CREAM}" stroke-width="6"/>
-    <rect x="381" y="90" width="32" height="22" rx="3" fill="${RED}"/><path d="M397 90 V112" stroke="${CREAM}" stroke-width="5"/>
-    <rect x="418" y="96" width="34" height="16" rx="8" fill="${ORANGE}"/><path d="M428 96 V112 M442 96 V112" stroke="${NAVY}" stroke-width="3"/>
-    <path d="M300 132 Q301 120 314 120 H462 Q474 120 480 131 L500 170 Q505 176 505 186 V212 Q505 220 497 220 H304 Q296 220 296 212 V150 Z" fill="${CREAM}"/>
-    <path d="M296 172 H501 Q505 178 505 186 V212 Q505 220 497 220 H304 Q296 220 296 212 Z" fill="#5f8d92"/>
-    <path d="M296 204 H505 V212 Q505 220 497 220 H304 Q296 220 296 212 Z" fill="#47757a"/>
-    <path d="M308 134 Q308 130 312 130 H352 V164 H306 Z M360 130 H410 V164 H360 Z M418 130 H458 Q466 130 470 137 L483 164 H418 Z" fill="#2f3f5c"/>
-    <path d="M318 164 L334 130 H344 L328 164 Z M374 164 L390 130 H400 L384 164 Z M432 164 L448 130 H457 L441 164 Z" fill="#fff" opacity=".2"/>
-    <path d="M414 126 V216 M356 126 V216" stroke="${NAVY}" stroke-width="1.8" opacity=".35"/><path d="M422 182 H434" stroke="${NAVY}" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="496" cy="186" r="6" fill="#ffd98a"/><rect x="290" y="206" width="14" height="7" rx="3.5" fill="${NAVY}"/><rect x="494" y="206" width="16" height="7" rx="3.5" fill="${NAVY}"/><rect x="295" y="180" width="6" height="13" rx="2" fill="${RED}"/>
-    <path d="M322 220 A22 22 0 0 1 366 220 Z M438 220 A22 22 0 0 1 482 220 Z" fill="${NAVY}"/>
+  <path d="M-800 212 H1600 V260 H-800 Z" fill="#0c5a38"/>
+  <path d="M-800 225 H1600 V260 H-800 Z" fill="#b98550"/><path d="M-800 225 H1600 V230 H-800 Z" fill="#d3a56e"/>
+  <g class="a-track">${[-800, -400, 0, 400, 800, 1200].map(track).join("")}</g>
+  <ellipse cx="394" cy="241" rx="118" ry="5" fill="${NAVY}" opacity=".35"/>
+  <g fill="#ecd3ab"><circle class="a-dust" cx="300" cy="232" r="8"/><circle class="a-dust a-puff2" cx="296" cy="230" r="10"/><circle class="a-dust a-puff3" cx="302" cy="234" r="7"/></g>
+  <g class="a-body">
+    <path d="M298 204 H488 V221 H298 Z" fill="#141219"/>
+    <path d="M294 129 L297 113 Q298 110 303 110 H398 L402 129 Z" fill="#aebfbc"/><path d="M296 120 H400 L402 129 H294 Z" fill="#8ba09d"/><path d="M347 111 V128" stroke="#8ba09d" stroke-width="2"/>
+    <path d="M405 129 L403 113 H425 Q431 113 436 117 L452 129 Z" fill="#aebfbc"/><path d="M404 121 H441 L452 129 H405 Z" fill="#8ba09d"/>
+    <path d="M284 208 L281 172 L291 134 Q292 129 298 129 H448 L480 165 Q493 168 495 180 L497 206 Q497 212 490 212 H290 Q284 212 284 208 Z" fill="#9db2af"/>
+    <path d="M281 172 H493 Q495 176 495 180 L497 206 Q497 212 490 212 H290 Q284 212 284 208 Z" fill="#8ba19e"/>
+    <path d="M283.5 197 H496.5 L497 206 Q497 212 490 212 H290 Q284 212 284 208 Z" fill="#2b2930"/><path d="M284 197 H496" stroke="#1b1920" stroke-width="1.6"/>
+    <path d="M282 172 H492" stroke="#c4d2cf" stroke-width="1.8"/><path d="M294 129.5 H451" stroke="#5d706d" stroke-width="2.2"/>
+    <path d="M294 137 H299.5 L296.5 163 H288 Z" fill="#141219"/><path d="M292.5 142 H299 M291.5 147 H298.5 M290.5 152 H298 M289.5 157 H297.5" stroke="#5d706d" stroke-width="1.3"/>
+    <path d="M308 136 H338 Q343 136 343 141 V160 Q343 165 338 165 H306 Q302 165 302.5 160 L304 141 Q304.5 136 308 136 Z" fill="${glass}"/>
+    <rect x="350" y="136" width="42" height="29" rx="4" fill="${glass}"/>
+    <path d="M400 140 Q400 136 404 136 H439 Q442 136 444 138 L466 162 Q467 165 464 165 H404 Q400 165 400 161 Z" fill="${glass}"/>
+    <path d="M451 133 L479 165 H473 L447 135 Z" fill="#cfe3e8"/>
+    <path d="M310 165 V146 H327 V165 Z" fill="#c98a50"/><path d="M318.5 146 V165" stroke="${CREAM}" stroke-width="4"/><path d="M328 165 V152 H341 V165 Z" fill="${RED}"/><path d="M334.5 152 V165" stroke="${CREAM}" stroke-width="3"/>
+    <g class="a-nod"><path d="M356 165 Q356 151 366 148 Q376 146 379 152 L388 155 Q390 159 385 161 L377 162 L378 165 Z" fill="#e3c08e"/><path class="a-ear" d="M363 149 Q356 152 358 162 Q364 163 368 153 Z" fill="#b98f5c"/><circle cx="377" cy="153" r="1.4" fill="${NAVY}"/><circle cx="388" cy="156" r="1.9" fill="${NAVY}"/></g>
+    <g class="a-nod a-late"><path d="M408 165 Q410 158 420 158 Q432 158 434 165 Z" fill="${RED}"/><circle cx="423" cy="149" r="8.5" fill="#e2b08a"/><path d="M417 151 Q417 162 426 163 Q433 162 432 151 Q428 155 423 151 Z" fill="#4a2a1c"/><path d="M428 147 h2.4" stroke="${NAVY}" stroke-width="1.8" stroke-linecap="round"/><path d="M431 149 L434.5 151.5 L431 152.5 Z" fill="#e2b08a"/></g>
+    <path d="M307 165 L323 136 H330 L314 165 Z M355 165 L371 136 H378 L362 165 Z M404 160 L417 136 H424 L408 165 H404 Z" fill="#fff" opacity=".13"/>
+    <rect x="350" y="136" width="42" height="29" rx="4" fill="none" stroke="#dfe8e6" stroke-width="1.8"/>
+    <path d="M438 136 V165" stroke="#141219" stroke-width="2.4"/>
+    <path d="M346.5 132 V197 M396 132 V197" stroke="#5d706d" stroke-width="1.5"/><path d="M302 172 H345" stroke="#141219" stroke-width="2.6"/>
+    <rect x="289" y="176" width="9" height="11" rx="1.5" fill="#141219"/><rect x="291.5" y="178.5" width="4" height="6" rx="1" fill="#3b3842"/>
+    <path d="M383 179 H391 M402 179 H410" stroke="#141219" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M283 187 H289 V196 H283.5 Z" fill="#b8321f"/>
+    <path d="M487 173 Q493 174 495 181 L496 190 H486 Z" fill="#141219"/><ellipse class="a-lamp" cx="493.5" cy="182" rx="3" ry="6" fill="#ffe3a1"/>
+    <rect x="484" y="191" width="10" height="6" rx="1.5" fill="${ORANGE}"/>
+    <rect x="273" y="198" width="24" height="10" rx="3" fill="#141219"/><rect x="480" y="199" width="28" height="11" rx="3" fill="#141219"/>
+    <path d="M462 160 L468 164" stroke="#141219" stroke-width="3"/><rect x="465" y="154" width="8" height="13" rx="2.5" fill="#141219"/>
+    <path d="M308 213 Q309 190 336 190 Q363 190 364 213 Z M424 213 Q425 190 452 190 Q479 190 480 213 Z" fill="#141219"/>
+    <path d="M308 197 Q314 189.5 336 189.5 Q358 189.5 364 197 M424 197 Q430 189.5 452 189.5 Q474 189.5 480 197" fill="none" stroke="#6f8683" stroke-width="1.6"/>
   </g>
-  ${wheel(344)}${wheel(460)}`;
+  ${wheel(336, "a-rear")}${wheel(452, "a-front")}`;
 }
 
 /** Crtež važi samo dok proizvod ima primer sliku; čim partner ubaci fotografiju, prikazuje se ona. */

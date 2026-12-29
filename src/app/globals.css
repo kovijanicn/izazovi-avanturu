@@ -384,10 +384,17 @@ html:has([data-tab-page="/merch"]) {
     & .a-late { animation-delay: -1.2s; }
     & .a-later { animation-delay: -2.4s; }
     & .a-far { animation: art-ride 60s linear infinite; }
-    & .a-near { animation: art-ride 16s linear infinite; }
-    & .a-road { animation: art-road 0.62s linear infinite; }
-    & .a-wheel { animation: art-spin 0.9s linear infinite; }
-    & .a-bob { animation: art-bob 0.7s ease-in-out infinite alternate; }
+    & .a-near { animation: art-ride 14s linear infinite; }
+    & .a-track { animation: art-track 3s linear infinite; }
+    & .a-front { animation: art-front 3s linear infinite; }
+    & .a-rear { animation: art-rear 3s linear infinite; }
+    & .a-body { transform-origin: 50% 90%; animation: art-body 3s ease-in-out infinite; }
+    & .a-nod { animation: art-bob 0.5s ease-in-out infinite alternate; }
+    & .a-ear { transform-origin: 80% 0; animation: art-string 0.7s ease-in-out infinite; }
+    & .a-dust { animation: art-dust 1.2s ease-out infinite; }
+    & .a-puff2 { animation-delay: -0.4s; }
+    & .a-puff3 { animation-delay: -0.8s; }
+    & .a-wheel { animation: art-spin 0.95s linear infinite; }
   }
 }
 @keyframes art-pop { from { transform: scale(0.92); } }
@@ -404,9 +411,23 @@ html:has([data-tab-page="/merch"]) {
 @keyframes art-wind { 0% { stroke-dashoffset: 1; } 45%, 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
 @keyframes art-flutter { 0%, 100% { transform: skewX(-1.5deg); } 50% { transform: skewX(3deg) scaleY(1.02); } }
 @keyframes art-ride { to { transform: translateX(-800px); } }
-@keyframes art-road { to { stroke-dashoffset: 60; } }
+@keyframes art-track { to { transform: translateX(-400px); } }
+@keyframes art-front { 0%, 42%, 58%, 100% { transform: none; } 46%, 54% { transform: translateY(-6px); } 50% { transform: translateY(-10px); } }
+@keyframes art-rear { 0%, 71%, 87%, 100% { transform: none; } 75%, 83% { transform: translateY(-6px); } 79% { transform: translateY(-10px); } }
+@keyframes art-body {
+  0%, 100% { transform: none; }
+  12% { transform: translateY(-1.5px) rotate(0.4deg); }
+  26% { transform: translateY(0.5px) rotate(-0.3deg); }
+  42% { transform: none; }
+  52% { transform: translateY(-5px) rotate(-2.6deg); }
+  62% { transform: translateY(1px) rotate(0.8deg); }
+  71% { transform: translateY(0) rotate(0deg); }
+  81% { transform: translateY(-5px) rotate(2.4deg); }
+  91% { transform: translateY(1px) rotate(-0.6deg); }
+}
+@keyframes art-dust { from { opacity: 0.75; transform: scale(0.4); } to { opacity: 0; transform: translate(-46px, -14px) scale(2.1); } }
 @keyframes art-spin { to { transform: rotate(360deg); } }
-@keyframes art-bob { to { transform: translateY(-2.5px); } }
+@keyframes art-bob { to { transform: translateY(-1.5px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *,

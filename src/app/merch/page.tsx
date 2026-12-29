@@ -52,7 +52,7 @@ export default async function MerchPage() {
               )}
             </p>
           </div>
-          <VanArt className="mt-2 h-[170px] w-full md:h-[290px]" />
+          <VanArt className="mt-2 h-[215px] w-full md:h-[290px]" />
         </section>
         {partner.isExample && <p className="mx-auto mt-6 max-w-[440px] text-center text-t6 text-ink-2">{merch.exampleNote}</p>}
       </div>
